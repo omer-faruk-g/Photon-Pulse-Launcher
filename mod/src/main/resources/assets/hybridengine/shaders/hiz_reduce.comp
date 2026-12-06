@@ -1,0 +1,29 @@
+#version 430
+// 6.1 Hi-Z: her seviye, bir onceki seviyenin 3x3 blogunun MAKSIMUM derinligi. 2x2 yerine 3x3 kullanilir:
+// tek boyutlarda kenar kacmaz, sonuc yalnizca daha muhafazakar olur. Ilk gecis ana hedefin derinlik dokusunu okur.
+// (Yorumlar ASCII: bazi suruculer kaynakta ASCII disi karakteri reddediyor.)
+layout(local_size_x = 8, local_size_y = 8) in;
+
+layout(binding = 0) uniform sampler2D uDepth;
+layout(r32f, binding = 0) uniform readonly image2D uSrc;
+layout(r32f, binding = 1) uniform writeonly image2D uDst;
+
+uniform int uFirst;
+uniform ivec2 uSrcSize;
+uniform ivec2 uDstSize;
+
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (any(greaterThanEqual(p, uDstSize))) return;
+    ivec2 b = p * 2;
+    ivec2 last = uSrcSize - 1;
+    float m = 0.0;
+    for (int y = 0; y < 3; y++) {
+        for (int x = 0; x < 3; x++) {
+            ivec2 q = min(b + ivec2(x, y), last);
+            float d = uFirst == 1 ? texelFetch(uDepth, q, 0).r : imageLoad(uSrc, q).r;
+            m = max(m, d);
+        }
+    }
+    imageStore(uDst, p, vec4(m));
+}

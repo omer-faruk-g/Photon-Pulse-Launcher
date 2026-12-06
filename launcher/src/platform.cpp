@@ -1,0 +1,231 @@
+// platform.cpp — bkz. platform.h
+#include "platform.h"
+
+#include <cerrno>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <system_error>
+
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <fcntl.h>
+#include <spawn.h>
+#include <sys/resource.h>
+#include <unistd.h>
+extern char** environ;
+#endif
+
+namespace hl {
+
+#ifdef _WIN32
+static std::wstring widen(const std::string& s) {
+    if (s.empty()) return {};
+    const int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
+    std::wstring w(n, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), w.data(), n);
+    return w;
+}
+fs::path P(const std::string& utf8) { return fs::path(widen(utf8)); }
+std::string U(const fs::path& p) {
+    const std::wstring w = p.wstring();
+    if (w.empty()) return {};
+    const int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), nullptr, 0, nullptr, nullptr);
+    std::string s(n, '\0');
+    WideCharToMultiByte(CP_UTF8, 0, w.data(), static_cast<int>(w.size()), s.data(), n, nullptr, nullptr);
+    return s;
+}
+static FILE* open_file(const fs::path& p, const wchar_t* mode) { return _wfopen(p.wstring().c_str(), mode); }
+#else
+fs::path P(const std::string& utf8) { return fs::path(utf8); }
+std::string U(const fs::path& p) { return p.string(); }
+static FILE* open_file(const fs::path& p, const wchar_t* mode) {
+    return std::fopen(p.c_str(), mode[0] == L'r' ? "rb" : mode[0] == L'a' ? "ab" : "wb");
+}
+#endif
+
+bool read_text(const fs::path& p, std::string& out) {
+    FILE* f = open_file(p, L"rb");
+    if (!f) return false;
+    out.clear();
+    char buf[65536];
+    for (std::size_t n; (n = std::fread(buf, 1, sizeof(buf), f)) > 0;) out.append(buf, n);
+    std::fclose(f);
+    return true;
+}
+
+bool write_text(const fs::path& p, const std::string& data) {
+    std::error_code ec;
+    if (p.has_parent_path()) fs::create_directories(p.parent_path(), ec);
+    fs::path tmp = p;
+    tmp += ".tmp";
+    FILE* f = open_file(tmp, L"wb");
+    if (!f) return false;
+    const bool ok = std::fwrite(data.data(), 1, data.size(), f) == data.size();
+    if (std::fclose(f) != 0 || !ok) return false;
+    // Windows: oyun dosyayı o an okuyorsa rename paylaşım ihlaliyle düşer; kısa aralıklarla yeniden dene.
+    for (int i = 0; i < 10; ++i) {
+        fs::rename(tmp, p, ec);
+        if (!ec) return true;
+#ifdef _WIN32
+        Sleep(25);
+#else
+        usleep(25000);
+#endif
+    }
+    fs::remove(tmp, ec);  // başarısızsa geride .tmp bırakma
+    return false;
+}
+
+bool is_windows() {
+#ifdef _WIN32
+    return true;
+#else
+    return false;
+#endif
+}
+
+std::string find_in_path(const std::string& name) {
+#ifdef _WIN32
+    (void)name;
+    return {};
+#else
+    const char* path = std::getenv("PATH");
+    if (!path || name.empty()) return {};
+    const std::string all = path;
+    for (std::size_t b = 0; b <= all.size();) {
+        std::size_t e = all.find(':', b);
+        if (e == std::string::npos) e = all.size();
+        if (e > b) {
+            const std::string cand = all.substr(b, e - b) + "/" + name;
+            if (access(cand.c_str(), X_OK) == 0) return cand;
+        }
+        b = e + 1;
+    }
+    return {};
+#endif
+}
+
+bool set_thread_nice(int value, int& old, std::string& err) {
+#ifdef _WIN32
+    (void)value;
+    (void)old;
+    err = "yalnizca Linux";
+    return false;
+#else
+    errno = 0;
+    old = getpriority(PRIO_PROCESS, 0);  // Linux'ta 0 = çağıran thread
+    if (errno != 0 || setpriority(PRIO_PROCESS, 0, value) != 0) {
+        err = std::strerror(errno);
+        return false;
+    }
+    return true;
+#endif
+}
+
+fs::path exe_dir() {
+#ifdef _WIN32
+    wchar_t buf[MAX_PATH * 2];
+    const DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH * 2);
+    return fs::path(std::wstring(buf, n)).parent_path();
+#else
+    char buf[4096];
+    const ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
+    return n > 0 ? fs::path(std::string(buf, n)).parent_path() : fs::current_path();
+#endif
+}
+
+#ifdef _WIN32
+// CommandLineToArgvW / MSVCRT kurallarına göre tek argümanı tırnaklar.
+static void append_quoted(std::wstring& cmd, const std::wstring& a) {
+    if (!cmd.empty()) cmd += L' ';
+    if (!a.empty() && a.find_first_of(L" \t\n\v\"") == std::wstring::npos) {
+        cmd += a;
+        return;
+    }
+    cmd += L'"';
+    for (std::size_t i = 0;; ++i) {
+        std::size_t bs = 0;
+        while (i < a.size() && a[i] == L'\\') ++i, ++bs;
+        if (i == a.size()) {
+            cmd.append(bs * 2, L'\\');
+            break;
+        }
+        if (a[i] == L'"') {
+            cmd.append(bs * 2 + 1, L'\\');
+            cmd += L'"';
+        } else {
+            cmd.append(bs, L'\\');
+            cmd += a[i];
+        }
+    }
+    cmd += L'"';
+}
+#endif
+
+long spawn_detached(const std::vector<std::string>& argv, const fs::path& cwd, const fs::path& logPath,
+                    std::string& err, bool aboveNormal) {
+    if (argv.empty()) {
+        err = "bos komut";
+        return 0;
+    }
+#ifdef _WIN32
+    std::wstring cmd;
+    for (const auto& a : argv) append_quoted(cmd, widen(a));
+    if (cmd.size() >= 32767) {
+        err = "komut satiri cok uzun (" + std::to_string(cmd.size()) + " karakter)";
+        return 0;
+    }
+    SECURITY_ATTRIBUTES sa{sizeof(sa), nullptr, TRUE};
+    HANDLE log = CreateFileW(logPath.wstring().c_str(), FILE_APPEND_DATA, FILE_SHARE_READ | FILE_SHARE_WRITE, &sa,
+                             OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    if (log != INVALID_HANDLE_VALUE) {
+        si.dwFlags    = STARTF_USESTDHANDLES;
+        si.hStdInput  = nullptr;
+        si.hStdOutput = log;
+        si.hStdError  = log;
+    }
+    PROCESS_INFORMATION pi{};
+    const BOOL ok = CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, log != INVALID_HANDLE_VALUE,
+                                   CREATE_NO_WINDOW | DETACHED_PROCESS | CREATE_UNICODE_ENVIRONMENT |
+                                       (aboveNormal ? ABOVE_NORMAL_PRIORITY_CLASS : 0),
+                                   nullptr,
+                                   cwd.wstring().c_str(), &si, &pi);
+    if (log != INVALID_HANDLE_VALUE) CloseHandle(log);
+    if (!ok) {
+        err = "CreateProcess hatasi " + std::to_string(GetLastError());
+        return 0;
+    }
+    CloseHandle(pi.hThread);
+    CloseHandle(pi.hProcess);
+    return static_cast<long>(pi.dwProcessId);
+#else
+    (void)aboveNormal;  // Linux: nice düşürmek ayrıcalık ister, öncelik değiştirilmez
+    std::vector<char*> args;
+    for (const auto& a : argv) args.push_back(const_cast<char*>(a.c_str()));
+    args.push_back(nullptr);
+    posix_spawn_file_actions_t fa;
+    posix_spawn_file_actions_init(&fa);
+    posix_spawn_file_actions_addopen(&fa, 0, "/dev/null", O_RDONLY, 0);
+    posix_spawn_file_actions_addopen(&fa, 1, logPath.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644);
+    posix_spawn_file_actions_adddup2(&fa, 1, 2);
+    posix_spawn_file_actions_addchdir_np(&fa, cwd.c_str());
+    posix_spawnattr_t at;
+    posix_spawnattr_init(&at);
+    posix_spawnattr_setflags(&at, POSIX_SPAWN_SETSID);  // launcher kapansa da oyun sürer
+    pid_t pid = 0;
+    const int rc = posix_spawn(&pid, args[0], &fa, &at, args.data(), environ);
+    posix_spawn_file_actions_destroy(&fa);
+    posix_spawnattr_destroy(&at);
+    if (rc != 0) {
+        err = "posix_spawn hatasi " + std::to_string(rc);
+        return 0;
+    }
+    return static_cast<long>(pid);
+#endif
+}
+
+} // namespace hl

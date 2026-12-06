@@ -1,0 +1,12 @@
+{
+	"required": true,
+	"package": "com.hybridengine.render.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"GameRendererScaleMixin",
+		"MinecraftMainTargetMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

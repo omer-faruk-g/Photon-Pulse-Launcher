@@ -1,0 +1,327 @@
+// launch.cpp — bkz. launch.h. Sürüm JSON'u hem resmi ("value") hem TLauncher ("values") biçimini destekler.
+#include "launch.h"
+
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <map>
+#include <set>
+
+#include "json.h"
+
+namespace hl {
+namespace {
+
+// ---- MD5 (RFC 1321): yalnızca çevrimdışı UUID için ----
+struct Md5 {
+    std::uint32_t h[4] = {0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476};
+    static std::uint32_t rotl(std::uint32_t x, int c) { return (x << c) | (x >> (32 - c)); }
+    void block(const unsigned char* p) {
+        static const std::uint32_t K[64] = {
+            0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a, 0xa8304613, 0xfd469501,
+            0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be, 0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821,
+            0xf61e2562, 0xc040b340, 0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+            0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8, 0x676f02d9, 0x8d2a4c8a,
+            0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c, 0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70,
+            0x289b7ec6, 0xeaa127fa, 0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+            0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92, 0xffeff47d, 0x85845dd1,
+            0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1, 0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391};
+        static const int R[16] = {7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21};
+        std::uint32_t m[16];
+        for (int i = 0; i < 16; ++i)
+            m[i] = p[i * 4] | (p[i * 4 + 1] << 8) | (p[i * 4 + 2] << 16) | (static_cast<std::uint32_t>(p[i * 4 + 3]) << 24);
+        std::uint32_t a = h[0], b = h[1], c = h[2], d = h[3];
+        for (int i = 0; i < 64; ++i) {
+            std::uint32_t f;
+            int g;
+            if (i < 16) f = (b & c) | (~b & d), g = i;
+            else if (i < 32) f = (d & b) | (~d & c), g = (5 * i + 1) & 15;
+            else if (i < 48) f = b ^ c ^ d, g = (3 * i + 5) & 15;
+            else f = c ^ (b | ~d), g = (7 * i) & 15;
+            const std::uint32_t t = d;
+            d = c;
+            c = b;
+            b = b + rotl(a + f + K[i] + m[g], R[(i / 16) * 4 + (i & 3)]);
+            a = t;
+        }
+        h[0] += a, h[1] += b, h[2] += c, h[3] += d;
+    }
+    void digest(const std::string& s, unsigned char out[16]) {
+        std::string d = s;
+        const std::uint64_t bits = static_cast<std::uint64_t>(s.size()) * 8;
+        d += static_cast<char>(0x80);
+        while (d.size() % 64 != 56) d += '\0';
+        for (int i = 0; i < 8; ++i) d += static_cast<char>((bits >> (8 * i)) & 0xFF);
+        for (std::size_t i = 0; i < d.size(); i += 64) block(reinterpret_cast<const unsigned char*>(d.data() + i));
+        for (int i = 0; i < 4; ++i)
+            for (int j = 0; j < 4; ++j) out[i * 4 + j] = static_cast<unsigned char>(h[i] >> (8 * j));
+    }
+};
+
+const char* os_name() { return is_windows() ? "windows" : "linux"; }
+
+// Kural listesi: yoksa/boşsa izinli. Özellik (features) isteyen kurallar hiçbir zaman eşleşmez (demo, çözünürlük,
+// hızlı oyun kapalı). os.arch "x86" 64 bit sistemde eşleşmez.
+bool rules_allow(const Json& rules) {
+    if (rules.type != Json::Arr || rules.a.empty()) return true;
+    bool allow = false;
+    for (const Json& r : rules.a) {
+        bool match = true;
+        const Json& os = r["os"];
+        if (os.has("name") && os["name"].str() != os_name()) match = false;
+        if (os.has("arch") && os["arch"].str() == "x86") match = false;
+        if (r.has("features")) match = false;
+        if (match) allow = r["action"].str() == "allow";
+    }
+    return allow;
+}
+
+// "grup:ad:sürüm[:sınıflandırıcı]" -> grup/yolu/ad/sürüm/ad-sürüm[-sınıflandırıcı].jar
+std::string maven_path(const std::string& name) {
+    std::string parts[4];
+    int n = 0;
+    std::size_t s = 0;
+    for (std::size_t i = 0; i <= name.size() && n < 4; ++i)
+        if (i == name.size() || name[i] == ':') parts[n++] = name.substr(s, i - s), s = i + 1;
+    if (n < 3) return {};
+    std::string g = parts[0];
+    for (char& c : g)
+        if (c == '.') c = '/';
+    std::string file = parts[1] + "-" + parts[2] + (n == 4 ? "-" + parts[3] : "") + ".jar";
+    return g + "/" + parts[1] + "/" + parts[2] + "/" + file;
+}
+
+std::string substitute(const std::string& in, const std::map<std::string, std::string>& vars) {
+    std::string out;
+    for (std::size_t i = 0; i < in.size();) {
+        if (in[i] == '$' && i + 1 < in.size() && in[i + 1] == '{') {
+            const std::size_t e = in.find('}', i);
+            if (e != std::string::npos) {
+                auto it = vars.find(in.substr(i + 2, e - i - 2));
+                out += it != vars.end() ? it->second : "";
+                i = e + 1;
+                continue;
+            }
+        }
+        out += in[i++];
+    }
+    return out;
+}
+
+// Resmi biçim: "value" (metin ya da dizi); TLauncher: "values". Düz metin girdileri de olabilir.
+void add_args(const Json& list, const std::map<std::string, std::string>& vars, std::vector<std::string>& out) {
+    for (const Json& e : list.a) {
+        if (e.type == Json::Str) {
+            out.push_back(substitute(e.s, vars));
+            continue;
+        }
+        if (!rules_allow(e["rules"])) continue;
+        const Json& v = e.has("values") ? e["values"] : e["value"];
+        if (v.type == Json::Str) out.push_back(substitute(v.s, vars));
+        for (const Json& x : v.a)
+            if (x.type == Json::Str) out.push_back(substitute(x.s, vars));
+    }
+}
+
+std::string default_mc_dir() {
+#ifdef _WIN32
+    const char* ad = std::getenv("APPDATA");
+    return ad ? U(P(ad) / ".minecraft") : "";
+#else
+    const char* home = std::getenv("HOME");
+    return home ? std::string(home) + "/.minecraft" : "";
+#endif
+}
+
+std::string find_java(const Config& c) {
+    std::error_code ec;
+    if (!c.java.empty() && fs::exists(P(c.java), ec)) return c.java;
+    const char* exe = is_windows() ? "javaw.exe" : "java";
+    // Resmi launcher Turkce yerel ayarda klasoru noktasiz i ile ("w" U+0131 "ndows") adlandirabiliyor.
+    const char* const plats[] = {is_windows() ? "windows-x64" : "linux", "windows", "w\xC4\xB1ndows"};
+    const int nPlats = is_windows() ? 3 : 1;
+    for (int i = 0; i < nPlats; ++i) {
+        const fs::path rt = P(c.mcDir) / "runtime" / "java-runtime-delta" / P(plats[i]) / "java-runtime-delta" / "bin" / exe;
+        if (fs::exists(rt, ec)) return U(rt);
+    }
+    return is_windows() ? "javaw" : "java";  // PATH (Windows'ta CreateProcess PATH'te arar)
+}
+
+} // namespace
+
+fs::path config_path() { return exe_dir() / "launcher.json"; }
+
+bool valid_username(const std::string& n) {
+    if (n.size() < 3 || n.size() > 16) return false;
+    for (char c : n)
+        if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_')) return false;
+    return true;
+}
+
+bool config_load(Config& c, std::string& err) {
+    c = Config{};
+    c.mcDir   = default_mc_dir();
+    c.gameDir = U(P(c.mcDir) / "versions" / c.versionId);
+    std::string text;
+    if (!read_text(config_path(), text)) {
+        err = "launcher.json yok, varsayilanlar kullaniliyor";
+        return false;
+    }
+    Json j;
+    if (!json_parse(text, j, &err)) return false;
+    c.mcDir     = j["mcDir"].str(c.mcDir);
+    c.versionId = j["versionId"].str(c.versionId);
+    c.gameDir   = j["gameDir"].str(U(P(c.mcDir) / "versions" / c.versionId));
+    c.java      = j["java"].str();
+    c.username  = j["username"].str(c.username);
+    c.skinModel = j["skinModel"].str("classic") == "slim" ? "slim" : "classic";
+    c.xmxMb     = static_cast<int>(j["xmxMb"].num(c.xmxMb));
+    if (c.xmxMb < 1024) c.xmxMb = 1024;
+    c.gameWidth  = static_cast<int>(j["gameWidth"].num(c.gameWidth));
+    c.gameHeight = static_cast<int>(j["gameHeight"].num(c.gameHeight));
+    if (c.gameWidth < 320 || c.gameHeight < 240 || c.gameWidth > 16384 || c.gameHeight > 16384)
+        c.gameWidth = 1280, c.gameHeight = 720;
+    const Json& bench = j["benchmarkSkyOnly"];
+    c.benchSkyOnly = bench.type == Json::Bool && bench.b;  // yalnızca açık true; başka her değer kapalı
+    return true;
+}
+
+bool config_save(const Config& c) {
+    std::string s = "{\n";
+    s += "  \"mcDir\": \"" + json_escape(c.mcDir) + "\",\n";
+    s += "  \"versionId\": \"" + json_escape(c.versionId) + "\",\n";
+    s += "  \"gameDir\": \"" + json_escape(c.gameDir) + "\",\n";
+    s += "  \"java\": \"" + json_escape(c.java) + "\",\n";
+    s += "  \"username\": \"" + json_escape(c.username) + "\",\n";
+    s += "  \"skinModel\": \"" + json_escape(c.skinModel) + "\",\n";
+    s += "  \"xmxMb\": " + std::to_string(c.xmxMb) + ",\n";
+    s += "  \"gameWidth\": " + std::to_string(c.gameWidth) + ",\n";  // v1.2.3'ten beri okunuyor, yazılmıyordu
+    s += "  \"gameHeight\": " + std::to_string(c.gameHeight) + ",\n";
+    s += std::string("  \"benchmarkSkyOnly\": ") + (c.benchSkyOnly ? "true" : "false") + "\n}\n";
+    return write_text(config_path(), s);
+}
+
+std::string offline_uuid(const std::string& name) {
+    unsigned char d[16];
+    Md5().digest("OfflinePlayer:" + name, d);
+    d[6] = (d[6] & 0x0f) | 0x30;  // sürüm 3
+    d[8] = (d[8] & 0x3f) | 0x80;  // IETF varyantı
+    static const char* hex = "0123456789abcdef";
+    std::string r;
+    for (unsigned char b : d) r += hex[b >> 4], r += hex[b & 15];
+    return r;
+}
+
+bool build_command(const Config& c, std::vector<std::string>& argv, std::string& err, std::string& warn) {
+    const fs::path mc  = P(c.mcDir);
+    const fs::path ver = mc / "versions" / c.versionId;
+    std::string text;
+    if (!read_text(ver / (c.versionId + ".json"), text)) {
+        err = "Surum dosyasi okunamadi: " + U(ver / (c.versionId + ".json"));
+        return false;
+    }
+    Json j;
+    if (!json_parse(text, j, &err)) return false;
+    if (j.has("inheritsFrom")) {
+        err = "inheritsFrom'lu surumler desteklenmiyor (" + j["inheritsFrom"].str() + ")";
+        return false;
+    }
+    const std::string mainClass = j["mainClass"].str();
+    if (mainClass.empty()) {
+        err = "mainClass yok";
+        return false;
+    }
+
+    // Classpath: kurallara uyan kütüphaneler (tekrarsız) + sürüm jar'ı.
+    const char sep = is_windows() ? ';' : ':';
+    std::string cp;
+    std::set<std::string> seen;
+    int missing = 0;
+    std::error_code ec;
+    for (const Json& lib : j["libraries"].a) {
+        if (!rules_allow(lib["rules"])) continue;
+        const std::string name = lib["name"].str();
+        if (name.find("natives-windows-arm64") != std::string::npos || name.find("natives-windows-x86") != std::string::npos)
+            continue;  // 64 bit x86 dışı yerel kütüphaneler
+        std::string rel = lib["artifact"]["path"].str(lib["downloads"]["artifact"]["path"].str());
+        if (rel.empty()) rel = maven_path(name);
+        if (rel.empty() || !seen.insert(rel).second) continue;
+        const fs::path p = mc / "libraries" / P(rel);
+        if (!fs::exists(p, ec)) {
+            ++missing;
+            if (missing <= 3) warn += "Eksik kutuphane: " + rel + "\n";
+            continue;
+        }
+        cp += U(p);
+        cp += sep;
+    }
+    if (missing > 3) warn += "... toplam " + std::to_string(missing) + " eksik kutuphane\n";
+    const fs::path jar = ver / (c.versionId + ".jar");
+    if (!fs::exists(jar, ec)) {
+        err = "Oyun jar'i yok: " + U(jar);
+        return false;
+    }
+    cp += U(jar);
+
+    const std::string uuid = offline_uuid(c.username);
+    const std::map<std::string, std::string> vars = {
+        {"auth_player_name", c.username},
+        {"version_name", c.versionId},
+        {"game_directory", c.gameDir},
+        {"assets_root", U(mc / "assets")},
+        {"game_assets", U(mc / "assets")},
+        {"assets_index_name", j["assetIndex"]["id"].str(j["assets"].str())},
+        {"auth_uuid", uuid},
+        {"auth_access_token", uuid},  // çevrimdışı: herhangi bir metin
+        {"auth_session", uuid},
+        {"clientid", ""},
+        {"auth_xuid", ""},
+        {"user_type", "legacy"},
+        {"user_properties", "{}"},
+        {"version_type", j["type"].str("release")},
+        {"natives_directory", U(ver / "natives")},
+        {"launcher_name", "PhotonPulseLauncher"},
+        {"launcher_version", "1.2.6"},
+        {"classpath", cp},
+        {"classpath_separator", std::string(1, sep)},
+        {"library_directory", U(mc / "libraries")},
+    };
+
+    argv.clear();
+    argv.push_back(find_java(c));
+    argv.push_back("-Xmx" + std::to_string(c.xmxMb) + "M");
+    argv.push_back("-Xms512M");
+    argv.push_back("-Dhybridengine.launcher=1");  // mod, kendi launcher'ımızdan açıldığını bilir
+    if (j["arguments"].has("jvm")) {
+        add_args(j["arguments"]["jvm"], vars, argv);
+    } else {
+        argv.push_back("-Djava.library.path=" + vars.at("natives_directory"));
+        argv.push_back("-cp");
+        argv.push_back(cp);
+    }
+    // G1 ayarları sürüm JSON'unun JVM argümanlarından sonra: aynı bayrak tekrar gelirse sonuncusu geçerli.
+    // G1NewSizePercent deneysel bayraktır, UnlockExperimentalVMOptions ondan önce gelmeli.
+    for (const char* f : {"-XX:+UseG1GC", "-XX:MaxGCPauseMillis=10", "-XX:+UnlockExperimentalVMOptions",
+                          "-XX:G1NewSizePercent=20", "-XX:+AlwaysPreTouch"})
+        argv.push_back(f);
+    argv.push_back(mainClass);
+    if (j["arguments"].has("game")) {
+        add_args(j["arguments"]["game"], vars, argv);
+    } else {  // eski biçim: tek satır minecraftArguments
+        const std::string legacy = substitute(j["minecraftArguments"].str(), vars);
+        std::size_t s = 0;
+        for (std::size_t i = 0; i <= legacy.size(); ++i)
+            if (i == legacy.size() || legacy[i] == ' ') {
+                if (i > s) argv.push_back(legacy.substr(s, i - s));
+                s = i + 1;
+            }
+    }
+    // Sürüm JSON'undaki has_custom_resolution kuralı hiç eşleşmez (rules_allow), bu yüzden tekrar oluşmaz.
+    argv.push_back("--width");
+    argv.push_back(std::to_string(c.gameWidth));
+    argv.push_back("--height");
+    argv.push_back(std::to_string(c.gameHeight));
+    return true;
+}
+
+} // namespace hl

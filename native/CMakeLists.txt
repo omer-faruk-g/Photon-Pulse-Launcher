@@ -1,0 +1,110 @@
+cmake_minimum_required(VERSION 3.20)
+project(hybrid_engine LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+
+# JNI başlıkları: JAVA_HOME'dan (JVM'e link gerekmez, sadece başlık). Linux'ta (WSL) -DJNI_INCLUDE=<jdk>/include
+# ile Windows JDK'nın jni.h'si verilebilir; platform başlığı jni_linux/jni_md.h.
+if(DEFINED JNI_INCLUDE)
+  set(JNI_BASE "${JNI_INCLUDE}")
+elseif(DEFINED ENV{JAVA_HOME})
+  file(TO_CMAKE_PATH "$ENV{JAVA_HOME}" JAVA_HOME_DIR)
+  set(JNI_BASE "${JAVA_HOME_DIR}/include")
+else()
+  message(FATAL_ERROR "JAVA_HOME ya da JNI_INCLUDE tanimli degil")
+endif()
+if(WIN32)
+  set(JNI_INC "${JNI_BASE}" "${JNI_BASE}/win32")
+else()
+  set(JNI_INC "${JNI_BASE}" "${CMAKE_CURRENT_SOURCE_DIR}/jni_linux")
+endif()
+
+# LuaJIT statik kütüphane. Windows: tools/build_luajit.ps1; Linux: tools/build_native_linux.sh (-fPIC, -DLUAJIT_LIB).
+set(LUAJIT_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/LuaJIT/src")
+if(NOT DEFINED LUAJIT_LIB)
+  set(LUAJIT_LIB "${LUAJIT_SRC}/libluajit.a")
+endif()
+if(NOT EXISTS "${LUAJIT_LIB}")
+  message(FATAL_ERROR "LuaJIT statik kutuphanesi yok: ${LUAJIT_LIB}")
+endif()
+
+# Lua script'lerini C++ ham string literali olarak göm; script değişince yeniden yapılandır.
+function(embed_lua name)
+  set(src "${CMAKE_CURRENT_SOURCE_DIR}/scripts/${name}.lua")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${src}")
+  file(READ "${src}" text)
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/gen/${name}_lua.inc" "R\"HYBRIDLUA(${text})HYBRIDLUA\"\n")
+endfunction()
+embed_lua(boot)
+embed_lua(controller)
+
+# Taban kod: x86-64 (SSE2) + -O3. AVX2 yalnızca cull_avx2.cpp'de; çalışma anında CPU kontrolüyle seçilir.
+set(HYBRID_OPTS -O3 -fno-exceptions -fno-rtti -Wall -Wextra)
+set_source_files_properties(src/cull_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma")
+
+if(WIN32)
+  set(PLATFORM_SRC src/hw.cpp src/bgthrottle.cpp)
+  set(EXE_STATIC -static)                                     # libc++/libunwind DLL bağımlılığı olmasın
+else()
+  set(PLATFORM_SRC src/hw_linux.cpp src/bgthrottle_linux.cpp)
+  set(EXE_STATIC -static-libstdc++ -static-libgcc)            # libstdc++ sürüm bağımlılığı olmasın; glibc dinamik
+  find_package(Threads REQUIRED)
+endif()
+
+add_library(engine SHARED src/engine.cpp src/lua_bridge.cpp src/controller.cpp src/cull_scalar.cpp src/cull_avx2.cpp ${PLATFORM_SRC})
+target_include_directories(engine PRIVATE ${JNI_INC} "${LUAJIT_SRC}" "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_compile_options(engine PRIVATE ${HYBRID_OPTS})
+target_link_libraries(engine PRIVATE "${LUAJIT_LIB}")
+if(WIN32)
+  set_target_properties(engine PROPERTIES PREFIX "" OUTPUT_NAME "engine")  # libengine.dll değil engine.dll
+  target_link_options(engine PRIVATE -static -s)  # -s: sembolleri sil
+  target_link_libraries(engine PRIVATE ole32 uuid shell32 winmm)  # createShortcut: IShellLinkW, SHGetKnownFolderPath
+else()
+  # libengine.so: yalnızca JNI sembolleri dışa açık (LuaJIT'in lua_* sembolleri başka kütüphanelerle çakışmasın).
+  set_target_properties(engine PROPERTIES OUTPUT_NAME "engine" POSITION_INDEPENDENT_CODE ON
+                        CXX_VISIBILITY_PRESET hidden C_VISIBILITY_PRESET hidden)
+  target_link_libraries(engine PRIVATE ${CMAKE_DL_LIBS} Threads::Threads)
+  target_link_options(engine PRIVATE ${EXE_STATIC} -s -Wl,--exclude-libs,ALL -Wl,--no-undefined -Wl,-z,noexecstack)
+endif()
+
+# Doğruluk + benchmark testi (Minecraft'sız): build/native/cull_test(.exe)
+add_executable(cull_test tests/cull_test.cpp src/cull_scalar.cpp src/cull_avx2.cpp)
+target_compile_options(cull_test PRIVATE ${HYBRID_OPTS})
+target_link_options(cull_test PRIVATE ${EXE_STATIC})
+
+# SPSC halka: iki thread arası sıra/kayıp testi + ns/kayıt
+add_executable(ring_test tests/ring_test.cpp)
+target_compile_options(ring_test PRIVATE ${HYBRID_OPTS})
+target_link_options(ring_test PRIVATE ${EXE_STATIC})
+
+# LOD kontrolcüsü: histerezis senaryoları + worker thread'li uçtan uca
+add_executable(controller_test tests/controller_test.cpp src/lua_bridge.cpp src/controller.cpp)
+target_include_directories(controller_test PRIVATE src "${LUAJIT_SRC}" "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_compile_options(controller_test PRIVATE ${HYBRID_OPTS})
+target_link_libraries(controller_test PRIVATE "${LUAJIT_LIB}")
+target_link_options(controller_test PRIVATE ${EXE_STATIC})
+
+if(WIN32)
+  # Arka plan süreç kısıcı: sahte süreçlerle EcoQoS/öncelik/askıya alma/geri alma/çökme kurtarma
+  add_executable(bgthrottle_test tests/bgthrottle_test.cpp src/bgthrottle.cpp)
+  target_include_directories(bgthrottle_test PRIVATE src)
+  target_compile_options(bgthrottle_test PRIVATE ${HYBRID_OPTS})
+  target_link_options(bgthrottle_test PRIVATE -static -municode)
+  target_link_libraries(bgthrottle_test PRIVATE ole32)  # WASAPI ses oturumu taraması
+else()
+  target_link_libraries(ring_test PRIVATE Threads::Threads)
+  target_link_libraries(controller_test PRIVATE ${CMAKE_DL_LIBS} Threads::Threads m)
+  # Linux kısıcı: sahte süreçlerle SIGSTOP/SIGCONT, geri alma, çökme kurtarma, PID yeniden kullanım koruması
+  add_executable(bgthrottle_test tests/bgthrottle_test_linux.cpp src/bgthrottle_linux.cpp)
+  target_include_directories(bgthrottle_test PRIVATE src)
+  target_compile_options(bgthrottle_test PRIVATE ${HYBRID_OPTS})
+  target_link_libraries(bgthrottle_test PRIVATE ${CMAKE_DL_LIBS} Threads::Threads)
+  # libengine.so yükleme testi: dlopen + JNI sembolleri + JVM'siz çağrılabilen giriş noktası
+  add_executable(dlopen_test tests/dlopen_test.cpp)
+  target_compile_options(dlopen_test PRIVATE ${HYBRID_OPTS})
+  target_link_libraries(dlopen_test PRIVATE ${CMAKE_DL_LIBS})
+endif()

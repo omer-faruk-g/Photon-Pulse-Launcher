@@ -1,0 +1,365 @@
+{
+    "version":  1,
+    "files":  [
+                  {
+                      "path":  "mods/alternate-current-mc1.21.5-1.9.0.jar",
+                      "sha256":  "c21f8e7ef00e5bbe36d2647a8da48fa107980bdc0d08615d3a70ea1325031576",
+                      "size":  53324,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/appleskin-fabric-mc1.21.6-3.0.6.jar",
+                      "sha256":  "b82abe586851ba6dbb9bcd4d9270fbddcd519e855ea7bffe933ed45ab5158e21",
+                      "size":  1092685,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/BadOptimizations-2.4.1-1.21.6-21.8.jar",
+                      "sha256":  "f0d991978b0186fe44a3a5221f2f5d4963c6f9792e67b9c5c345a69a98670116",
+                      "size":  283791,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/Chunky-Fabric-1.4.40.jar",
+                      "sha256":  "4dd5430ed9b42bfb7e4ed10a3ec04dee08c6bf57493ba872769a3a8ef10a70c2",
+                      "size":  349221,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/CleanF3-mc1.20.x-0.4.9.jar",
+                      "sha256":  "69a68a227ba85605f2070efbadd8beb4f5dbc6d09de6e676bca357bfad0dbd28",
+                      "size":  18436,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/cullleaves-fabric-4.0.5.jar",
+                      "sha256":  "63a3cc39b3c7b4a1ff9e62be28d0b0b982c882060592c51a94757c2e3ea3ffdf",
+                      "size":  92792,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/debugify-1.21.8+1.0.jar",
+                      "sha256":  "5277a32bb4c21fbe0752bea28e90e6c365da82c6d6a0a7b26732f2a0ebd3a775",
+                      "size":  1009710,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/dimension-leak-fix-mc1.21.7-fabric-1.0.0.jar",
+                      "sha256":  "01c7514bf70ae3ba201ff561f44934efa1d1beebf784a1de745ff9c33b7b28b2",
+                      "size":  115315,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/dynamic-fps-3.9.6+minecraft-1.21.6-fabric.jar",
+                      "sha256":  "bc1173b967b23368138ee8539ab12c7865339a7696486bfad61dd7062d33c4a2",
+                      "size":  192532,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/entity-view-distance-1.5.0+1.21.6.jar",
+                      "sha256":  "f21b54fd77a3a98f03dcd0eb863027a05d1f7ee4e3878a9f4be155585e781720",
+                      "size":  92465,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/entityculling-fabric-1.8.2-mc1.21.6.jar",
+                      "sha256":  "568125b2f14d7a8cab137e55c4c9ea409f88b8eac29f1c5edc2c3b7f41dc27e6",
+                      "size":  473028,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/exordium-fabric-2.0.1-mc1.21.6.jar",
+                      "sha256":  "8cf18aed9dfce1691d843e618d9fe4805e28e52011025d3439926d33d29c198e",
+                      "size":  493808,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/fabric-api-0.129.0+1.21.7.jar",
+                      "sha256":  "db5f16fe1aa577f46d363bf8d7a97054249f0962d82d0ef18d19ca4d5e162768",
+                      "size":  2212353,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/fabric-language-kotlin-1.13.7+kotlin.2.2.21.jar",
+                      "sha256":  "77951963edd5d7d37ee4f174e37d46a871e45b973426f3b49d6725c819b4b8f2",
+                      "size":  7479608,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/ferritecore-8.0.0-fabric.jar",
+                      "sha256":  "2b90bf00c2a5808c3c539712a55691191f8716d5bfa6eefaba35e9c4c5a28eea",
+                      "size":  79653,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/fzzy_config-0.7.2+1.21.6.jar",
+                      "sha256":  "5f3a7433ecef3cb748152ae1ab3fd5fd64c7d55753a81be24fd944751dc1359b",
+                      "size":  2261921,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/Gamma-Utils-2.3.5+mc1.21.6.jar",
+                      "sha256":  "f81ea45e909d1c09428a4a4daee22ae34ca38a6688b3076b46507d8ece6c0d75",
+                      "size":  96588,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/ImmediatelyFast-Fabric-1.11.0+1.21.7.jar",
+                      "sha256":  "5a4e91a6a18420fd1ed47cb4e985d1144fd7a1587adf8ef284735452b6096b10",
+                      "size":  193148,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/justzoom_fabric_2.1.1_MC_1.21.6.jar",
+                      "sha256":  "58a8f630483c25718ce901dc57f8683fd97b5c51985a6b014b933659f7b285a0",
+                      "size":  244806,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/konkrete_fabric_1.9.12_MC_1.21.6.jar",
+                      "sha256":  "95a5dc050f39f2fda330554b27683ebaac6687267a80753fb28c38511db5c596",
+                      "size":  664438,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/krypton-0.2.9.jar",
+                      "sha256":  "b866226be1f60cf6b0650c41bb193becf30a7ec37c184519a37175cd9dcc63aa",
+                      "size":  270170,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/Ksyxis-1.3.2.jar",
+                      "sha256":  "c820280f0d5073a467f564269440285b7cad5345a5da733696719e92b95a1dc8",
+                      "size":  26235,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/lithium-fabric-0.18.0+mc1.21.7.jar",
+                      "sha256":  "b94c17105a99699be2912bf62db7e34fe2f0263247d4982e440cf0a6613026a1",
+                      "size":  792413,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/ly-clumps-v1.1.0.jar",
+                      "sha256":  "b6795cdf7e7b28993972a6bedc38629476f7ad5639a4d566600caccf3607063a",
+                      "size":  80753,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/modernfix-fabric-5.20.4-1.21.7.jar",
+                      "sha256":  "02f780cfbf0faac34bd2c26603a2c5d01a745c1492f9801db5520031406624d7",
+                      "size":  424370,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/modmenu-15.0.0.jar",
+                      "sha256":  "5a6459c2760e35a0086c813fafe3fe61a964a5fddd94a331b2284a502ba1792f",
+                      "size":  1083202,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/moreculling-fabric-1.21.6-1.4.0-beta.1.jar",
+                      "sha256":  "1ad8ee1463cfcbef028cf8af4ef8b3fc1807f3514cd55a192b0623e3df6abe05",
+                      "size":  347230,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/noisium-fabric-2.7.0+mc1.21.6-8.jar",
+                      "sha256":  "292fab2f1a89eee1cb17e78f259e37f991b2dc5150052f64049a656c73ab462a",
+                      "size":  216092,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/packetfixer-3.3.1-1.20.5-1.21.X-merged.jar",
+                      "sha256":  "2979a8a3f44e5d5df4f9f6315d18c220f3debf736bb8a2c2740acdfb13bd820f",
+                      "size":  46623,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/particle_core-0.2.6+1.21.6.jar",
+                      "sha256":  "ac5d8b2e45d5bcaf5a571f5875c40e96dea023be2d20c0f6f26f6b0194877db8",
+                      "size":  96975,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/reeses-sodium-options-fabric-1.8.4+mc1.21.6.jar",
+                      "sha256":  "bc140a2af0a3cf7dcb691be5d88263d9db87468d643a666ad6f881ddcb23482a",
+                      "size":  81061,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/sodium-extra-fabric-0.6.6+mc1.21.6.jar",
+                      "sha256":  "29eb93a5b402d3148577a6c31e05cabc9c92b12696ed342fd860e8d19c82fab1",
+                      "size":  366276,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/sodium-fabric-0.7.3+mc1.21.8.jar",
+                      "sha256":  "388323a88c22a56357ff3f6b782b446ceb47006122b6bd62a9ec81b22bef2d70",
+                      "size":  1621285,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "mods/ViaFabricPlus-4.2.5.jar",
+                      "sha256":  "95c4ee00faf70ca58321d9134008f447761f0f868e687e96004b06f5c8f8d099",
+                      "size":  13467571,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/appleskin.json5",
+                      "sha256":  "ae87f2d1b38dfd4b1e0767dfeb539261deaaf4fd2eb73692afcbaac7147855b9",
+                      "size":  1327,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/badoptimizations.txt",
+                      "sha256":  "cae5ba66971b2f61e0b523c5aeb8b8d4fa806f0bea8a1709860e4fea94426ac9",
+                      "size":  3458,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/clean-debug.json",
+                      "sha256":  "167e65d26ea7157fb60aa640881fa2968bf01cb03014e25d63727d1cb8c70d05",
+                      "size":  561,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/cullleaves.json",
+                      "sha256":  "5cc86b31860112641a33efc4fd088c6caafda0d85c91ea4d41ffa9ed62e96f64",
+                      "size":  43,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/dynamic_fps.json",
+                      "sha256":  "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356",
+                      "size":  3,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/entity-view-distance.json",
+                      "sha256":  "794d204bd0f2d682eafd5e086e777aa1277370a9b9b229ee006b30d737472cb4",
+                      "size":  193,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/entityculling.json",
+                      "sha256":  "07ccfa8d4edc6928ec566ce42a16d234436ee678b5ddc258431abf265f4f46f7",
+                      "size":  1829,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/exordium.json",
+                      "sha256":  "bc110033d9e1197f843e897eda18f3a3f114acde0da6e0f508bdfbb77624a09f",
+                      "size":  89,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/ferritecore.mixin.properties",
+                      "sha256":  "a2091a291309db8920c8a80e913ed31c24c29687d8cd25ac18076ad85a90ddb8",
+                      "size":  1525,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/gammautils.json",
+                      "sha256":  "e971d7a6700136fa75ef0b1115bd2218d096c70c4bc25424817a7dfcb835ac9d",
+                      "size":  1931,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/immediatelyfast.json",
+                      "sha256":  "f318ff1183d8d3f01597c1ba9a0f57d0d81a89f7f1afd281780531a2e1bc4c3c",
+                      "size":  1061,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/lithium.properties",
+                      "sha256":  "6cf6f83720071fd1657c8e79b357caf68d40f410ae123e5f922483eb1d1d25be",
+                      "size":  267,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/midnightlib.json",
+                      "sha256":  "b14c45c6447f9ee5474d70784a2ef96731abbeca1e92485b7599e76e9dce1444",
+                      "size":  37,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/modernfix-mixins.properties",
+                      "sha256":  "88e156ebea5860a21c27da03912948a7849f9dd0ba5c4ccc9c102f3c52208c81",
+                      "size":  3748,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/modmenu.json",
+                      "sha256":  "16d20c40cc6c114faff5493b561873fe160a65047720bc19fb3a3dd64aa67f3b",
+                      "size":  840,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/moreculling.toml",
+                      "sha256":  "73764ebefe1f74419175db5220de1e5e562b666048c8a0651b6b172029b2e6b8",
+                      "size":  540,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/packetfixer.properties",
+                      "sha256":  "d9ddb32fb36dd221bbe67c6ec9562e7dc5475dbd6fc1e71d39debda105f151bb",
+                      "size":  488,
+                      "seed":  true
+                  },
+                  {
+                      "path":  "config/particle_core_config.toml",
+                      "sha256":  "4908301af1b146d94db74de456be178096c04e30ceac325265759d9e799249a2",
+                      "size":  213,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/particle_core_disabled_optimizations.json",
+                      "sha256":  "2bcb7aea228925ebab95b854ac359bc26993af0a6f4b49b33e6cb734d284c35b",
+                      "size":  897,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/sodium-extra-options.json",
+                      "sha256":  "9031c234568bfc4682b9dfdcc6cf858e8ecd0e4124667bc76cf9a6b936b9c482",
+                      "size":  7249,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/sodium-extra.properties",
+                      "sha256":  "a2f1b47c1eaa119ab34727f1d43c2506cb3d7f17ba8fb4efb49e20c8e0b58e70",
+                      "size":  360,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/sodium-mixins.properties",
+                      "sha256":  "b627c4456e6fa0bc4b5f85e2f1cd949faedae3cb9afdaf2a5f52e6f3b6ae1f01",
+                      "size":  258,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/sodium-options.json",
+                      "sha256":  "d3482af3895ad31a3b9c59b26807eb9944ede706b3d314668ad83c94d61bd195",
+                      "size":  718,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/chunky/config.json",
+                      "sha256":  "c7384a22595488f79f3125b22cc175eb729267267807a084479419349797abc8",
+                      "size":  146,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/fzzy_config/keybinds.toml",
+                      "sha256":  "26ac5810c9b5dc5c1968827357f0a58c58ac2b6f7b082630960228e16585062f",
+                      "size":  6403,
+                      "seed":  false
+                  },
+                  {
+                      "path":  "config/justzoom/config.txt",
+                      "sha256":  "d0dcbc7c9c28a398ad2b81c1f6779f34beffbf45560c8c02c063077ab32ded45",
+                      "size":  474,
+                      "seed":  false
+                  }
+              ]
+}

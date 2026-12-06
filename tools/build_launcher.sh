@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# HybridLauncher'ı Linux için derler (WSL ya da Linux). Windows'tan: wsl -e bash tools/build_launcher.sh
+# Gerekenler: g++ cmake make + GLFW X11 başlıkları:
+#   sudo apt-get install -y libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev
+# Çıktı: build/launcher-linux/HybridLauncher
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORK="${HYBRID_WORK:-$HOME/hybrid-native}/launcher"
+OUT="$ROOT/build/launcher-linux"
+
+for h in X11/Xlib.h X11/extensions/Xrandr.h X11/extensions/Xinerama.h X11/Xcursor/Xcursor.h X11/extensions/XInput2.h; do
+  [[ -f "/usr/include/$h" ]] || { echo "eksik baslik: $h (libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev)"; exit 1; }
+done
+
+mkdir -p "$WORK" "$OUT"
+cmake -S "$ROOT/launcher" -B "$WORK" -DCMAKE_BUILD_TYPE=Release >/dev/null
+cmake --build "$WORK" -j"$(nproc)" 2>&1 | grep -vE '^\[ *[0-9]+%\] (Building|Linking|Built)' || true
+cp "$WORK/HybridLauncher" "$OUT/"
+"$WORK/viaproto_test" | tail -n 1
+echo "--- bagimliliklar ---"
+objdump -p "$OUT/HybridLauncher" | grep NEEDED
+echo "en yeni glibc surumu: $(objdump -T "$OUT/HybridLauncher" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)"
+"$OUT/HybridLauncher" --dry-run && head -n 3 "$OUT/launcher_dryrun.txt" || echo "(dry-run: ~/.minecraft yok, beklenen)"
+echo "HybridLauncher (Linux) hazir: $OUT/HybridLauncher ($(( $(stat -c %s "$OUT/HybridLauncher") / 1024 )) KB)"

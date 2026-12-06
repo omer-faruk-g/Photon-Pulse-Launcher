@@ -1,0 +1,6 @@
+{
+	"key.categories.hybridengine": "HybridEngine",
+	"key.hybridengine.framegen": "Frame generation (on/off)",
+	"key.hybridengine.renderscale": "Render scale (100/75/66/50)",
+	"key.hybridengine.cas": "CAS sharpening (on/off)"
+}

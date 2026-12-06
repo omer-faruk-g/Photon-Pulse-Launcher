@@ -1,0 +1,57 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// Sodium 0.7.3 yalnizca derleme icin (Adim 6 mixin'leri); oyunda kullanicinin Sodium'u kullanilir, jar'a girmez.
+	modCompileOnly files("libs/sodium-fabric-0.7.3+mc1.21.8.jar")
+}
+
+// C++ motoru jar icine gomulur: natives/win64/engine.dll (tools/build_native.ps1) ve
+// natives/linux64/libengine.so (tools/build_native_linux.sh, WSL). Linux dosyasi yoksa uyari verilir, derleme surer.
+def engineDll = file("../build/native/engine.dll")
+def engineSo = file("../build/native-linux/libengine.so")
+def launcherExe = file((System.getenv("HYBRID_LAUNCHER_BUILD") ?: "../build/launcher") + "/HybridLauncher.exe")  // ortak: build_launcher.ps1, install.ps1
+def launcherLinux = file("../build/launcher-linux/HybridLauncher")
+if (!launcherExe.exists()) logger.warn("UYARI: ${launcherExe} yok -> jar Windows launcher'i icermeyecek (tools/build_launcher.ps1)")
+if (!engineSo.exists()) logger.warn("UYARI: ${engineSo} yok -> jar yalnizca Windows motoru icerecek (wsl -e bash tools/build_native_linux.sh)")
+
+processResources {
+	def version = project.version
+	inputs.property "version", version
+	inputs.file engineDll
+	if (engineSo.exists()) inputs.file engineSo
+
+	filesMatching("fabric.mod.json") {
+		expand "version": version
+	}
+	from(engineDll) {
+		into "natives/win64"
+	}
+	if (engineSo.exists()) {
+		from(engineSo) {
+			into "natives/linux64"
+		}
+	}
+	// HybridLauncher (tools/build_launcher.ps1 / build_launcher.sh): ilk acilista onayla oyun klasorune cikarilir.
+	[[launcherExe, "launcher/win64"], [launcherLinux, "launcher/linux64"]].each { f, dest ->
+		if (f.exists()) {
+			inputs.file f
+			from(f) { into dest }
+		}
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+	it.options.encoding = "UTF-8"
+}
+
+java {
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}

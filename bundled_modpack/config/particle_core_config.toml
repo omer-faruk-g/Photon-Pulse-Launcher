@@ -1,0 +1,7 @@
+# Don't change this! Version used to track needed updates.
+version = 0
+turnOffPotionParticles = "ALL"
+reduceAllChance = 0.6519608
+reduceDecreasedChance = 0.49754903
+disableParticles = false
+byTypeReductions = {  }

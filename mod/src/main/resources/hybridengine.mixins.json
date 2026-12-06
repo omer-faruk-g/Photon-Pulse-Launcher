@@ -1,0 +1,41 @@
+{
+	"required": true,
+	"package": "com.hybridengine.mixin",
+	"plugin": "com.hybridengine.HybridMixinPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"AbstractClientPlayerMixin",
+		"sodium.BlockRenderContextMixin",
+		"sodium.RenderSectionMixin",
+		"sodium.SectionCollectorMixin",
+		"sodium.ShaderLoaderMixin",
+		"sodium.SodiumWorldRendererMixin",
+		"BlockEntityRenderDispatcherMixin",
+		"ClientLevelAccessor",
+		"ClientLevelMixin",
+		"ConnectionAccessor",
+		"ConnectionMixin",
+		"DebugScreenOverlayMixin",
+		"EntityLookupAccessor",
+		"EntityMixin",
+		"EntityRenderDispatcherMixin",
+		"EntityRendererMixin",
+		"EntitySectionManagerAccessor",
+		"EquipmentLayerRendererMixin",
+		"FrustumAccessor",
+		"GameRendererMixin",
+		"LayerRenderStateMixin",
+		"LeavesBlockMixin",
+		"LevelRendererMixin",
+		"ParticleEngineMixin",
+		"RenderSystemMixin",
+		"RenderTargetMixin",
+		"SkyRendererMixin",
+		"SoundEngineMixin",
+		"WeatherEffectRendererMixin",
+		"WindowMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

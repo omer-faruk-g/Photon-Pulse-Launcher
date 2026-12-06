@@ -1,0 +1,37 @@
+// launch.h — launcher.json ayarları ve sürüm JSON'undan (versions/<id>/<id>.json) oyun komutunun kurulması.
+#pragma once
+#include <string>
+#include <vector>
+
+#include "platform.h"
+
+namespace hl {
+
+// Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
+inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
+inline constexpr const char* kLauncherVersion = "v1.2.6";
+
+struct Config {
+    std::string mcDir;            // .minecraft kökü (libraries, assets, versions)
+    std::string versionId = "sj";
+    std::string gameDir;          // oyunun çalıştığı klasör (TLauncher sj: versions/sj)
+    std::string java;             // java(w) yolu; boşsa runtime klasörü / PATH
+    std::string username = "Player";
+    std::string skinModel = "classic";  // classic | slim
+    int         xmxMb = 4096;
+    int         gameWidth = 1280;   // oyun penceresi: --width / --height
+    int         gameHeight = 720;
+    bool        benchSkyOnly = false;  // Ultra benchmark: mod benchmark.skyOnly (render.properties), varsayılan kapalı
+};
+
+fs::path config_path();  // <exe klasörü>/launcher.json
+bool     config_load(Config& c, std::string& err);  // dosya yoksa varsayılanlar + false
+bool     config_save(const Config& c);
+bool     valid_username(const std::string& n);  // 3-16, [A-Za-z0-9_]
+
+std::string offline_uuid(const std::string& name);  // UUID v3("OfflinePlayer:" + ad), tiresiz
+
+// argv[0] = java. Eksik kütüphaneler 'warn'a eklenir (başlatmayı engellemez).
+bool build_command(const Config& c, std::vector<std::string>& argv, std::string& err, std::string& warn);
+
+} // namespace hl

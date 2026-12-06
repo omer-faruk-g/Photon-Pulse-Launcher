@@ -1,0 +1,21 @@
+{
+	"schemaVersion": 1,
+	"id": "hybridengine",
+	"version": "${version}",
+	"name": "Hybrid Engine",
+	"description": "Java -> JNI -> C++ (engine.dll) -> LuaJIT hibrit motor koprusu (MVP).",
+	"license": "All-Rights-Reserved",
+	"icon": "assets/hybridengine/icon.png",
+	"environment": "client",
+	"mixins": ["hybridengine.mixins.json", "hybridengine.render.mixins.json"],
+	"entrypoints": {
+		"preLaunch": ["com.hybridengine.pack.ModpackLock"],
+		"client": ["com.hybridengine.HybridEngineClient", "com.hybridengine.render.RenderScale"]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~1.21.7",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

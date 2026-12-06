@@ -1,0 +1,59 @@
+#version 430
+// 6.1 Hi-Z section testi. Bit = 1 yalnizca kutu KESIN gizliyse: kutunun en yakin derinligi, kapladigi Hi-Z
+// texel'lerinin en uzak derinliginden de uzak. Supheli durumda (yakin duzlem arkasi, ekran disina tasma,
+// cok buyuk kutu) gorunur sayilir. (Yorumlar ASCII.)
+layout(local_size_x = 64) in;
+
+layout(std430, binding = 0) readonly buffer Sections { ivec4 origins[]; };
+layout(std430, binding = 1) buffer Results { uint bits[]; };
+
+layout(binding = 0) uniform sampler2D uHiZ;
+
+uniform mat4 uVP;        // projeksiyon * modelView (kamera-goreli)
+uniform ivec3 uCamI;     // kamera konumu tam kismi
+uniform vec3 uCamF;      // kesirli kismi (hassasiyet icin ayri)
+uniform int uCount;
+uniform vec2 uScreen;    // ana hedef piksel boyutu
+uniform int uMaxLod;
+uniform float uPad;      // kamera hareketi kadar sisirme (blok)
+uniform float uNear2;    // bu mesafenin (kare) icindeki section'lar asla gizlenmez
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= uint(uCount)) return;
+    vec3 mn = vec3(origins[i].xyz - uCamI) - uCamF - vec3(uPad);
+    vec3 mx = mn + vec3(16.0 + 2.0 * uPad);
+    vec3 c = clamp(vec3(0.0), mn, mx);
+    if (dot(c, c) < uNear2) return;
+
+    vec2 lo = vec2(1e9), hi = vec2(-1e9);
+    float zmin = 1e9;
+    for (int k = 0; k < 8; k++) {
+        vec3 p = vec3((k & 1) != 0 ? mx.x : mn.x, (k & 2) != 0 ? mx.y : mn.y, (k & 4) != 0 ? mx.z : mn.z);
+        vec4 h = uVP * vec4(p, 1.0);
+        if (h.w <= 0.05) return;
+        vec3 n = h.xyz / h.w;
+        lo = min(lo, n.xy);
+        hi = max(hi, n.xy);
+        zmin = min(zmin, n.z);
+    }
+    if (any(lessThan(lo, vec2(-1.0))) || any(greaterThan(hi, vec2(1.0)))) return;
+
+    vec2 a = (lo * 0.5 + 0.5) * uScreen;
+    vec2 b = (hi * 0.5 + 0.5) * uScreen;
+    float e = max(b.x - a.x, b.y - a.y);
+    int l = clamp(int(ceil(log2(max(e, 1.0)))) - 1, 0, uMaxLod);
+    float s = exp2(float(l + 1));
+    ivec2 sz = textureSize(uHiZ, l);
+    ivec2 ta = clamp(ivec2(a / s), ivec2(0), sz - 1);
+    ivec2 tb = clamp(ivec2(b / s), ivec2(0), sz - 1);
+    if (any(greaterThan(tb - ta, ivec2(3)))) return;
+
+    float m = 0.0;
+    for (int y = ta.y; y <= tb.y; y++) {
+        for (int x = ta.x; x <= tb.x; x++) {
+            m = max(m, texelFetch(uHiZ, ivec2(x, y), l).r);
+        }
+    }
+    if (zmin * 0.5 + 0.5 > m + 1e-5) atomicOr(bits[i >> 5], 1u << (i & 31u));
+}

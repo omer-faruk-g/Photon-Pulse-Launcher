@@ -1,0 +1,25 @@
+build/
+mod/build/
+mod/.gradle/
+mod/run/
+third_party/
+*.dll
+*.a
+*.o
+bundled_modpack/mods/
+mod/libs/*.jar
+
+# Derlenmis ikili dosyalar ve dagitim paketleri: GitHub'a yuklenmez
+*.exe
+*.jar
+*.so
+*.dylib
+*.zip
+*.7z
+*.class
+*.pdb
+*.lib
+bin/
+out/
+mod/.idea/
+*.log
