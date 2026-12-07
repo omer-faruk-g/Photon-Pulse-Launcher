@@ -184,7 +184,7 @@ void on_drop(GLFWwindow*, int count, const char** paths) {
 bool g_animating = false;  // sayfa geçişi sürerken olay beklenmez (akıcı çizim)
 
 // Serbest aralıklar: mod tarafıyla aynı (RenderScale.MIN_SCALE/MAX_SCALE/MAX_BIAS, FrameGen.MIN_FACTOR/MAX_FACTOR).
-constexpr int kScaleMin = 10, kScaleMax = 100, kFactorMin = 2, kFactorMax = 8;
+constexpr int kScaleMin = 5, kScaleMax = 100, kFactorMin = 2, kFactorMax = 8;
 constexpr float kBiasMax = 4.f;
 
 int parse_int(const std::string& s, int def) {

@@ -29,14 +29,14 @@ import org.lwjgl.opengl.GL14;
 
 /**
  * 6.4 ayarları ve kısayollar. {@code <gameDir>/hybridengine/render.properties} (kilit dışı; launcher'ın Performans
- * sekmesi de yazar): render.scale 10..100 (tam sayı %), render.cas, render.casSharpness 0..1, render.lodBias 0..4|auto,
+ * sekmesi de yazar): render.scale 5..100 (tam sayı %), render.cas, render.casSharpness 0..1, render.lodBias 0..4|auto,
  * sky.disableStars true|false, benchmark.skyOnly true|false (varsayılan false).
  * F6 ölçek döngüsü (100 > 75 > 66 > 50 hazır basamakları; özel değerden bir alttaki basamağa), F7 CAS (F8 6.2 kare üretiminde). LOD bias blok atlasına doku parametresi olarak verilir
  * (Sodium 0.7.3 sampler nesnesi kullanmıyor); "auto" baskı 0-3'ü izler. Dosya yalnızca tuşla yazılır (kare yolunda değil).
  */
 public final class RenderScale implements ClientModInitializer {
-    private static final int[] SCALES = {100, 75, 66, 50};  // yalnızca F6 döngüsü; dosyada 10..100 serbest
-    public static final int MIN_SCALE = 10, MAX_SCALE = 100;
+    private static final int[] SCALES = {100, 75, 66, 50};  // yalnızca F6 döngüsü; dosyada 5..100 serbest
+    public static final int MIN_SCALE = 5, MAX_SCALE = 100;
     public static final float MAX_BIAS = 4f;
     private static final float[] AUTO_BIAS = {0f, 0.25f, 0.5f, 1f};  // baskı 0..3
 
@@ -209,7 +209,7 @@ public final class RenderScale implements ClientModInitializer {
         p.setProperty("sky.disableStars", Boolean.toString(disableStars));
         p.setProperty("benchmark.skyOnly", Boolean.toString(skyOnlyCfg));
         try {
-            AtomicProps.store(file, p, "HybridEngine 6.4 | render.scale: 10..100 (dunya; GUI hep %100) | render.cas: true/false"
+            AtomicProps.store(file, p, "HybridEngine 6.4 | render.scale: 5..100 (dunya; GUI hep %100) | render.cas: true/false"
                     + " | render.casSharpness: 0..1 | render.lodBias: 0..4/auto (auto: baski 0-3) | sky.disableStars: true/false"
                     + " | benchmark.skyOnly: true/false (yalnizca tavan FPS testi; dunya cizilmez)");
         } catch (Exception e) {

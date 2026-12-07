@@ -8,6 +8,7 @@
 #include <set>
 
 #include "json.h"
+#include "props.h"
 
 namespace hl {
 namespace {
@@ -281,7 +282,7 @@ bool build_command(const Config& c, std::vector<std::string>& argv, std::string&
         {"version_type", j["type"].str("release")},
         {"natives_directory", U(ver / "natives")},
         {"launcher_name", "PhotonPulseLauncher"},
-        {"launcher_version", "1.2.6"},
+        {"launcher_version", "2.0.0"},
         {"classpath", cp},
         {"classpath_separator", std::string(1, sep)},
         {"library_directory", U(mc / "libraries")},
@@ -304,6 +305,11 @@ bool build_command(const Config& c, std::vector<std::string>& argv, std::string&
     for (const char* f : {"-XX:+UseG1GC", "-XX:MaxGCPauseMillis=10", "-XX:+UnlockExperimentalVMOptions",
                           "-XX:G1NewSizePercent=20", "-XX:+AlwaysPreTouch"})
         argv.push_back(f);
+    // Ultra Benchmark (benchmark.skyOnly=true) ile açılışta LWJGL'nin çağrı başı kontrolleri kapatılır. Normal oyunda
+    // eklenmez: kontrolsüz hatalı bir GL çağrısı okunur bir istisna yerine JVM çökmesi verir.
+    Props rp;
+    if (rp.load(P(c.gameDir) / "hybridengine" / "render.properties") && rp.get("benchmark.skyOnly", "false") == "true")
+        argv.push_back("-Dorg.lwjgl.util.NoChecks=true");
     argv.push_back(mainClass);
     if (j["arguments"].has("game")) {
         add_args(j["arguments"]["game"], vars, argv);

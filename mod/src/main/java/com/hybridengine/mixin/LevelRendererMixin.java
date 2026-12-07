@@ -4,9 +4,14 @@ import java.util.List;
 
 import com.hybridengine.EntityCuller;
 import com.hybridengine.FrameGen;
+import com.hybridengine.PresentCap;
+import com.hybridengine.UltraOverhead;
 import com.hybridengine.render.RenderScale;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
+import com.mojang.blaze3d.systems.CommandEncoder;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
@@ -67,5 +72,24 @@ public abstract class LevelRendererMixin {
             cancellable = true)
     private void hybridengine$skyOnlyRest(CallbackInfo ci) {
         if (RenderScale.skyOnly) ci.cancel();
+    }
+
+    /** Frame graph "clear" geçişi (dünya hedefi, sis rengi): Ultra Benchmark'ta ekrana gitmeyecek karede atlanır. */
+    @WrapWithCondition(method = "method_62218", at = @At(value = "INVOKE",
+            target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearColorAndDepthTextures(Lcom/mojang/blaze3d/textures/GpuTexture;ILcom/mojang/blaze3d/textures/GpuTexture;D)V"))
+    private boolean hybridengine$worldClear(CommandEncoder enc, GpuTexture color, int rgba, GpuTexture depth, double value) {
+        return !PresentCap.skipWorldClearNow(Minecraft.getInstance().getWindow().getWindow());
+    }
+
+    /** Deneysel (PresentCap.skipSkyFog): ekrana gitmeyecek karede gökyüzü geçişi eklenmez. */
+    @Inject(method = "addSkyPass", at = @At("HEAD"), cancellable = true)
+    private void hybridengine$skipSky(CallbackInfo ci) {
+        if (PresentCap.skipSkyFogNow(Minecraft.getInstance().getWindow().getWindow())) ci.cancel();
+    }
+
+    /** benchmark.skyOnly: varlık çizilmez, outline hedefi boş; ana hedefe birleştirmesi atlanır. */
+    @Inject(method = "doEntityOutline", at = @At("HEAD"), cancellable = true)
+    private void hybridengine$skyOnlyOutline(CallbackInfo ci) {
+        if (UltraOverhead.skipOutline()) ci.cancel();
     }
 }

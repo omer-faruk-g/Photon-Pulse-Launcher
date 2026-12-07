@@ -9,7 +9,11 @@ import java.util.Set;
 
 import net.fabricmc.loader.api.FabricLoader;
 
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -41,6 +45,7 @@ public final class HybridMixinPlugin implements IMixinConfigPlugin {
             if (!ok) LoggerFactory.getLogger("HybridEngine").info("Sodium 0.7.x yok: {} uygulanmadi", mixinClassName);
             return ok;
         }
+        if (mixinClassName.startsWith(PKG + "sodiumextra.")) return FabricLoader.getInstance().isModLoaded("sodium-extra");
         if (mixinClassName.equals(PKG + "LeavesBlockMixin")) {
             FabricLoader l = FabricLoader.getInstance();
             if (l.isModLoaded("moreculling") || l.isModLoaded("cullleaves")) {
@@ -82,5 +87,31 @@ public final class HybridMixinPlugin implements IMixinConfigPlugin {
     public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {}
 
     @Override
-    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {}
+    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
+        if (mixinClassName.equals(PKG + "sodium.SodiumFenceMixin")) rerouteSodiumFences(targetClass);
+    }
+
+    // Sodium'un birleştirilmiş runTick işleyicileri (handler$...$sodium$preRender / postRender): GL32C çit çağrıları
+    // aynı imzalı SodiumFence yöntemlerine gider. Bulunamazsa hiçbir şey değişmez (Sodium yolu aynen çalışır).
+    private static void rerouteSodiumFences(ClassNode cls) {
+        int n = 0;
+        for (MethodNode m : cls.methods) {
+            if (!m.name.endsWith("$sodium$preRender") && !m.name.endsWith("$sodium$postRender")) continue;
+            for (AbstractInsnNode insn : m.instructions) {
+                if (!(insn instanceof MethodInsnNode c) || c.getOpcode() != Opcodes.INVOKESTATIC
+                        || !c.owner.equals("org/lwjgl/opengl/GL32C")) continue;
+                boolean hit = switch (c.name + c.desc) {
+                    case "glFenceSync(II)J" -> true;
+                    case "glClientWaitSync(JIJ)I" -> true;
+                    case "glDeleteSync(J)V" -> true;
+                    default -> false;
+                };
+                if (!hit) continue;
+                c.owner = "com/hybridengine/SodiumFence";
+                c.name = c.name.substring(2, 3).toLowerCase() + c.name.substring(3);
+                n++;
+            }
+        }
+        LoggerFactory.getLogger("HybridEngine").info("Sodium cit yonlendirme: {} cagri (beklenen 3)", n);
+    }
 }

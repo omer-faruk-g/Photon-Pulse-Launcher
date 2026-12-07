@@ -532,6 +532,162 @@ public final class SelfTest {
                 log("BITTI");
                 quit();
             }
+            case 90 -> {  // Ultra tavan: benchmark.skyOnly açık, sunum sınırı ekran Hz, kare üretimi kapalı, öğle + ufuk
+                net.minecraft.server.level.ServerLevel sl = server(mc);
+                skyPrevTime = sl.getDayTime();
+                skyPrevDaylight = sl.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_DAYLIGHT);
+                mc.getSingleplayerServer().execute(() -> {
+                    sl.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, sl.getServer());
+                    sl.setDayTime(6000L);
+                });
+                skyDfpsToggled = dynamicFps(false);
+                org.lwjgl.glfw.GLFW.glfwFocusWindow(mc.getWindow().getWindow());
+                skyPrevScale = RenderScale.percent;
+                skyPrevUltra = RenderScale.skyOnly;
+                ucPrevLimit = PresentCap.limit;
+                PresentCap.limit = -1;
+                PresentCap.reset();
+                if (FrameGen.enabled) FrameGen.toggle();
+                setHiz(false);
+                spin = 0;
+                look(p, 45f, 10f);
+                RenderScale.skyOnly = true;
+                finBuf = new long[200_000];
+                benchStep = 0;
+                skyWarmEnd = System.nanoTime() + 8_000_000_000L;
+                log("ULTRA TAVAN kurulum | pencere {}x{} | ayar benchmark.skyOnly={} olcek %{} sinir {} | LWJGL NoChecks {}",
+                        mc.getWindow().getWidth(), mc.getWindow().getHeight(), skyPrevUltra, skyPrevScale, ucPrevLimit,
+                        System.getProperty("org.lwjgl.util.NoChecks", "false"));
+                phase = 91;
+            }
+            case 91 -> {  // koşu kurulumu: ayna sıralı bloklar (0123 3210) doğrusal kaymayı sıfırlar
+                if (System.nanoTime() < skyWarmEnd) return;
+                if (benchStep >= UC_ORDER.length) { phase = 94; return; }
+                int c = UC_ONLY >= 0 ? UC_ONLY : UC_ORDER[benchStep];
+                RenderScale.percent = 10;
+                PresentCap.skipBlit = PresentCap.pollDecimate = PresentCap.skipGui = PresentCap.skipClear
+                        = PresentCap.dedupeFence = true;
+                SharedFence.enabled = PresentCap.skipWorldClear = UltraOverhead.skipOutline = UltraOverhead.skipCounter = true;
+                PresentCap.skipUpscale = PresentCap.skipSkyFog = true;
+                SharedFence.period = 2;
+                PresentCap.skipSaveIndicator = PresentCap.skipLevel = true;
+                SodiumFence.enabled = c == 1;
+                ucSod0 = SodiumFence.shared;
+                ucSky0 = PresentCap.skyFogSkipped;
+                ucLevel0 = PresentCap.levelsSkipped;
+                ucWorld0 = PresentCap.worldClearsSkipped;
+                ucUp0 = PresentCap.upscalesSkipped;
+                ucFenceH0 = SharedFence.handles;
+                ucFenceS0 = SharedFence.syncs;
+                ucSkip0 = PresentCap.blitsSkipped;
+                ucGui0 = PresentCap.guisSkipped;
+                ucPoll0 = PresentCap.pollsSkipped;
+                ucClear0 = PresentCap.clearsSkipped;
+                wait = 120;
+                finN = 0;
+                benchNs = 0;
+                benchLast = 0;
+                skyRunStart = 0;
+                phase = 92;
+            }
+            case 92 -> {
+                long now = System.nanoTime();
+                if (skyRunStart == 0) {
+                    skyRunStart = now;
+                    FrameProfile.reset();
+                }
+                if (benchLast != 0 && now - benchLast < 100_000_000L && finN < finBuf.length) {
+                    long d = now - benchLast;
+                    benchNs += d;
+                    finBuf[finN++] = d;
+                }
+                benchLast = now;
+                if (benchNs < 2_000_000_000L) {
+                    if (now - skyRunStart < 30_000_000_000L) return;
+                    log("ULTRA TAVAN kosu {} zaman asimi ({} kare, odak {}) | olcum iptal", benchStep + 1, finN, focused(mc));
+                    skyAborted = true;
+                    phase = 93;
+                    return;
+                }
+                long[] s = java.util.Arrays.copyOf(finBuf, finN);
+                java.util.Arrays.sort(s);
+                double ms = benchNs / 1e6 / finN;
+                int c = UC_ONLY >= 0 ? UC_ONLY : UC_ORDER[benchStep];
+                ucMs[c] += ms;
+                ucN[c]++;
+                log("ULTRA TAVAN kosu {} | durum {} | kare ort {} ms ({} FPS) p50 {} ms p99 {} ms | {} kare"
+                        + " | atlanan blit {} GUI {} yoklama {} temizlik {} dunya temizlik {} buyutme {} gokyuzu/sis {} dunya {} | sodium cit {} | halka cit {} -> GL cit {}"
+                        + " | ekrana giden/s {} | odak {}", benchStep + 1, UC_NAME[c],
+                        String.format("%.4f", ms), Math.round(1000 / ms),
+                        String.format("%.4f", s[finN / 2] / 1e6), String.format("%.4f", s[(int) (finN * 0.99)] / 1e6), finN,
+                        PresentCap.blitsSkipped - ucSkip0, PresentCap.guisSkipped - ucGui0,
+                        PresentCap.pollsSkipped - ucPoll0, PresentCap.clearsSkipped - ucClear0,
+                        PresentCap.worldClearsSkipped - ucWorld0, PresentCap.upscalesSkipped - ucUp0, PresentCap.skyFogSkipped - ucSky0,
+                        PresentCap.levelsSkipped - ucLevel0, SodiumFence.shared - ucSod0, SharedFence.handles - ucFenceH0, SharedFence.syncs - ucFenceS0,
+                        PresentCap.presentedPerSec, focused(mc));
+                log("ULTRA TAVAN profil {} | {}", benchStep + 1, FrameProfile.summary());
+                benchStep++;
+                phase = 91;
+            }
+            case 94 -> {  // ekrana giden kare: büyütme, gökyüzü/sis, kayıt göstergesi ve dünya atlaması açıkken (ölçek %10) görüntü ve HUD doğru mu?
+                PresentCap.skipUpscale = PresentCap.skipSkyFog = PresentCap.skipSaveIndicator = PresentCap.skipLevel = true;
+                SodiumFence.enabled = true;
+                wait = 30;
+                capture("uc_up_on");
+                phase = 95;
+            }
+            case 95 -> {
+                PresentCap.skipUpscale = PresentCap.skipSkyFog = PresentCap.skipSaveIndicator = PresentCap.skipLevel = false;
+                SodiumFence.enabled = false;
+                wait = 30;
+                capture("uc_up_off");
+                phase = 96;
+            }
+            case 96 -> {
+                int[] a = shots.get("uc_up_on"), b = shots.get("uc_up_off");
+                log("ULTRA TAVAN goruntu | olcek %{} | dunya atlama+sodium cit acik-kapali-atlamasiz fark %{} | parlaklik {} / {} | HUD yesil piksel {} / {}",
+                        RenderScale.percent, pct(diff(a, b)), String.format("%.2f", meanLum(a)), String.format("%.2f", meanLum(b)),
+                        hudGreen(a), hudGreen(b));
+                glErrors("ultra tavan goruntu");
+                phase = 93;
+            }
+            case 93 -> {
+                if (!skyAborted) {
+                    int nc = UC_NAME.length;
+                    double[] m = new double[nc];
+                    for (int c = 0; c < nc; c++) m[c] = ucMs[c] / Math.max(1, ucN[c]);
+                    StringBuilder o = new StringBuilder(), e = new StringBuilder();
+                    for (int c = 0; c < nc; c++) {
+                        o.append(" | ").append(UC_NAME[c]).append(' ').append(String.format("%.4f", m[c])).append(" ms (")
+                                .append(Math.round(1000 / m[c])).append(" FPS)");
+                        if (c > 0) e.append(" | ").append(UC_NAME[c]).append(' ')
+                                .append(Math.round((m[c] - m[0]) * 1e6)).append(" ns");
+                    }
+                    log("ULTRA TAVAN ozet{} | NoChecks {}", o, System.getProperty("org.lwjgl.util.NoChecks", "false"));
+                    log("ULTRA TAVAN etki (onceye gore){} | negatif = hizlandi", e);
+                }
+                if (skyDfpsToggled) dynamicFps(true);
+                glErrors("ultra tavan son");
+                RenderScale.skyOnly = skyPrevUltra;
+                RenderScale.percent = skyPrevScale;
+                PresentCap.skipBlit = PresentCap.skipGui = PresentCap.pollDecimate = PresentCap.skipClear = PresentCap.dedupeFence
+                        = PresentCap.skipWorldClear = SharedFence.enabled = UltraOverhead.skipOutline = UltraOverhead.skipCounter
+                        = PresentCap.skipUpscale = true;
+                PresentCap.skipSkyFog = PresentCap.skipSaveIndicator = PresentCap.skipLevel = SodiumFence.enabled = true;
+                SharedFence.period = 2;
+                PresentCap.limit = ucPrevLimit;
+                PresentCap.reset();
+                net.minecraft.server.level.ServerLevel sl = server(mc);
+                long t = skyPrevTime;
+                boolean dl = skyPrevDaylight;
+                mc.getSingleplayerServer().execute(() -> {
+                    sl.setDayTime(t);
+                    sl.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(dl, sl.getServer());
+                });
+                log("ULTRA TAVAN BITTI | toplam GL hatasi {}", glErrTotal);
+                log("BITTI");
+                quit();
+            }
             case 30 -> { benchStep = 0; finBuf = new long[200_000]; phase = 31; }
             case 31 -> {
                 if (benchStep >= FIN_NAME.length) { log("BITTI"); quit(); return; }
@@ -687,6 +843,18 @@ public final class SelfTest {
     }
     private static int skyPrevScale;
     private static long skyRunStart;
+    // phase 90: Ultra tavan kıyası, ölçek %10. Önceki adımların hepsi (blit/GUI/yoklama/ana hedef temizliği/çift çit,
+    // paylaşılan halka çiti 2 karede bir, dünya hedefi temizlikleri, outline, Sodium Extra sayacı, büyütme) açık;
+    // durumlar öncesine göre tek tek: 0 önce, 1 halka çiti 3 karede bir, 2 ekrana gitmeyen karede gökyüzü/sis atlama
+    // (deneysel); sıra 012 210 (ayna bloklar, doğrusal kaymayı sıfırlar), iki kez.
+    private static final String[] UC_NAME = {"dunya atla", "+sodium cit"};
+    private static final int[] UC_ORDER = {0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0};
+    /** Profil (JFR) için tek durum: -Dhybridengine.selftest.ucOnly=N; -1 = ABBA kıyası. */
+    private static final int UC_ONLY = Integer.getInteger("hybridengine.selftest.ucOnly", -1);
+    private static final double[] ucMs = new double[UC_NAME.length];
+    private static final int[] ucN = new int[UC_NAME.length];
+    private static int ucPrevLimit;
+    private static long ucSkip0, ucGui0, ucPoll0, ucClear0, ucWorld0, ucUp0, ucSky0, ucLevel0, ucSod0, ucFenceH0, ucFenceS0;
 
     /**
      * Dynamic FPS'in çalışma anı anahtarı (kısayol tuşunun yaptığı; ayar dosyasına yazılmaz). want=false: kısmayı kapat.
@@ -789,7 +957,7 @@ public final class SelfTest {
     /** RenderTarget.blitToScreen başı (ana hedef). */
     public static void onFinal(RenderTarget rt) {
         if (!ON) return;
-        if (wantFinal && wait == 0) {  // bekleme bittikten sonraki ilk kare
+        if (wantFinal && wait == 0 && !PresentCap.nonPresentDecided()) {  // bekleme sonrası ekrana giden ilk kare
             wantFinal = false;
             grabTexture(rt, finalName);
         } else if (seq == 1) {

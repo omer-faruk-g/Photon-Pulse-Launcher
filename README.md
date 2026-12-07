@@ -2,7 +2,7 @@
 
 Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft 1.21.7 (Fabric).
 
-Core version: **v1.2.6**
+Core version: **v2.0.0**
 
 [English](#english) | [Türkçe](#türkçe)
 
@@ -12,9 +12,17 @@ Core version: **v1.2.6**
 
 ### Prebuilt release
 
-If you do not want to set up a build environment (llvm-mingw / MinGW-w64, CMake, Gradle, JDK), a ready-to-run Launcher (`.exe`) and Mod (`.jar`) package will be available soon on **[Buy Me a Coffee](https://buymeacoffee.com/ohe1017fgb)**.
+[![Modrinth: coming soon](https://img.shields.io/badge/Modrinth-coming%20soon-1bd96a?logo=modrinth&logoColor=white)](https://modrinth.com/mod/MODRINTH_SLUG)
+
+The ready-to-use HybridEngine mod (`.jar`) will be published on **[Modrinth](https://modrinth.com/mod/MODRINTH_SLUG)** soon. Until then, build it from source (see below).
 
 This repository contains source code only. No prebuilt binaries are published here or in GitHub Releases.
+
+### Support the project
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/ohe1017fgb)
+
+If you find this project useful, you can support its development on **[Buy Me a Coffee](https://buymeacoffee.com/ohe1017fgb)**.
 
 ### Architecture
 
@@ -28,13 +36,13 @@ This repository contains source code only. No prebuilt binaries are published he
 
 ### Features
 
-- **Render scale** from 10% to 100% (world only; the GUI always renders at 100%)
+- **Render scale** from 5% to 100% (world only; the GUI always renders at 100%)
 - **CAS sharpening** (port of AMD FidelityFX Contrast Adaptive Sharpening, MIT)
 - **Frame generation** (x2 / x3 presented frames)
 - **Display refresh / 60 Hz present limit**: the game loop runs uncapped while buffer swaps happen only at the display refresh rate
 - **Game Mode**: throttles or suspends selected background processes while playing
 - **Star rendering toggle** (disable stars)
-- **Ultra Benchmark mode** (sky-only scene, skips terrain updates and non-player ticking)
+- **Ultra Benchmark mode** (sky-only scene, skips terrain updates and non-player ticking). The screen still receives display-rate frames (60 on a 60 Hz panel); on the other loop frames the GUI, the final screen copy, the main/world target clears and the whole world pass (camera, lighting, fog, sky and the world upscale) are skipped. Those frames send no draw calls to the GPU (empty frames), so its loop FPS is not comparable to normal play
 - **Multi-version support via ViaFabricPlus**: connect to servers from 1.8.x to 1.21.7
 - **Offline login** (offline UUID)
 - Windows and Linux builds for the launcher and the native engine
@@ -47,9 +55,9 @@ Tested on a GTX 1660 Ti Mobile laptop:
 |----------|-----|
 | Baseline | 380 |
 | Normal world / flat world | 1,531 |
-| Ultra Benchmark mode | 1,889 |
+| Ultra Benchmark mode (synthetic) | 32,199 average / 34,042 peak |
 
-Results depend on hardware, resolution and settings.
+Results depend on hardware, resolution and settings. The Ultra Benchmark figure is loop FPS from a synthetic benchmark: frames that never reach the screen skip GUI, screen copy, target clears and the whole world pass, so they draw nothing (see the feature list above).
 
 ### Building from source
 
@@ -112,9 +120,17 @@ Minecraft is a trademark of Mojang Studios. This project is not affiliated with 
 
 ### Hazır derlenmiş sürüm
 
-Derleme ortamı (llvm-mingw / MinGW-w64, CMake, Gradle, JDK) kurmakla uğraşmak istemeyenler için tek tıkla çalışan hazır Launcher (`.exe`) ve Mod (`.jar`) paketi çok yakında **[Buy Me a Coffee](https://buymeacoffee.com/ohe1017fgb)** sayfasında yayınlanacaktır.
+[![Modrinth: çok yakında](https://img.shields.io/badge/Modrinth-%C3%A7ok%20yak%C4%B1nda-1bd96a?logo=modrinth&logoColor=white)](https://modrinth.com/mod/MODRINTH_SLUG)
+
+Kullanıma hazır HybridEngine mod dosyası (`.jar`) çok yakında **[Modrinth](https://modrinth.com/mod/MODRINTH_SLUG)** üzerinde yayınlanacaktır. O zamana kadar kaynaktan derleyebilirsiniz (aşağıya bakın).
 
 Bu repoda yalnızca kaynak kodu bulunur. Hazır derlenmiş dosyalar ne burada ne de GitHub Releases'te yayınlanır.
+
+### Projeyi destekle
+
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-destek%20ol-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/ohe1017fgb)
+
+Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buymeacoffee.com/ohe1017fgb)** üzerinden destek olabilirsiniz.
 
 ### Mimari
 
@@ -128,13 +144,13 @@ Bu repoda yalnızca kaynak kodu bulunur. Hazır derlenmiş dosyalar ne burada ne
 
 ### Özellikler
 
-- **Render ölçeği** %10 ile %100 arası (yalnızca dünya; arayüz her zaman %100)
+- **Render ölçeği** %5 ile %100 arası (yalnızca dünya; arayüz her zaman %100)
 - **CAS keskinleştirme** (AMD FidelityFX Contrast Adaptive Sharpening portu, MIT)
 - **Kare üretimi** (Frame Generation, x2 / x3 sunulan kare)
 - **Ekran Hz / 60 Hz sunum sınırı**: oyun döngüsü sınırsız çalışır, ekrana kare yalnızca ekran yenileme hızında gönderilir
 - **Oyun Modu**: oynarken seçili arka plan süreçlerini kısar veya dondurur
 - **Yıldız çizimini kapatma**
-- **Ultra Benchmark modu** (yalnızca gökyüzü sahnesi; arazi güncellemesi ve oyuncu dışı tick atlanır)
+- **Ultra Benchmark modu** (yalnızca gökyüzü sahnesi; arazi güncellemesi ve oyuncu dışı tick atlanır). Ekrana yine ekran Hz kadar kare gider (60 Hz panelde 60); döngünün diğer karelerinde GUI, ekrana son kopya, ana/dünya hedefi temizlikleri ve dünya geçişinin tamamı (kamera, ışık, sis, gökyüzü ve dünya büyütmesi) atlanır. Bu kareler GPU'ya çizim göndermez (boş karelerdir), yani döngü FPS'i normal oyunla karşılaştırılamaz
 - **ViaFabricPlus ile çoklu sürüm desteği**: 1.8.x ile 1.21.7 arası sunuculara bağlanma
 - **Çevrimdışı giriş** (offline UUID)
 - Launcher ve native motor için Windows ve Linux derlemeleri
@@ -147,9 +163,9 @@ GTX 1660 Ti Mobile dizüstü bilgisayarda test edilmiştir:
 |---------|-----|
 | Başlangıç | 380 |
 | Normal dünya / düz dünya | 1.531 |
-| Ultra Benchmark modu | 1.889 |
+| Ultra Benchmark modu (sentetik) | 32.199 ortalama / 34.042 zirve |
 
-Sonuçlar donanıma, çözünürlüğe ve ayarlara göre değişir.
+Sonuçlar donanıma, çözünürlüğe ve ayarlara göre değişir. Ultra Benchmark değeri sentetik bir testin döngü FPS'idir: ekrana gitmeyen karelerde GUI, ekran kopyası, hedef temizlikleri ve dünya geçişinin tamamı atlanır, yani bu kareler hiçbir şey çizmez (yukarıdaki özellik listesine bakın).
 
 ### Kaynaktan derleme
 

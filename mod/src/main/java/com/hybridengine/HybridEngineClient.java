@@ -38,7 +38,7 @@ import org.slf4j.LoggerFactory;
 public final class HybridEngineClient implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("HybridEngine");
     /** Launcher ile ortak sürüm etiketi (launch.h kLauncherName + kLauncherVersion). */
-    public static final String PPL_TAG = "Photon Pulse Launcher (PPL) v1.2.6";
+    public static final String PPL_TAG = "Photon Pulse Launcher (PPL) v2.0.0";
 
     private static final double DEFAULT_TARGET_MS = 0.28;  // 3500 FPS
     private static final int UNLIMITED_FPS = 260;           // vanilla kaydırıcının "Sınırsız" değeri
@@ -139,7 +139,11 @@ public final class HybridEngineClient implements ClientModInitializer {
             if (RenderScale.skyOnly && Minecraft.getInstance().options.hideGui) renderHud(g, delta);
         });
         if (shared != null) {  // engine.dll yüklü
-            WorldRenderEvents.END.register(ctx -> onFrame());
+            WorldRenderEvents.END.register(ctx -> {
+                long t0 = FrameProfile.ON ? System.nanoTime() : 0;
+                onFrame();
+                if (FrameProfile.ON) FrameProfile.nested(FrameProfile.BRIDGE, FrameProfile.WORLD, t0);
+            });
             ClientTickEvents.END_CLIENT_TICK.register(HybridEngineClient::onTick);  // ana menüde de çalışır
         }
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
@@ -315,6 +319,11 @@ public final class HybridEngineClient implements ClientModInitializer {
     }
 
     // Render thread'i, her kare sonunda. Tahsis yok: push + acquire okuma; ayar yalnızca LOD değişince yazılır.
+    /** Ultra Benchmark'ta renderLevel atlanan kare: WorldRenderEvents.END gelmez, kare sonu işi yine yapılır. */
+    public static void levelSkipped() {
+        if (shared != null) onFrame();
+    }
+
     private static void onFrame() {
         EntityCuller.endFrame();  // AVX2 maskesi yalnızca bu kare için geçerliydi
         if (ring == null) return;
@@ -538,7 +547,9 @@ public final class HybridEngineClient implements ClientModInitializer {
         out.add(RenderScale.skyOnly ? ULTRA_ON : ULTRA_OFF);
     }
 
-    private static final String ULTRA_ON = "Ultra Benchmark: aktif (dünya çizilmiyor, varlık/parçacık/sunucu tick'i duruk)";
+    private static final String ULTRA_ON = "Ultra Benchmark: aktif (dünya çizilmiyor, varlık/parçacık/sunucu tick'i duruk;"
+            + " ekrana gitmeyen karelerde dünya hazırlığı (kamera, ışık, sis, gökyüzü), GUI ve hedef temizlikleri atlanır;"
+            + " bu kareler GPU'ya çizim göndermeyen boş karelerdir, FPS döngü FPS'idir)";
     private static final String ULTRA_OFF = "Ultra Benchmark: kapalı";
 
     private static final String SKY_OFF = "Gökyüzü: yıldızlar kapalı (sky.disableStars)";

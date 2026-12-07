@@ -4,6 +4,7 @@ import java.io.InputStream;
 import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
 
+import com.hybridengine.FrameProfile;
 import com.hybridengine.GpuProfile;
 import com.hybridengine.HybridEngineClient;
 import com.mojang.blaze3d.opengl.GlTexture;
@@ -72,6 +73,7 @@ public final class WorldTarget {
         active = false;
         if (!(scaled.getColorTexture() instanceof GlTexture src) || !(main.getColorTexture() instanceof GlTexture dst)) return;
 
+        long t0 = FrameProfile.ON ? System.nanoTime() : 0;
         int drawFb = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int prevProg = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         int prevVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
@@ -82,6 +84,7 @@ public final class WorldTarget {
         boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST), blend = GL11.glIsEnabled(GL11.GL_BLEND);
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE), scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
         boolean stencil = GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
+        if (FrameProfile.ON) FrameProfile.nested(FrameProfile.STATE, FrameProfile.POST, t0);
 
         boolean check = checks > 0;  // GpuProfile kalkanı: ilk kullanımlarda GL hata denetimi
         if (check) GpuProfile.drainErrors();

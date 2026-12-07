@@ -1,6 +1,7 @@
 package com.hybridengine.mixin;
 
 import com.hybridengine.FrameGen;
+import com.hybridengine.FrameProfile;
 import com.mojang.blaze3d.TracyFrameCapture;
 import com.mojang.blaze3d.platform.Window;
 
@@ -14,11 +15,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class WindowMixin {
     @Inject(method = "updateDisplay", at = @At("HEAD"))
     private void hybridengine$swapStart(TracyFrameCapture capture, CallbackInfo ci) {
+        if (FrameProfile.ON) FrameProfile.mark(FrameProfile.BLIT);
         FrameGen.onSwapStart();
     }
 
     @Inject(method = "updateDisplay", at = @At("TAIL"))
     private void hybridengine$swapped(TracyFrameCapture capture, CallbackInfo ci) {
         FrameGen.onSwap();
+        if (FrameProfile.ON) FrameProfile.mark(FrameProfile.SWAP);
     }
 }
