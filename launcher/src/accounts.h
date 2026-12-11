@@ -37,10 +37,27 @@ struct Account {
     bool locked() const { return type == AccType::Password || type == AccType::Mail; }
 };
 
+// v3.4 arkadaş (karşı tarafın launcher cihaz kimliği ile). Liste yalnızca burada, şifreli accounts.bin içinde tutulur.
+struct Friend {
+    std::string  id;        // karşı cihazın kimliği (fip_<16 hex>)
+    std::string  name;      // gösterilen ad (karşı tarafın Minecraft adı)
+    std::string  via;       // "photonchat" | "invite"
+    std::string  pcAddress; // PhotonChat ile eklendiyse KOD@sunucu
+    std::int64_t addedAt = 0;  // unix saniye
+};
+// Bu cihazın oluşturduğu, henüz kullanılmamış davet kodu (tek kullanımlık, süreli).
+struct OwnInvite {
+    std::string  code;  // 18 karakter (yalnızca yerelde; sunucuda SHA-256 özeti)
+    std::int64_t expires = 0;  // unix saniye
+};
+
 struct AccountStore {
     std::vector<Account> list;
     std::string          active;  // Account::id
     std::string          deviceFip, deviceId;  // PhotonChat cihaz kimliği (fip_<16 hex>), launcher başına bir kez
+    std::string          deviceSecret;  // v3.4 arkadaş sunucusu cihaz anahtarı (64 hex); sunucuya yalnızca HTTPS ile gider
+    std::vector<Friend>    friends;
+    std::vector<OwnInvite> invites;
     Account*       find(const std::string& id);
     const Account* active_account() const;
 };

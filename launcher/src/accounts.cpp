@@ -164,6 +164,21 @@ std::string accounts_to_json(const AccountStore& s) {
     kv(o, "active", s.active);
     kv(o, "deviceFip", s.deviceFip);
     kv(o, "deviceId", s.deviceId);
+    if (!s.deviceSecret.empty()) kv(o, "deviceSecret", s.deviceSecret);
+    o += ",\"friends\":[";
+    for (std::size_t i = 0; i < s.friends.size(); ++i) {
+        const Friend& f = s.friends[i];
+        o += std::string(i ? "," : "") + "{\"id\":\"" + json_escape(f.id) + "\"";
+        kv(o, "name", f.name);
+        kv(o, "via", f.via);
+        if (!f.pcAddress.empty()) kv(o, "pcAddress", f.pcAddress);
+        o += ",\"addedAt\":" + std::to_string(f.addedAt) + "}";
+    }
+    o += "],\"invites\":[";
+    for (std::size_t i = 0; i < s.invites.size(); ++i)
+        o += std::string(i ? "," : "") + "{\"code\":\"" + json_escape(s.invites[i].code) +
+             "\",\"expires\":" + std::to_string(s.invites[i].expires) + "}";
+    o += "]";
     o += ",\"accounts\":[";
     for (std::size_t i = 0; i < s.list.size(); ++i) {
         const Account& a = s.list[i];
@@ -199,6 +214,20 @@ bool accounts_from_json(const std::string& text, AccountStore& s, std::string& e
     s.active = j["active"].str();
     s.deviceFip = j["deviceFip"].str();
     s.deviceId = j["deviceId"].str();
+    s.deviceSecret = j["deviceSecret"].str();
+    for (const Json& e : j["friends"].a) {
+        Friend f;
+        f.id = e["id"].str();
+        f.name = e["name"].str();
+        f.via = e["via"].str();
+        f.pcAddress = e["pcAddress"].str();
+        f.addedAt = static_cast<std::int64_t>(e["addedAt"].num(0));
+        if (!f.id.empty()) s.friends.push_back(f);
+    }
+    for (const Json& e : j["invites"].a) {
+        OwnInvite v{e["code"].str(), static_cast<std::int64_t>(e["expires"].num(0))};
+        if (!v.code.empty()) s.invites.push_back(v);
+    }
     for (const Json& e : j["accounts"].a) {
         Account a;
         a.id = e["id"].str();

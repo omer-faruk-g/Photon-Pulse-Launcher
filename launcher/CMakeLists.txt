@@ -37,7 +37,8 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cp
   src/bgwatch.cpp src/viaproto.cpp src/ui.cpp src/net.cpp src/vault.cpp
   src/app.cpp src/page_play.cpp src/page_perf.cpp src/versions.cpp src/modscan.cpp src/page_mods.cpp
   src/accounts.cpp src/page_accounts.cpp src/i18n.cpp src/sha512.cpp src/vtscan.cpp
-  src/modstore.cpp src/crashdoc.cpp src/page_store.cpp src/page_crash.cpp src/page_hud.cpp)
+  src/modstore.cpp src/crashdoc.cpp src/page_store.cpp src/page_crash.cpp src/page_hud.cpp
+  src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp src/lanshare.cpp src/friends.cpp src/page_friends.cpp)
 if(WIN32)
   list(APPEND SRC src/launcher.rc)
 endif()
@@ -56,7 +57,7 @@ target_compile_options(HybridLauncher PRIVATE -O2 -Wall -Wextra)
 target_link_libraries(HybridLauncher PRIVATE imgui)
 if(WIN32)
   target_link_options(HybridLauncher PRIVATE -static -s)
-  target_link_libraries(HybridLauncher PRIVATE shell32 winhttp crypt32 bcrypt)  # bekçi, HTTPS, DPAPI, RNG
+  target_link_libraries(HybridLauncher PRIVATE shell32 winhttp crypt32 bcrypt ws2_32 iphlpapi)  # bekçi, HTTPS, DPAPI, RNG, LAN
 else()
   target_link_options(HybridLauncher PRIVATE -static-libstdc++ -static-libgcc -s)
 endif()
@@ -120,3 +121,16 @@ foreach(t modstore_test crashdoc_test)
     target_link_libraries(${t} PRIVATE dl)
   endif()
 endforeach()
+# Birim testi (ağ yok): v3.4 davet kodu (biçim, dağılım, reddetme örneklemesi), LAN duyurusu, UPnP ayrıştırıcıları,
+# arkadaş deposu (accounts.bin gidiş-dönüş, eski dosya uyumu) ve sunucu yanıtı ayrıştırma.
+add_executable(social_test tests/social_test.cpp src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp
+  src/lanshare.cpp src/friends.cpp src/accounts.cpp src/vault.cpp src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp
+  src/launch.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
+add_dependencies(social_test i18n_gen)
+target_include_directories(social_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_compile_options(social_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(social_test PRIVATE crypt32 bcrypt shell32 winhttp ws2_32 iphlpapi)
+else()
+  target_link_libraries(social_test PRIVATE dl pthread)
+endif()

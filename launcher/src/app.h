@@ -21,6 +21,7 @@
 #include "modscan.h"
 #include "props.h"
 #include "skin.h"
+#include "social.h"
 #include "ui.h"
 #include "versions.h"
 #include "viaproto.h"
@@ -87,6 +88,9 @@ struct App {
     CrashDiag crash;                      // son çökme analizi
     bool crashOpen = false;               // çökme doktoru penceresi
     StoreUi store;                        // Modrinth mağaza durumu (arama kendi Job'unda)
+    // ---- v3.4 arkadaşlar ve LAN paylaşımı (bkz. social.h, page_friends.cpp) ----
+    Social social;
+    std::string joinAddr;  // bir sonraki başlatmada doğrudan bağlanılacak sunucu (host:port); başlatınca silinir
 
     fs::path user_dir() const { return user_mods_dir(P(cfg.mcDir)); }
     std::set<std::string> approved() const { return {cfg.approvedMods.begin(), cfg.approvedMods.end()}; }
@@ -431,6 +435,12 @@ struct App {
             return;
         }
         if (!warn.empty()) add(warn);
+        if (!joinAddr.empty()) {  // v3.4 Katıl: 1.20+ quickPlay (PPL yalnızca 1.21.7+ kurar)
+            argv.push_back("--quickPlayMultiplayer");
+            argv.push_back(joinAddr);
+            add("Doğrudan bağlanılacak: " + joinAddr);
+            joinAddr.clear();
+        }
         if (t.home && !enforce_pack()) return;
         if (skin.changed) save_skin();
         if (t.home) write_hud_props(*this);  // v3.3 PvP HUD seçimleri (page_hud.cpp)
@@ -519,5 +529,8 @@ void disabled_by_ppl_card(App& a);  // Modlar sayfası: .disabled_by_ppl
 void page_perf(App& a);
 void page_skin(App& a);
 void page_settings(App& a);
+void page_friends(App& a);
+void social_tick(App& a);  // her karede: arkadaş sunucusu sonuçları, LAN paylaşım durumu, periyodik yoklama
+void social_stop(App& a);  // kapanışta: paylaşım eşlemesini sil, duyuruyu kaldır
 
 } // namespace hl

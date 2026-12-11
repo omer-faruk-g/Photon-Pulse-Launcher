@@ -1,0 +1,453 @@
+// page_friends.cpp — v3.4 Arkadaşlar sekmesi: 18 haneli davet kodu, PhotonChat isteği, arkadaş listesi ve "Katıl",
+// modsuz LAN dünyası paylaşımı (UPnP / NAT-PMP). Sunucu çağrıları Social::q (sıralı arka plan kuyruğu) içinde.
+#include "app.h"
+
+#include "invite.h"
+
+namespace hl {
+using namespace hl::ui;
+namespace {
+
+constexpr int    kInviteTtl = 24 * 3600;  // davet kodu ömrü
+constexpr double kPollEvery = 30.0;       // arkadaş sunucusu yoklaması (sn); yalnızca sunucu ayarlıysa
+
+char g_code[64], g_pcAddr[256], g_manual[64], g_hub[256], g_join[96];
+bool g_manualOn = false;
+
+HubIdentity identity(const App& a) { return {a.accs.deviceFip, a.accs.deviceSecret, a.cfg.username}; }
+
+// Hub, adres ya da oyuncu adı değişince yeniden oluşturulur (eski görevler kendi kopyasını tutar).
+std::shared_ptr<FriendHub> hub(App& a) {
+    Social& s = a.social;
+    if (!s.hub || s.hubUrl != a.cfg.friendHub || s.hubName != a.cfg.username) {
+        s.hub = std::shared_ptr<FriendHub>(make_friend_hub(a.cfg.friendHub, identity(a)));
+        s.hubUrl = a.cfg.friendHub;
+        s.hubName = a.cfg.username;
+    }
+    return s.hub;
+}
+
+void set_err(App& a, const std::string& e) {
+    a.social.err = e;
+    a.social.info.clear();
+    a.add(e);
+}
+void set_info(App& a, const std::string& m) {
+    a.social.info = m;
+    a.social.err.clear();
+    a.add(m);
+}
+
+void add_friends(App& a, const std::vector<Friend>& list) {
+    bool changed = false;
+    for (const auto& f : list)
+        if (friend_upsert(a.accs, f)) {
+            changed = true;
+            a.add("Arkadaş eklendi: " + f.name);
+        }
+    if (changed) a.save_accounts();
+}
+
+void poll_now(App& a) {
+    Social& s = a.social;
+    s.lastPoll = ImGui::GetTime();
+    auto h = hub(a);
+    if (!h->configured()) return;
+    s.q.post([h, &a]() -> BgQueue::Done {
+        std::vector<FriendRequest> reqs;
+        std::vector<Friend>        fr;
+        std::vector<SharedWorld>   ws;
+        std::string e1, e2, e3;
+        const bool okR = h->requests(reqs, e1), okF = h->new_friends(fr, e2), okW = h->friend_worlds(ws, e3);
+        return [&a, reqs, fr, ws, okR, okF, okW, e1] {
+            if (okR) a.social.requests = reqs;
+            if (okF) add_friends(a, fr);
+            if (okW) a.social.worlds = ws;
+            if (!okR && !e1.empty() && a.social.err != e1) a.social.err = e1;  // günlüğe her 30 sn yazılmasın
+        };
+    });
+}
+
+void create_invite(App& a) {
+    const std::string code = invite_generate();
+    if (code.empty()) return set_err(a, "Güvenli rastgele sayı üretilemedi; kod oluşturulmadı");
+    OwnInvite v{code, unix_now() + kInviteTtl};
+    a.accs.invites.push_back(v);
+    a.save_accounts();
+    ImGui::SetClipboardText(invite_format(code).c_str());
+    auto h = hub(a);
+    if (!h->configured()) return set_info(a, "Davet kodu oluşturuldu ve panoya kopyalandı. Arkadaş sunucusu ayarlı olmadığı için karşı taraf henüz kullanamaz.");
+    a.social.q.post([h, &a, hash = invite_hash(code)]() -> BgQueue::Done {
+        std::string err;
+        const bool ok = h->invite_create(hash, kInviteTtl, err);
+        return [&a, ok, err] {
+            if (ok) set_info(a, "Davet kodu oluşturuldu ve panoya kopyalandı (24 saat, tek kullanımlık).");
+            else set_err(a, "Davet kodu sunucuya kaydedilemedi: " + err);
+        };
+    });
+}
+
+void revoke_invite(App& a, const std::string& code) {
+    a.accs.invites.erase(std::remove_if(a.accs.invites.begin(), a.accs.invites.end(),
+                                        [&](const OwnInvite& v) { return v.code == code; }),
+                         a.accs.invites.end());
+    a.save_accounts();
+    auto h = hub(a);
+    if (h->configured())
+        a.social.q.post([h, hash = invite_hash(code)]() -> BgQueue::Done {
+            std::string err;
+            h->invite_revoke(hash, err);
+            return {};
+        });
+}
+
+void redeem(App& a, const std::string& input) {
+    std::string code;
+    if (!invite_parse(input, code)) return set_err(a, "Davet kodu 18 karakter olmalı (harf ve rakam; tireler yok sayılır)");
+    for (const auto& v : a.accs.invites)
+        if (v.code == code) return set_err(a, "Bu kod senin oluşturduğun kod; arkadaşına gönder");
+    auto h = hub(a);
+    a.social.q.post([h, &a, code]() -> BgQueue::Done {
+        Friend f;
+        std::string err;
+        const bool ok = h->invite_redeem(code, f, err);
+        return [&a, ok, f, err] {
+            if (!ok) return set_err(a, "Davet kodu kullanılamadı: " + err);
+            add_friends(a, {f});
+            g_code[0] = 0;
+            set_info(a, "Arkadaş eklendi: " + f.name + " (iki tarafa da eklendi)");
+        };
+    });
+}
+
+void card_add(App& a) {
+    Social& s = a.social;
+    card_begin("##ekle", T("Arkadaş Ekle"),
+               T("Davet kodu tek kullanımlıktır ve 24 saat geçerlidir. Kod girildiğinde iki taraf da birbirinin listesine otomatik eklenir."));
+    if (invites_prune(a.accs, unix_now())) a.save_accounts();
+
+    row(T("Davet kodu oluştur"));
+    if (accent_button(T("Yeni Davet Kodu"), ImVec2(180, 0))) create_invite(a);
+    for (const OwnInvite& v : std::vector<OwnInvite>(a.accs.invites)) {
+        ImGui::PushID(v.code.c_str());
+        row("");
+        ImGui::PushFont(g_font.semi);
+        ImGui::TextUnformatted(invite_format(v.code).c_str());
+        ImGui::PopFont();
+        ImGui::SameLine(0, 14);
+        if (ImGui::SmallButton(T("Kodu Kopyala"))) {
+            ImGui::SetClipboardText(invite_format(v.code).c_str());
+            set_info(a, "Davet kodu panoya kopyalandı");
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton(T("İptal"))) revoke_invite(a, v.code);
+        ImGui::SameLine();
+        const long left = static_cast<long>((v.expires - unix_now()) / 3600);
+        ImGui::TextDisabled(T("%ld saat kaldı"), left < 0 ? 0L : left);
+        ImGui::PopID();
+    }
+
+    row(T("Davet kodu ile ekle"));
+    ImGui::SetNextItemWidth(240);
+    ImGui::InputTextWithHint("##kod", "Ab3xYz-Q9kLmN-7pRsTu", g_code, sizeof(g_code));
+    ImGui::SameLine();
+    ImGui::BeginDisabled(s.q.busy());
+    if (ImGui::Button(T("Ekle##kod"))) redeem(a, g_code);
+    ImGui::SameLine();
+    if (ImGui::Button(T("Panodan Yapıştır & Ekle"))) {
+        const char* clip = ImGui::GetClipboardText();
+        std::snprintf(g_code, sizeof(g_code), "%s", clip ? clip : "");
+        redeem(a, g_code);
+    }
+    ImGui::EndDisabled();
+
+    row(T("PhotonChat adresi"));
+    ImGui::SetNextItemWidth(240);
+    ImGui::InputTextWithHint("##pc", "12345@sunucu", g_pcAddr, sizeof(g_pcAddr));
+    ImGui::SameLine();
+    ImGui::BeginDisabled(s.q.busy() || !g_pcAddr[0]);
+    if (ImGui::Button(T("İstek Gönder"))) {
+        auto h = hub(a);
+        s.q.post([h, &a, addr = std::string(g_pcAddr)]() -> BgQueue::Done {
+            std::string err;
+            const bool ok = h->send_request(addr, err);
+            return [&a, ok, err, addr] {
+                if (!ok) return set_err(a, "Arkadaşlık isteği gönderilemedi: " + err);
+                g_pcAddr[0] = 0;
+                set_info(a, "Arkadaşlık isteği gönderildi: " + addr);
+            };
+        });
+    }
+    ImGui::EndDisabled();
+    if (!s.err.empty()) ImGui::TextColored(kWarn, "%s", s.err.c_str());
+    else if (!s.info.empty()) ImGui::TextColored(kOk, "%s", s.info.c_str());
+    card_end();
+}
+
+void card_requests(App& a) {
+    Social& s = a.social;
+    if (s.requests.empty()) return;
+    card_begin("##istek", T("Gelen İstekler"));
+    for (const FriendRequest& r : std::vector<FriendRequest>(s.requests)) {
+        ImGui::PushID(r.id.c_str());
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(r.fromName.empty() ? r.fromId.c_str() : r.fromName.c_str());
+        ImGui::SameLine(kLabelW);
+        for (int accept = 1; accept >= 0; --accept) {
+            if (ImGui::Button(accept ? T("Onayla") : T("Reddet"))) {
+                auto h = hub(a);
+                s.requests.erase(std::remove_if(s.requests.begin(), s.requests.end(),
+                                                [&](const FriendRequest& x) { return x.id == r.id; }),
+                                 s.requests.end());
+                s.q.post([h, &a, r, accept]() -> BgQueue::Done {
+                    Friend f;
+                    std::string err;
+                    const bool ok = h->respond(r.id, accept != 0, f, err);
+                    return [&a, ok, f, err, accept] {
+                        if (!ok) return set_err(a, "İstek yanıtlanamadı: " + err);
+                        if (accept) add_friends(a, {f});
+                    };
+                });
+            }
+            ImGui::SameLine();
+        }
+        ImGui::NewLine();
+        ImGui::PopID();
+    }
+    card_end();
+}
+
+const SharedWorld* world_of(const App& a, const std::string& friendId) {
+    for (const auto& w : a.social.worlds)
+        if (w.ownerId == friendId) return &w;
+    return nullptr;
+}
+
+void join(App& a, const std::string& address, const std::string& mc) {
+    if (!valid_join_address(address)) return set_err(a, "Geçersiz sunucu adresi: " + address);
+    if (!mc.empty() && version_cmp(mc, kHomeMc) < 0) {
+        ImGui::SetClipboardText(address.c_str());
+        return set_err(a, "Bu dünya " + mc + " sürümünde; PPL henüz 1.21.7 öncesini kuramıyor. Adres panoya kopyalandı: o sürümü açan bir launcher'da Çok Oyunculu > Doğrudan Bağlan.");
+    }
+    if (!mc.empty()) {
+        const std::string want = mc == kHomeMc ? "" : mc;
+        if (want != a.cfg.selMc) {
+            a.cfg.selMc = want;
+            a.cfg.autoVersion = false;  // arkadaşın sürümü seçili kalsın
+            config_save(a.cfg);
+            a.add("Sürüm dünyaya göre seçildi: " + mc);
+        }
+    }
+    a.joinAddr = address;
+    a.play();
+}
+
+void card_friends(App& a) {
+    card_begin("##liste", T("Arkadaşlar"),
+               T("Arkadaş listesi yalnızca bu bilgisayarda, şifreli accounts.bin içinde saklanır."));
+    if (a.accs.friends.empty()) muted_wrapped(T("Henüz arkadaş yok. Bir davet kodu oluştur ya da arkadaşının kodunu gir."));
+    std::string removeId;
+    if (!a.accs.friends.empty() &&
+        ImGui::BeginTable("##ark", 3, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_PadOuterX)) {
+        ImGui::TableSetupColumn(T("Ad"), ImGuiTableColumnFlags_WidthStretch, 1.f);
+        ImGui::TableSetupColumn(T("Dünya"), ImGuiTableColumnFlags_WidthStretch, 1.4f);
+        ImGui::TableSetupColumn("##islem", ImGuiTableColumnFlags_WidthFixed, 250.f);
+        ImGui::TableHeadersRow();
+        for (const Friend& f : a.accs.friends) {
+            ImGui::PushID(f.id.c_str());
+            ImGui::TableNextRow();
+            ImGui::TableNextColumn();
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(f.name.c_str());
+            ImGui::TableNextColumn();
+            const SharedWorld* w = world_of(a, f.id);
+            if (w) ImGui::TextColored(kOk, "%s  (%s)", w->motd.empty() ? w->address.c_str() : w->motd.c_str(), w->mc.c_str());
+            else ImGui::TextDisabled("%s", T("Paylaşılan dünya yok"));
+            ImGui::TableNextColumn();
+            if (w) {
+                ImGui::BeginDisabled(a.job.busy());
+                if (accent_button(T("Katıl"), ImVec2(80, 0))) join(a, w->address, w->mc);
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                if (ImGui::Button(T("Adresi Kopyala"))) ImGui::SetClipboardText(w->address.c_str());
+                ImGui::SameLine();
+            }
+            if (ImGui::Button(T("Kaldır"))) removeId = f.id;
+            ImGui::PopID();
+        }
+        ImGui::EndTable();
+    }
+    if (!removeId.empty()) {
+        friend_erase(a.accs, removeId);
+        a.save_accounts();
+        auto h = hub(a);
+        if (h->configured())
+            a.social.q.post([h, removeId]() -> BgQueue::Done {
+                std::string err;
+                h->remove_friend(removeId, err);
+                return {};
+            });
+    }
+    row(T("Adres ile katıl"));
+    ImGui::SetNextItemWidth(240);
+    ImGui::InputTextWithHint("##katil", "85.100.20.30:25565", g_join, sizeof(g_join));
+    ImGui::SameLine();
+    ImGui::BeginDisabled(a.job.busy() || !g_join[0]);
+    if (ImGui::Button(T("Katıl##adres"))) join(a, g_join, "");
+    ImGui::EndDisabled();
+    card_end();
+}
+
+const char* fail_text(MapFail f) {
+    switch (f) {
+    case MapFail::Cgnat:
+        return T("İnternet sağlayıcın CGNAT kullanıyor (ya da modem başka bir modemin arkasında). Bu bağlantıda dünya internete açılamaz. Sağlayıcından statik/genel IP isteyebilirsin.");
+    case MapFail::NoGateway:
+        return T("Modemde UPnP kapalı ya da desteklenmiyor. Modem arayüzünden UPnP'yi aç ya da portu elle yönlendirip aşağıya dış adresi yaz.");
+    case MapFail::Refused:
+        return T("Modem port yönlendirmeyi reddetti. Portu modem arayüzünden elle yönlendirip aşağıya dış adresi yazabilirsin.");
+    default: return "";
+    }
+}
+
+void card_share(App& a) {
+    Social& s = a.social;
+    card_begin("##lan", T("LAN Dünyası Paylaş"),
+               T("Oyunda Duraklat > Yerel Ağda Paylaş ile dünyayı aç, launcher onu otomatik bulur. Mod gerekmez, 1.8 ve sonrası tüm sürümlerde çalışır."));
+    if (!s.watchErr.empty()) ImGui::TextColored(kWarn, "%s", s.watchErr.c_str());
+    const ShareStatus st = s.share.status();
+    std::vector<LanWorld> mine;
+    for (const auto& w : s.watch.worlds())
+        if (w.local) mine.push_back(w);
+
+    if (st.state == ShareState::Idle || st.state == ShareState::Failed) {
+        if (mine.empty()) muted_wrapped(T("Bu bilgisayarda açık bir LAN dünyası bulunamadı."));
+        for (const LanWorld& w : mine) {
+            ImGui::PushID(w.port);
+            ImGui::AlignTextToFramePadding();
+            ImGui::Text("%s  (%s %d)", w.motd.c_str(), T("port"), w.port);
+            ImGui::SameLine(0, 16);
+            if (accent_button(T("İnternette Paylaş"), ImVec2(170, 0))) s.share.share(w, g_manualOn ? g_manual : "");
+            ImGui::PopID();
+        }
+        ImGui::Checkbox(T("Portu modemde elle yönlendirdim"), &g_manualOn);
+        if (g_manualOn) {
+            row(T("Dış adres"));
+            ImGui::SetNextItemWidth(240);
+            ImGui::InputTextWithHint("##dis", "85.100.20.30:25565", g_manual, sizeof(g_manual));
+        }
+        if (st.state == ShareState::Failed) {
+            ImGui::TextColored(kWarn, "%s", fail_text(st.fail));
+            muted_wrapped(st.err.c_str());
+        } else if (!st.err.empty()) {
+            muted_wrapped(st.err.c_str());
+        }
+    } else if (st.state == ShareState::Opening) {
+        ImGui::TextUnformatted(T("Modemde port açılıyor (UPnP / NAT-PMP)..."));
+    } else {
+        const std::string addr = st.map.address();
+        ImGui::TextColored(kOk, "%s", T("Dünya internete açık"));
+        row(T("Davet adresi"));
+        ImGui::PushFont(g_font.semi);
+        ImGui::TextUnformatted(addr.c_str());
+        ImGui::PopFont();
+        ImGui::SameLine(0, 14);
+        if (ImGui::Button(T("Davet Adresini Kopyala"))) {
+            ImGui::SetClipboardText(addr.c_str());
+            set_info(a, "Davet adresi panoya kopyalandı: " + addr);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(T("Paylaşımı Durdur"))) s.share.stop();
+        hint(T("Başka bir launcher kullananlar bu adresi Çok Oyunculu > Doğrudan Bağlan'a yapıştırabilir. Aynı Minecraft sürümü gerekir."));
+        ImGui::TextColored(kWarn, "%s", T("Bu adres bilgisayarının internet IP'sini içerir. Yalnızca güvendiğin kişilerle paylaş."));
+        muted_wrapped(T("Şifresiz hesapla açılan dünyaya adresi bilen herkes istediği adla girebilir. Microsoft hesabıyla açılan dünyaya yalnızca Microsoft hesabı olanlar girebilir."));
+        if (!st.err.empty()) ImGui::TextColored(kWarn, "%s", st.err.c_str());
+        if (!hub(a)->configured()) muted_wrapped(T("Arkadaş sunucusu ayarlı olmadığı için arkadaşlara otomatik bildirilmiyor. Adresi kendin gönder."));
+    }
+    card_end();
+}
+
+void card_hub(App& a) {
+    card_begin("##hub", T("Arkadaş sunucusu"),
+               T("Arkadaşlık istekleri, davet kodları ve paylaşılan dünyaların bildirimi için gerekir. Yalnızca https:// adresleri kabul edilir."));
+    if (!g_hub[0] && !a.cfg.friendHub.empty()) std::snprintf(g_hub, sizeof(g_hub), "%s", a.cfg.friendHub.c_str());
+    row(T("Sunucu adresi"));
+    ImGui::SetNextItemWidth(kCtrlW);
+    ImGui::InputTextWithHint("##hubadr", "https://", g_hub, sizeof(g_hub));
+    ImGui::SameLine();
+    if (ImGui::Button(T("Kaydet##hub"))) {
+        std::string u = g_hub;
+        while (!u.empty() && (u.back() == '/' || u.back() == ' ')) u.pop_back();
+        if (!u.empty() && u.rfind("https://", 0) != 0) {
+            set_err(a, "Arkadaş sunucusu https:// ile başlamalı");
+        } else {
+            a.cfg.friendHub = u;
+            a.add(config_save(a.cfg) ? "Arkadaş sunucusu kaydedildi" : "launcher.json yazılamadı");
+            a.social.lastPoll = -1e9;
+        }
+    }
+    hint((Ts("Cihaz kimliği: ") + a.accs.deviceFip).c_str());
+    card_end();
+}
+
+} // namespace
+
+void social_tick(App& a) {
+    Social& s = a.social;
+    if (!s.inited) {
+        s.inited = true;
+        if (ensure_device_secret(a.accs)) a.save_accounts();
+        std::string err;
+        if (!s.watch.start(err)) s.watchErr = Ts("LAN dünyaları algılanamıyor: ") + err;
+    }
+    s.q.poll();
+    // Paylaşım durumu değişti: onaylı arkadaşlara duyur ya da duyuruyu kaldır.
+    const unsigned gen = s.share.generation();
+    if (gen != s.publishedGen) {
+        s.publishedGen = gen;
+        const ShareStatus st = s.share.status();
+        const bool on = st.state == ShareState::Shared;
+        auto h = hub(a);
+        if (h->configured() && (on || s.published)) {
+            SharedWorld w;
+            if (on) {
+                w.address = st.map.address();
+                w.motd = st.world.motd;
+                w.mc = a.cfg.selMc.empty() ? kHomeMc : a.cfg.selMc;
+            }
+            s.published = on;
+            s.q.post([h, &a, w]() -> BgQueue::Done {
+                std::string err;
+                const bool ok = h->publish_world(w, err);
+                return [&a, ok, err] {
+                    if (!ok) a.add("Dünya arkadaşlara bildirilemedi: " + err);
+                };
+            });
+        }
+    }
+    if (!a.cfg.friendHub.empty() && !s.q.busy() && ImGui::GetTime() - s.lastPoll > kPollEvery) poll_now(a);
+}
+
+void social_stop(App& a) {
+    Social& s = a.social;
+    const bool wasShared = s.share.status().state == ShareState::Shared;
+    s.share.stop();
+    s.watch.stop();
+    if (wasShared && s.published && !a.cfg.friendHub.empty()) {  // kapanışta duyuruyu kaldır (bekleyerek, kısa)
+        std::string err;
+        make_friend_hub(a.cfg.friendHub, identity(a))->publish_world(SharedWorld{}, err);
+    }
+}
+
+void page_friends(App& a) {
+    page_header(T("Arkadaşlar"), T("Davet kodu ya da PhotonChat ile arkadaş ekle, LAN dünyanı modsuz paylaş."));
+    if (a.accsBroken)
+        ImGui::TextColored(kWarn, "%s", T("Hesap dosyası açılamadı, arkadaş listesi kaydedilmeyecek."));
+    card_share(a);
+    card_requests(a);
+    card_friends(a);
+    card_add(a);
+    card_hub(a);
+}
+
+} // namespace hl

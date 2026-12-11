@@ -55,14 +55,15 @@ bool nav_item(const char* label, bool selected) {
     return pressed;
 }
 
-constexpr int kPageCount = 6;
+constexpr int kPageCount = 7;
 const char* page_name(int i) {
     switch (i) {
     case 0: return T("Oyna");
     case 1: return T("Hesaplar");
     case 2: return T("Modlar");
-    case 3: return T("Skin");
-    case 4: return T("Performans");
+    case 3: return T("Arkadaşlar");
+    case 4: return T("Skin");
+    case 5: return T("Performans");
     default: return T("Ayarlar");
     }
 }
@@ -110,6 +111,7 @@ void sidebar(App& a, int& page, double& pageAt) {
 }
 
 void draw_frame(App& a, int& page, double& pageAt, bool instant) {
+    social_tick(a);  // v3.4: arkadaş sunucusu sonuçları ve LAN paylaşım durumu
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     ImGui::SetNextWindowPos(vp->WorkPos);
     ImGui::SetNextWindowSize(vp->WorkSize);
@@ -133,8 +135,9 @@ void draw_frame(App& a, int& page, double& pageAt, bool instant) {
     case 0: page_play(a); break;
     case 1: page_accounts(a); break;
     case 2: page_mods(a); break;
-    case 3: page_skin(a); break;
-    case 4: page_perf(a); break;
+    case 3: page_friends(a); break;
+    case 4: page_skin(a); break;
+    case 5: page_perf(a); break;
     default: page_settings(a); break;
     }
     ImGui::EndChild();
@@ -310,8 +313,8 @@ int main(int argc, char** argv) {
         }
     }
 
-    // --shot sekme numaraları eski sırayla: 0 Oyna, 1 Skin, 2 Ayarlar, 3 Performans, 4 Modlar, 5 Hesaplar
-    static const int kShotPage[] = {0, 3, 5, 4, 2, 1};
+    // --shot sekme numaraları eski sırayla: 0 Oyna, 1 Skin, 2 Ayarlar, 3 Performans, 4 Modlar, 5 Hesaplar, 6 Arkadaşlar
+    static const int kShotPage[] = {0, 4, 6, 5, 2, 1, 3};
     int frame = 0, page = 0;
     double pageAt = -1.0;
     while (!glfwWindowShouldClose(win)) {
@@ -322,7 +325,7 @@ int main(int argc, char** argv) {
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
-        if (shot && frame < 2) page = kShotPage[std::clamp(shotTab, 0, 5)];
+        if (shot && frame < 2) page = kShotPage[std::clamp(shotTab, 0, 6)];
         draw_frame(app, page, pageAt, shot != nullptr);
         ImGui::Render();
         int w, h;
@@ -341,6 +344,7 @@ int main(int argc, char** argv) {
         }
         glfwSwapBuffers(win);
     }
+    social_stop(app);  // LAN paylaşımı: modemdeki port eşlemesini sil
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
     ImGui::DestroyContext();

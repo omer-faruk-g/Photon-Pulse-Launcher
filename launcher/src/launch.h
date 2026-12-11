@@ -9,7 +9,7 @@ namespace hl {
 
 // Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
 inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
-inline constexpr const char* kLauncherVersion = "v3.3.0";
+inline constexpr const char* kLauncherVersion = "v3.4.0";
 
 struct Config {
     std::string mcDir;            // .minecraft kökü (libraries, assets, versions)
@@ -41,6 +41,8 @@ struct Config {
     long long   lastGameStart = 0;  // Unix saniyesi
     std::string lastGameDir;
     std::string lastCrashSeen;      // gösterilmiş son çökme raporu (dosya adı)
+    // v3.4 arkadaş sunucusu (https://...; boşsa arkadaş istekleri/davetleri kapalı, LAN paylaşımı yine çalışır).
+    std::string friendHub;
 };
 
 // zoomKey için kabul edilen adlar (mod tarafı HudConfig.keyCode ile aynı).

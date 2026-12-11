@@ -248,6 +248,8 @@ bool config_load(Config& c, std::string& err) {
     c.lastGameStart = static_cast<long long>(j["lastGameStart"].num(0));
     c.lastGameDir   = j["lastGameDir"].str();
     c.lastCrashSeen = j["lastCrashSeen"].str();
+    c.friendHub = j["friendHub"].str();
+    if (c.friendHub.rfind("https://", 0) != 0) c.friendHub.clear();  // düz http ile cihaz anahtarı gönderilmez
     return true;
 }
 
@@ -284,7 +286,8 @@ bool config_save(const Config& c) {
     s += std::string("  \"zoomFactor\": ") + zf + ",\n";
     s += "  \"lastGameStart\": " + std::to_string(c.lastGameStart) + ",\n";
     s += "  \"lastGameDir\": \"" + json_escape(c.lastGameDir) + "\",\n";
-    s += "  \"lastCrashSeen\": \"" + json_escape(c.lastCrashSeen) + "\"\n}\n";
+    s += "  \"lastCrashSeen\": \"" + json_escape(c.lastCrashSeen) + "\",\n";
+    s += "  \"friendHub\": \"" + json_escape(c.friendHub) + "\"\n}\n";
     return write_text(config_path(), s);
 }
 
