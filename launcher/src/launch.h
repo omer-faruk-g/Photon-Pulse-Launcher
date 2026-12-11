@@ -10,6 +10,7 @@ namespace hl {
 // Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
 inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
 inline constexpr const char* kLauncherVersion = "v3.4.0";
+inline constexpr const char* kLauncherVersion = "v3.5.0";
 
 struct Config {
     std::string mcDir;            // .minecraft kökü (libraries, assets, versions)
@@ -43,6 +44,10 @@ struct Config {
     std::string lastCrashSeen;      // gösterilmiş son çökme raporu (dosya adı)
     // v3.4 arkadaş sunucusu (https://...; boşsa arkadaş istekleri/davetleri kapalı, LAN paylaşımı yine çalışır).
     std::string friendHub;
+    // v3.5 Görünüm stüdyosu
+    std::string capeId;          // "" yok | "ppl:<anahtar>" (PPL pelerini; yalnızca HybridEngine modunda görünür)
+    std::string mineskinKey;     // isteğe bağlı MineSkin API anahtarı (boşsa anahtarsız, yavaş kuyruk)
+    bool        srBridge = true; // SkinsRestorer sunucularında imzalı skin otomatik uygulansın (mod: /skin url)
 };
 
 // zoomKey için kabul edilen adlar (mod tarafı HudConfig.keyCode ile aynı).

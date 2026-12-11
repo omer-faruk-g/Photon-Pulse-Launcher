@@ -250,6 +250,9 @@ bool config_load(Config& c, std::string& err) {
     c.lastCrashSeen = j["lastCrashSeen"].str();
     c.friendHub = j["friendHub"].str();
     if (c.friendHub.rfind("https://", 0) != 0) c.friendHub.clear();  // düz http ile cihaz anahtarı gönderilmez
+    c.capeId      = j["capeId"].str();
+    c.mineskinKey = j["mineskinKey"].str();
+    c.srBridge    = !(j["srBridge"].type == Json::Bool && !j["srBridge"].b);
     return true;
 }
 
@@ -287,7 +290,10 @@ bool config_save(const Config& c) {
     s += "  \"lastGameStart\": " + std::to_string(c.lastGameStart) + ",\n";
     s += "  \"lastGameDir\": \"" + json_escape(c.lastGameDir) + "\",\n";
     s += "  \"lastCrashSeen\": \"" + json_escape(c.lastCrashSeen) + "\",\n";
-    s += "  \"friendHub\": \"" + json_escape(c.friendHub) + "\"\n}\n";
+    s += "  \"friendHub\": \"" + json_escape(c.friendHub) + "\",\n";
+    s += "  \"capeId\": \"" + json_escape(c.capeId) + "\",\n";
+    s += "  \"mineskinKey\": \"" + json_escape(c.mineskinKey) + "\",\n";
+    s += std::string("  \"srBridge\": ") + (c.srBridge ? "true" : "false") + "\n}\n";
     return write_text(config_path(), s);
 }
 

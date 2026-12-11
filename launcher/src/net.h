@@ -20,6 +20,9 @@ struct HttpResult {
 HttpResult http_get(const std::string& url, const std::vector<std::string>& headers = {});
 HttpResult http_post(const std::string& url, const std::string& body, const std::string& contentType,
                      const std::vector<std::string>& headers = {});
+// PUT / DELETE gibi diğer yöntemler. body boşsa ve contentType boşsa gövde gönderilmez.
+HttpResult http_send(const std::string& method, const std::string& url, const std::string& body,
+                     const std::string& contentType, const std::vector<std::string>& headers = {});
 
 // Dosyayı indirir (geçici dosya + yeniden adlandırma). sha1 boş değilse doğrular; uyuşmazsa dosya silinir.
 // cancel true olursa yarıda bırakır.

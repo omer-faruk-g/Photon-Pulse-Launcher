@@ -16,7 +16,7 @@
 namespace hl {
 namespace {
 
-constexpr const char* kAgent = "PhotonPulseLauncher/3.0";
+constexpr const char* kAgent = "PhotonPulseLauncher/3.5";
 
 // Gövde alıcı: belleğe ya da dosyaya yazar (indirmede SHA-1 akış hâlinde hesaplanır).
 struct Sink {
@@ -228,6 +228,19 @@ HttpResult http_post(const std::string& url, const std::string& body, const std:
     std::vector<std::string> h = headers;
     h.push_back("Content-Type: " + contentType);
     r.status = request("POST", url, &body, h, s, r.err);
+    if (r.status && !r.ok() && r.err.empty()) r.err = "HTTP " + std::to_string(r.status);
+    return r;
+}
+
+HttpResult http_send(const std::string& method, const std::string& url, const std::string& body,
+                     const std::string& contentType, const std::vector<std::string>& headers) {
+    HttpResult r;
+    Sink s;
+    s.mem = &r.body;
+    std::vector<std::string> h = headers;
+    const bool hasBody = !body.empty() || !contentType.empty();
+    if (!contentType.empty()) h.push_back("Content-Type: " + contentType);
+    r.status = request(method.c_str(), url, hasBody ? &body : nullptr, h, s, r.err);
     if (r.status && !r.ok() && r.err.empty()) r.err = "HTTP " + std::to_string(r.status);
     return r;
 }

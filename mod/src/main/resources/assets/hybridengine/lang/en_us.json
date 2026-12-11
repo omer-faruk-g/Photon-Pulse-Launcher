@@ -12,5 +12,6 @@
 	"hybridengine.accounts.loaderr": "Account file could not be opened (%s)",
 	"hybridengine.accounts.enterpass": "Enter password: %s",
 	"hybridengine.accounts.empty": "No accounts: add one on the launcher's Accounts page.",
-	"hybridengine.accounts.hint": "Choose an account to switch to (title screen only)."
+	"hybridengine.accounts.hint": "Choose an account to switch to (title screen only).",
+	"hybridengine.look.srApplied": "PPL: Your skin was applied on this server via SkinsRestorer. Other players see it too."
 }

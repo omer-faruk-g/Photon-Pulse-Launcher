@@ -181,17 +181,6 @@ void page_perf(App& a) {
     card_end();
 }
 
-void page_skin(App& a) {
-    page_header(T("Skin"), T("64x64 skin düzenleyici ve 3B önizleme. PNG dosyasını pencereye sürükleyerek de yükleyebilirsin."));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16, 14));
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8, 7));  // araç paneli sıkı ama düzenli
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 5));
-    bool save = false;
-    a.skin.draw_ui(a.cfg.gameDir, save);
-    ImGui::PopStyleVar(3);
-    if (save) a.save_skin();
-}
-
 void page_settings(App& a) {
     page_header(T("Ayarlar"), T("Java ve oyun yolları. Değerler kurulumda otomatik yazılır. Yalnızca gerekirse değiştir."));
     card_begin("##yollar", T("Yollar"));

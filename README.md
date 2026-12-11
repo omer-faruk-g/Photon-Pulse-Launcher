@@ -2,7 +2,7 @@
 
 Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft 1.21.7 (Fabric).
 
-Core version: **v3.4.0**
+Core version: **v3.5.0**
 
 [English](#english) | [Türkçe](#türkçe)
 
@@ -62,6 +62,8 @@ If you find this project useful, you can support its development on **[Buy Me a 
   - *Microsoft* (device code login through Xbox Live and Minecraft services; needs an Azure app client ID in `launcher.json` as `msClientId`)
   - *PhotonChat* (links the launcher to a PhotonChat account: send a request to `CODE@https://server`, approve it in the app, then enter the code the app shows)
 - **In-game account switch** on the title screen (1.21.7 HybridEngine profile)
+- **Look studio (skin & cape)**: load a `.png` skin from your PC, look up any player's current skin by name (Mojang), keep a local skin library (`<.minecraft>/photonpulse/skins`), pick an original PPL cape and preview both in 2D or 3D. Works with every account type
+- **Signed textures**: *Microsoft* accounts upload the skin to the Mojang account itself (visible on every server and launcher). For any account, the launcher can turn the skin into a Mojang-signed texture through MineSkin (no key needed; optional `mineskinKey` in `launcher.json`; sent as *unlisted* and cached per skin). On servers running **SkinsRestorer** (most Aternos/offline servers) the HybridEngine mod applies it once with `/skin url`, so everyone on that server sees it. Limits: offline accounts cannot show a custom skin on online-mode servers or on offline servers without a skin plugin, and capes cannot be signed (PPL capes are visible only to players running HybridEngine)
 - **Launcher language**: Turkish is the source language; other Latin, Cyrillic and Greek script languages are translated once with Google Translate when selected and cached in `<gameDir>/hybridengine/language/<code>.bin`
 - Windows and Linux builds for the launcher and the native engine
 
@@ -188,6 +190,8 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
   - *Microsoft* (cihaz kodu ile Xbox Live ve Minecraft hizmetleri girişi; `launcher.json` içinde `msClientId` olarak bir Azure uygulama kimliği gerekir)
   - *PhotonChat* (launcher'ı bir PhotonChat hesabına bağlar: `KOD@https://sunucu` adresine istek gönder, uygulamada onayla, uygulamanın gösterdiği kodu gir)
 - **Oyun içi hesap değiştirme** ana menüde (1.21.7 HybridEngine profili)
+- **Görünüm stüdyosu (skin ve pelerin)**: bilgisayardan `.png` skin yükle, herhangi bir oyuncunun güncel skinini adıyla ara (Mojang), skinleri yerel kütüphanede sakla (`<.minecraft>/photonpulse/skins`), özgün bir PPL pelerini seç ve ikisini 2B ya da 3B önizle. Tüm hesap türleriyle çalışır
+- **İmzalı doku**: *Microsoft* hesapları skini doğrudan Mojang hesabına yükler (her sunucuda ve her launcher'da görünür). Her hesap türünde launcher skini MineSkin üzerinden Mojang imzalı dokuya dönüştürebilir (anahtar gerekmez; isteğe bağlı `launcher.json` `mineskinKey`; *unlisted* gönderilir ve skin başına önbelleğe alınır). **SkinsRestorer** olan sunucularda (çoğu Aternos/offline sunucu) HybridEngine modu bunu `/skin url` ile bir kez uygular, o sunucudaki herkes görür. Sınırlar: şifresiz hesaplar online-mode sunucularda ya da skin eklentisi olmayan offline sunucularda özel skin gösteremez; pelerinler imzalanamaz (PPL pelerinlerini yalnızca HybridEngine kullanan oyuncular görür)
 - **Launcher dili**: kaynak dil Türkçe; diğer Latin, Kiril ve Yunan alfabeli diller seçildiğinde Google Çeviri ile bir kez çevrilir ve `<gameDir>/hybridengine/language/<kod>.bin` olarak saklanır
 - Launcher ve native motor için Windows ve Linux derlemeleri
 

@@ -38,7 +38,8 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cp
   src/app.cpp src/page_play.cpp src/page_perf.cpp src/versions.cpp src/modscan.cpp src/page_mods.cpp
   src/accounts.cpp src/page_accounts.cpp src/i18n.cpp src/sha512.cpp src/vtscan.cpp
   src/modstore.cpp src/crashdoc.cpp src/page_store.cpp src/page_crash.cpp src/page_hud.cpp
-  src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp src/lanshare.cpp src/friends.cpp src/page_friends.cpp)
+  src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp src/lanshare.cpp src/friends.cpp src/page_friends.cpp
+  src/skinlib.cpp src/skinnet.cpp src/page_look.cpp)
 if(WIN32)
   list(APPEND SRC src/launcher.rc)
 endif()
@@ -145,4 +146,12 @@ if(WIN32)
   target_link_libraries(hub_e2e PRIVATE crypt32 bcrypt shell32 winhttp)
 else()
   target_link_libraries(hub_e2e PRIVATE dl)
+endif()
+
+# Birim testi (ağ yok): v3.5 Görünüm — base64, Mojang textures, MineSkin yanıtı, multipart, kütüphane, PPL pelerinleri.
+add_executable(skinlib_test tests/skinlib_test.cpp src/skinlib.cpp src/sha256.cpp src/json.cpp src/platform.cpp)
+target_include_directories(skinlib_test PRIVATE src)
+target_compile_options(skinlib_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(skinlib_test PRIVATE shell32)
 endif()

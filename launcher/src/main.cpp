@@ -34,6 +34,8 @@ void on_drop(GLFWwindow*, int count, const char** paths) {
     std::snprintf(g_app->skin.pathBuf, sizeof(g_app->skin.pathBuf), "%s", paths[0]);
     std::string err;
     g_app->skin.status = g_app->skin.load_png(paths[0], err) ? std::string("Yüklendi: ") + paths[0] : err;
+    g_app->look.status = g_app->skin.status;
+    if (err.empty()) std::snprintf(g_app->look.label, sizeof(g_app->look.label), "%s", hl::U(hl::P(paths[0]).stem()).c_str());
 }
 
 bool g_animating = false;  // sayfa geçişi sürerken olay beklenmez (akıcı çizim)
@@ -62,7 +64,7 @@ const char* page_name(int i) {
     case 1: return T("Hesaplar");
     case 2: return T("Modlar");
     case 3: return T("Arkadaşlar");
-    case 4: return T("Skin");
+    case 4: return T("Görünüm");
     case 5: return T("Performans");
     default: return T("Ayarlar");
     }
@@ -136,7 +138,7 @@ void draw_frame(App& a, int& page, double& pageAt, bool instant) {
     case 1: page_accounts(a); break;
     case 2: page_mods(a); break;
     case 3: page_friends(a); break;
-    case 4: page_skin(a); break;
+    case 4: page_look(a); break;
     case 5: page_perf(a); break;
     default: page_settings(a); break;
     }

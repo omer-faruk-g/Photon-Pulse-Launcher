@@ -12,5 +12,6 @@
 	"hybridengine.accounts.loaderr": "Hesap dosyası açılamadı (%s)",
 	"hybridengine.accounts.enterpass": "Şifreyi gir: %s",
 	"hybridengine.accounts.empty": "Hesap yok: launcher'da Hesaplar sayfasından ekle.",
-	"hybridengine.accounts.hint": "Geçilecek hesabı seç (yalnızca ana menüde)."
+	"hybridengine.accounts.hint": "Geçilecek hesabı seç (yalnızca ana menüde).",
+	"hybridengine.look.srApplied": "PPL: Skinin SkinsRestorer ile bu sunucuya uygulandı. Diğer oyuncular da görür."
 }

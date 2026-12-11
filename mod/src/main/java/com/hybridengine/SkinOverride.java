@@ -17,7 +17,8 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * HybridLauncher'da çizilen skin'i yerel oyuncuya uygular: {@code <gameDir>/hybridengine/skin.png} (64x64) +
- * {@code skin_model.txt} (slim/classic). Yalnızca bu istemcide görünür; sunucuya/diğer oyunculara gönderilmez.
+ * {@code skin_model.txt} (slim/classic). v3.5: {@code cape.png} (64x32, PPL pelerini) varsa pelerin de uygulanır.
+ * Yalnızca bu istemcide görünür; sunucuya/diğer oyunculara gönderilmez (sunucuda görünürlük: SkinsRestorerBridge).
  * Dosya her 2 sn'de bir (tick'te, değişiklik zamanıyla) kontrol edilir; değişince doku yeniden yüklenir.
  * Render yolunda tahsis yok: getSkin her karede önbellekteki aynı PlayerSkin nesnesini döner.
  */
@@ -25,21 +26,27 @@ public final class SkinOverride {
     private SkinOverride() {}
 
     private static final ResourceLocation LOC = ResourceLocation.fromNamespaceAndPath("hybridengine", "skin/local");
+    private static final ResourceLocation CAPE = ResourceLocation.fromNamespaceAndPath("hybridengine", "cape/local");
     private static final int CHECK_TICKS = 40;
 
-    private static File png, modelFile;
-    private static long loadedStamp = Long.MIN_VALUE;
-    private static boolean active, slim;
+    private static File png, modelFile, capeFile;
+    private static long loadedStamp = Long.MIN_VALUE, capeStamp = Long.MIN_VALUE;
+    private static boolean active, slim, capeActive;
     private static PlayerSkin lastOriginal, cached;
 
     static void init(Path dir) {
         png = dir.resolve("skin.png").toFile();
         modelFile = dir.resolve("skin_model.txt").toFile();
+        capeFile = dir.resolve("cape.png").toFile();
+        SkinsRestorerBridge.init(dir);
     }
 
     /** İstemci tick'i (Render thread'i): dosya değiştiyse dokuyu yeniden yükler. */
     static void tick(int tick) {
-        if (png == null || tick % CHECK_TICKS != 0) return;
+        if (png == null) return;
+        SkinsRestorerBridge.tick(Minecraft.getInstance());
+        if (tick % CHECK_TICKS != 0) return;
+        tickCape();
         long stamp = png.lastModified() ^ (modelFile.lastModified() * 31);  // dosya yoksa 0
         if (stamp == loadedStamp) return;
         loadedStamp = stamp;
@@ -73,6 +80,33 @@ public final class SkinOverride {
         }
     }
 
+    /** cape.png (64x32 ya da 64x64, vanilla pelerin yerleşimi) değiştiyse yeniden yükler. */
+    private static void tickCape() {
+        long stamp = capeFile.lastModified();  // dosya yoksa 0
+        if (stamp == capeStamp) return;
+        capeStamp = stamp;
+        cached = lastOriginal = null;
+        if (!capeFile.isFile()) {
+            capeActive = false;
+            return;
+        }
+        try (InputStream in = new FileInputStream(capeFile)) {
+            NativeImage img = NativeImage.read(in);
+            if (img.getWidth() != 64 || (img.getHeight() != 32 && img.getHeight() != 64)) {
+                HybridEngineClient.LOG.warn("cape.png 64x32 olmali ({}x{}), yok sayildi", img.getWidth(), img.getHeight());
+                img.close();
+                capeActive = false;
+                return;
+            }
+            Minecraft.getInstance().getTextureManager().register(CAPE, new DynamicTexture(() -> "hybridengine cape", img));
+            capeActive = true;
+            HybridEngineClient.LOG.info("PPL pelerini yuklendi: {}", capeFile);
+        } catch (Exception e) {
+            capeActive = false;
+            HybridEngineClient.LOG.warn("cape.png okunamadi: {}", e.toString());
+        }
+    }
+
     private static void noAlpha(NativeImage img, int x0, int y0, int x1, int y1) {
         for (int y = y0; y < y1; y++)
             for (int x = x0; x < x1; x++) img.setPixel(x, y, img.getPixel(x, y) | 0xFF000000);
@@ -80,12 +114,14 @@ public final class SkinOverride {
 
     /** AbstractClientPlayer.getSkin dönüşü: yerel oyuncuysa bizim skin'imiz (pelerin/elytra korunur). */
     public static PlayerSkin apply(AbstractClientPlayer p, PlayerSkin original) {
-        if (!active || original == null || !p.getUUID().equals(Minecraft.getInstance().getUser().getProfileId()))
+        if ((!active && !capeActive) || original == null
+                || !p.getUUID().equals(Minecraft.getInstance().getUser().getProfileId()))
             return original;
         if (cached == null || (original != lastOriginal && !original.equals(lastOriginal))) {
             lastOriginal = original;
-            cached = new PlayerSkin(LOC, null, original.capeTexture(), original.elytraTexture(),
-                    slim ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE, true);
+            cached = new PlayerSkin(active ? LOC : original.texture(), active ? null : original.textureUrl(),
+                    capeActive ? CAPE : original.capeTexture(), capeActive ? CAPE : original.elytraTexture(),
+                    active ? (slim ? PlayerSkin.Model.SLIM : PlayerSkin.Model.WIDE) : original.model(), true);
         }
         return cached;
     }

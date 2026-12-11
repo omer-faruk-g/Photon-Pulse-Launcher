@@ -17,6 +17,7 @@
 #include "i18n.h"
 #include "job.h"
 #include "launch.h"
+#include "look.h"
 #include "modpack.h"
 #include "modscan.h"
 #include "props.h"
@@ -34,6 +35,9 @@ namespace hl {
 
 // OYNA öncesi mod hazırlığı (Job içinde): mod klasörü taranır, sürüm seçilir; apply ise sürüm kurulur,
 // eksik bağımlılıklar indirilir ve kullanıcı modları profile eşitlenir.
+struct App;
+void look_save(App& a);  // page_look.cpp: skin + pelerin + look.properties (OYNA öncesi de çağrılır)
+
 struct ModPrep {
     ModPlan      plan;
     LaunchTarget target;
@@ -49,6 +53,7 @@ void watch_game(App& a, ProcHandle proc, long pid, const std::string& gameDir, l
 struct App {
     Config cfg;
     SkinEditor skin;
+    LookUi look;  // v3.5 Görünüm sekmesi
     std::vector<std::string> log;
     char name[32] = {0};
     char java[1024] = {0};
@@ -442,7 +447,7 @@ struct App {
             joinAddr.clear();
         }
         if (t.home && !enforce_pack()) return;
-        if (skin.changed) save_skin();
+        if (skin.changed) look_save(*this);
         if (t.home) write_hud_props(*this);  // v3.3 PvP HUD seçimleri (page_hud.cpp)
         // launcher.json'daki Ultra benchmark seçimi mod ayarına aktarılır (dosya elle değiştirilmiş olabilir).
         // Var olup okunamayan render.properties'e yazılmaz; dosya yoksa ve seçim kapalıysa mod varsayılanı zaten kapalı.
@@ -527,7 +532,7 @@ void crash_check_previous(App& a);  // açılış: launcher kapalıyken oluşan 
 void crash_popup(App& a);      // her kare: çökme doktoru penceresi
 void disabled_by_ppl_card(App& a);  // Modlar sayfası: .disabled_by_ppl
 void page_perf(App& a);
-void page_skin(App& a);
+void page_look(App& a);  // v3.5 Görünüm: Stüdyo + Editör
 void page_settings(App& a);
 void page_friends(App& a);
 void social_tick(App& a);  // her karede: arkadaş sunucusu sonuçları, LAN paylaşım durumu, periyodik yoklama

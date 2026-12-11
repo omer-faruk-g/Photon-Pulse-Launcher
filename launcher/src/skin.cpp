@@ -12,6 +12,7 @@
 #include "imgui.h"
 #include "imgui_impl_opengl3_loader.h"
 #include "platform.h"
+#include "skinlib.h"
 
 #define STBI_ONLY_PNG
 #define STBI_WINDOWS_UTF8
@@ -56,6 +57,7 @@ struct Face {
     ImVec2 uv[4];
     float  depth;
     float  shade;
+    unsigned tex;
 };
 
 void set(std::uint8_t* px, int x, int y, std::uint32_t rgba) {
@@ -147,6 +149,53 @@ bool SkinEditor::load_png(const std::string& path, std::string& err) {
     return true;
 }
 
+bool SkinEditor::load_png_mem(const std::string& bytes, std::string& err) {
+    int w = 0, h = 0, n = 0;
+    unsigned char* d = stbi_load_from_memory(reinterpret_cast<const stbi_uc*>(bytes.data()), static_cast<int>(bytes.size()),
+                                             &w, &h, &n, 4);
+    if (!d) return err = std::string("PNG okunamadi: ") + stbi_failure_reason(), false;
+    if (w != 64 || (h != 64 && h != 32)) {
+        stbi_image_free(d);
+        err = "Skin 64x64 ya da 64x32 olmali (" + std::to_string(w) + "x" + std::to_string(h) + ")";
+        return false;
+    }
+    push_undo();
+    std::memset(px, 0, sizeof(px));
+    std::memcpy(px, d, static_cast<std::size_t>(w) * h * 4);
+    stbi_image_free(d);
+    if (h == 32) {
+        mirror_box(px, 0, 16, 16, 48, 4, 12, 4);
+        mirror_box(px, 40, 16, 32, 48, 4, 12, 4);
+    }
+    dirty = true;
+    changed = true;
+    return true;
+}
+
+static void append_png(void* ctx, void* data, int size) { static_cast<std::string*>(ctx)->append(static_cast<char*>(data), size); }
+
+std::string SkinEditor::png_bytes() const {
+    std::string out;
+    stbi_write_png_to_func(append_png, &out, W, H, 4, px, W * 4);
+    return out;
+}
+
+void SkinEditor::set_cape(const std::uint8_t* rgba) {
+    std::memcpy(cape, rgba, sizeof(cape));
+    hasCape = true;
+    capeDirty = true;
+}
+
+void SkinEditor::clear_cape() { hasCape = false; }
+
+bool SkinEditor::save_cape_png(const std::string& path, std::string& err) const {
+    std::error_code ec;
+    const fs::path p = P(path);
+    if (p.has_parent_path()) fs::create_directories(p.parent_path(), ec);
+    if (!stbi_write_png(path.c_str(), kCapeW, kCapeH, 4, cape, kCapeW * 4)) return err = "PNG yazilamadi: " + path, false;
+    return true;
+}
+
 bool SkinEditor::save_png(const std::string& path, std::string& err) const {
     std::error_code ec;
     const fs::path p = P(path);
@@ -173,8 +222,7 @@ void SkinEditor::pop_undo() {
     changed = true;
 }
 
-void SkinEditor::upload() {
-    if (!dirty) return;
+static void upload_tex(unsigned int& tex, int w, int h, const std::uint8_t* px) {
     if (!tex) {
         glGenTextures(1, &tex);
         glBindTexture(GL_TEXTURE_2D, tex);
@@ -183,14 +231,35 @@ void SkinEditor::upload() {
     }
     glBindTexture(GL_TEXTURE_2D, tex);
     glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, W, H, 0, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, px);
+}
+
+void SkinEditor::upload() {
+    if (capeDirty && hasCape) upload_tex(capeTex, kCapeW, kCapeH, cape), capeDirty = false;
+    if (!dirty) return;
+    upload_tex(tex, W, H, px);
     dirty = false;
 }
 
 // ---- 3B önizleme ----
-static void draw_preview(SkinEditor& e, ImVec2 size) {
+namespace {
+struct Xform {  // model uzayında katı dönüşüm: önce Y ekseni etrafında 180° (pelerin), sonra üst kenardan eğim
+    bool  flip = false;
+    float tilt = 0.f, py = 0.f, pz = 0.f;  // eğim açısı ve dönme ekseni (y, z)
+    void apply(float& x, float& y, float& z) const {
+        if (flip) x = -x, z = -z;
+        if (tilt != 0.f) {
+            const float dy = y - py, dz = z - pz, c = std::cos(tilt), s = std::sin(tilt);
+            y = py + dy * c - dz * s;
+            z = pz + dz * c + dy * s;
+        }
+    }
+};
+} // namespace
+
+static void draw_preview_impl(SkinEditor& e, ImVec2 size, bool interactive) {
     ImGui::InvisibleButton("##onizleme", size);
-    if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0)) {
+    if (interactive && ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left, 0)) {
         e.yaw += ImGui::GetIO().MouseDelta.x * 0.01f;
         e.pitch = std::clamp(e.pitch + ImGui::GetIO().MouseDelta.y * 0.01f, -1.2f, 1.2f);
     }
@@ -198,12 +267,10 @@ static void draw_preview(SkinEditor& e, ImVec2 size) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
     dl->AddRectFilled(o, ImVec2(o.x + size.x, o.y + size.y), IM_COL32(32, 36, 44, 255), 6.f);
 
-    Box b[12];
-    boxes(e.slim, b);
     const float cy = std::cos(e.yaw), sy = std::sin(e.yaw), cp = std::cos(e.pitch), sp = std::sin(e.pitch);
     const float scale = size.y / 44.f, camDist = 60.f;
     std::vector<Face> faces;
-    faces.reserve(72);
+    faces.reserve(80);
     auto project = [&](float x, float y, float z, float& depth) {
         y -= 16.f;  // modelin ortası
         const float x1 = x * cy + z * sy, z1 = -x * sy + z * cy;  // Y ekseni etrafında
@@ -212,10 +279,8 @@ static void draw_preview(SkinEditor& e, ImVec2 size) {
         depth = z2;
         return ImVec2(o.x + size.x * 0.5f + x1 * scale * persp, o.y + size.y * 0.5f - y2 * scale * persp);
     };
-    for (int i = 0; i < 12; ++i) {
-        const Box& x = b[i];
-        if (x.overlay && !e.overlay) continue;
-        const float inf = x.overlay ? (i < 2 ? 0.5f : 0.25f) : 0.f;
+    // Bir kutunun görünen yüzleri (doku boyutu tw x th, dokudaki kutu yerleşimi Minecraft düzeninde).
+    auto emit = [&](const Box& x, float inf, float tw, float th, const Xform& xf, unsigned tex) {
         const float x0 = x.x - inf, y0 = x.y - inf, z0 = x.z - inf;
         const float x1 = x.x + x.w + inf, y1 = x.y + x.h + inf, z1 = x.z + x.d + inf;
         // Her yüz: dışarıdan bakınca TL, TR, BR, BL köşeleri + doku dikdörtgeni + gölge.
@@ -229,33 +294,81 @@ static void draw_preview(SkinEditor& e, ImVec2 size) {
         };
         // Ressam sıralaması kutu merkezine göre: yüz merkezine göre sıralamak, bitişik kutularda iç yüzü öne alıyordu.
         // Görünür yüzleri aynı dışbükey kutuya ait olanlar çakışmaz; katman kutusu, aynı merkezli taban kutusundan sonra.
-        float boxDepth;
-        project((x0 + x1) * 0.5f, (y0 + y1) * 0.5f, (z0 + z1) * 0.5f, boxDepth);
+        float bx = (x0 + x1) * 0.5f, by = (y0 + y1) * 0.5f, bz = (z0 + z1) * 0.5f, boxDepth;
+        xf.apply(bx, by, bz);
+        project(bx, by, bz, boxDepth);
         for (const F& f : fs) {
             Face out;
             for (int k = 0; k < 4; ++k) {
-                float d;
-                out.p[k] = project(f.c[k][0], f.c[k][1], f.c[k][2], d);
+                float px = f.c[k][0], py = f.c[k][1], pz = f.c[k][2], d;
+                xf.apply(px, py, pz);
+                out.p[k] = project(px, py, pz, d);
             }
             const ImVec2 a(out.p[1].x - out.p[0].x, out.p[1].y - out.p[0].y), c(out.p[2].x - out.p[0].x, out.p[2].y - out.p[0].y);
             if (a.x * c.y - a.y * c.x <= 0) continue;  // arka yüz
             const float in = 0.01f;  // komşu teksele taşmasın
-            const float u0 = (f.tu + in) / 64.f, v0 = (f.tv + in) / 64.f, u1 = (f.tu + f.tw - in) / 64.f, v1 = (f.tv + f.th - in) / 64.f;
+            const float u0 = (f.tu + in) / tw, v0 = (f.tv + in) / th, u1 = (f.tu + f.tw - in) / tw, v1 = (f.tv + f.th - in) / th;
             out.uv[0] = ImVec2(u0, v0), out.uv[1] = ImVec2(u1, v0), out.uv[2] = ImVec2(u1, v1), out.uv[3] = ImVec2(u0, v1);
             out.depth = boxDepth + (x.overlay ? 0.001f : 0.f);
             out.shade = f.shade;
+            out.tex = tex;
             faces.push_back(out);
         }
+    };
+    Box b[12];
+    boxes(e.slim, b);
+    for (int i = 0; i < 12; ++i) {
+        if (b[i].overlay && !e.overlay) continue;
+        emit(b[i], b[i].overlay ? (i < 2 ? 0.5f : 0.25f) : 0.f, 64.f, 64.f, Xform{}, e.tex);
+    }
+    if (e.hasCape && e.showCape && e.capeTex) {
+        // Pelerin kutusu (doku 64x32, u=0 v=0, 10x16x1): yerel uzayda gövdenin önünde kurulur, Y etrafında 180°
+        // çevrilerek sırta gelir (dış yüz dokunun (1,1) bölgesi arkaya bakar), sonra omuzdan hafifçe geriye eğilir.
+        const Box cape{"Pelerin", 0, 0, 10, 16, 1, -5, 8, 2, false};
+        Xform xf;
+        xf.flip = true, xf.tilt = 0.12f, xf.py = 24.f, xf.pz = -2.f;
+        emit(cape, 0.f, 64.f, 32.f, xf, e.capeTex);
     }
     std::sort(faces.begin(), faces.end(), [](const Face& a, const Face& b) { return a.depth < b.depth; });
     dl->PushClipRect(o, ImVec2(o.x + size.x, o.y + size.y), true);
     for (const Face& f : faces) {
         const int s = static_cast<int>(f.shade * 255);
-        dl->AddImageQuad(static_cast<ImTextureID>(e.tex), f.p[0], f.p[1], f.p[2], f.p[3], f.uv[0], f.uv[1], f.uv[2],
+        dl->AddImageQuad(static_cast<ImTextureID>(f.tex), f.p[0], f.p[1], f.p[2], f.p[3], f.uv[0], f.uv[1], f.uv[2],
                          f.uv[3], IM_COL32(s, s, s, 255));
     }
     dl->PopClipRect();
-    dl->AddText(ImVec2(o.x + 8, o.y + 6), IM_COL32(180, 180, 190, 255), "Sürükle: döndür");
+    if (interactive) dl->AddText(ImVec2(o.x + 8, o.y + 6), IM_COL32(180, 180, 190, 255), T("Sürükle: döndür"));
+}
+
+void SkinEditor::draw_preview(ImVec2 size) {
+    upload();
+    draw_preview_impl(*this, size, true);
+}
+
+// 2B önizleme: skin (64x64) ve pelerin (64x32) dokuları düz, dama desenli zeminde.
+void SkinEditor::draw_flat(ImVec2 size) {
+    upload();
+    ImGui::InvisibleButton("##duz", size);
+    const ImVec2 o = ImGui::GetItemRectMin();
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    dl->AddRectFilled(o, ImVec2(o.x + size.x, o.y + size.y), IM_COL32(32, 36, 44, 255), 6.f);
+    const float pad = 12.f, capeH = hasCape ? 0.5f : 0.f;
+    const float side = std::min(size.x - 2 * pad, (size.y - 3 * pad) / (1.f + capeH));
+    auto checker = [&](ImVec2 a, float w, float h, int cols, int rows) {
+        const float cw = w / cols, ch = h / rows;
+        for (int j = 0; j < rows; ++j)
+            for (int i = 0; i < cols; ++i)
+                dl->AddRectFilled(ImVec2(a.x + i * cw, a.y + j * ch), ImVec2(a.x + (i + 1) * cw, a.y + (j + 1) * ch),
+                                  ((i + j) & 1) ? IM_COL32(70, 70, 76, 255) : IM_COL32(52, 52, 58, 255));
+    };
+    const ImVec2 s0(o.x + (size.x - side) * 0.5f, o.y + pad);
+    checker(s0, side, side, 16, 16);
+    dl->AddImage(static_cast<ImTextureID>(tex), s0, ImVec2(s0.x + side, s0.y + side));
+    if (hasCape && capeTex) {
+        const ImVec2 c0(s0.x, s0.y + side + pad);
+        checker(c0, side, side * 0.5f, 16, 8);
+        dl->AddImage(static_cast<ImTextureID>(capeTex), c0, ImVec2(c0.x + side, c0.y + side * 0.5f));
+    }
 }
 
 // ---- Tuval ----
@@ -412,7 +525,7 @@ void SkinEditor::draw_ui(const std::string& gameDir, bool& requestSave) {
     ImGui::SameLine();
     upload();  // tuvalde çizilen değişiklik önizlemeye aynı karede yansısın
     const float h = ImGui::GetContentRegionAvail().y;
-    draw_preview(*this, ImVec2(ImGui::GetContentRegionAvail().x, h));
+    draw_preview_impl(*this, ImVec2(ImGui::GetContentRegionAvail().x, h), true);
 }
 
 } // namespace hl
