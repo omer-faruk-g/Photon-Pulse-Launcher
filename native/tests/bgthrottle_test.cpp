@@ -132,7 +132,8 @@ int wmain(int argc, wchar_t** argv) {
         std::swprintf(cmd, MAX_PATH + 32, L"\"%ls\" --dummy %d", exe[i], i);
         STARTUPINFOW si{};
         si.cb = sizeof(si);
-        if (!CreateProcessW(exe[i], cmd, nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi[i])) {
+        // NORMAL açıkça: üst süreç BELOW_NORMAL ise (örn. GitHub runner) çocuk onu miras alır ve kısma yolu sınanmaz.
+        if (!CreateProcessW(exe[i], cmd, nullptr, nullptr, FALSE, NORMAL_PRIORITY_CLASS, nullptr, nullptr, &si, &pi[i])) {
             std::printf("sahte surec baslatilamadi\n");
             return 1;
         }
