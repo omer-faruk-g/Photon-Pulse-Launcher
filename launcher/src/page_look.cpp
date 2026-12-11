@@ -74,6 +74,7 @@ void write_look(App& a) {
     f.cape = a.skin.hasCape;
     f.model = a.skin.slim ? "slim" : "classic";
     f.srBridge = a.cfg.srBridge;
+    f.hub = a.cfg.friendHub;
     SignedTexture t;
     if (signed_load(a.cfg.mcDir, sha256_bytes(a.skin.png_bytes()), t)) f.skinUrl = t.url;  // kayıt anında (seyrek)
     if (!write_text(hybrid_dir(a) / "look.properties", look_properties(f))) a.add("look.properties yazılamadı");
@@ -85,6 +86,45 @@ void store_account(App& a, const Account& acc) {
         *cur = acc;
         a.save_accounts();
     }
+}
+
+// Diğer PPL oyuncularının pelerinleri için tüm PPL pelerin dokuları modun okuyacağı yere yazılır (bir kez).
+void write_cape_presets(App& a) {
+    const fs::path dir = hybrid_dir(a) / "capes";
+    std::error_code ec;
+    fs::create_directories(dir, ec);
+    for (int i = 0; i < ppl_cape_count(); ++i) {
+        const fs::path p = dir / (std::string(ppl_cape_key(i)) + ".png");
+        if (fs::exists(p, ec)) continue;
+        SkinEditor tmp;  // yalnızca PNG kodlayıcısı için
+        std::uint8_t px[kCapeW * kCapeH * 4];
+        ppl_cape_pixels(i, px);
+        tmp.set_cape(px);
+        std::string err;
+        if (!tmp.save_cape_png(U(p), err)) a.add(err);
+    }
+}
+
+// Görünüm arkadaş sunucusunda yayınlanır (ya da kapalıysa kaldırılır). Arka plan kuyruğunda, arayüzü bekletmez.
+void publish_look(App& a, bool remove) {
+    if (a.cfg.friendHub.empty()) return;
+    auto h = social_hub(a);
+    LookPublish l;
+    l.name = a.cfg.username;
+    if (!remove) {
+        l.model = a.skin.slim ? "slim" : "classic";
+        l.png = a.skin.png_bytes();
+        const int ci = ppl_cape_index(a.cfg.capeId);
+        l.capeId = ci < 0 ? "" : ppl_cape_key(ci);
+    }
+    a.social.q.post([h, l, &a]() -> BgQueue::Done {
+        std::string err;
+        const bool ok = h->publish_look(l, err);
+        return [&a, ok, err, remove = l.png.empty()] {
+            if (!ok) a.look.status = err, a.add("Görünüm yayınlanamadı: " + err);
+            else a.add(remove ? "Görünüm PPL sunucusundan kaldırıldı" : "Görünüm PPL oyuncularıyla paylaşıldı");
+        };
+    });
 }
 
 void search_user(App& a) {
@@ -295,6 +335,17 @@ void publish_card(App& a) {
         ImGui::TextColored(kOk, "%s", T("Bu skinin imzalı dokusu hazır"));
         ImGui::TextDisabled("%s", l.curSigned.url.c_str());
     }
+    bool pub = a.cfg.lookPublish;
+    ImGui::BeginDisabled(a.cfg.friendHub.empty());
+    if (ImGui::Checkbox(T("PPL oyuncularına göster"), &pub)) {
+        a.cfg.lookPublish = pub;
+        config_save(a.cfg);
+        publish_look(a, !pub);
+    }
+    ImGui::EndDisabled();
+    muted_wrapped(a.cfg.friendHub.empty()
+                      ? T("Arkadaş sunucusu ayarlı değil (Arkadaşlar sekmesi). Ayarlanınca PPL oyuncuları birbirinin skin ve pelerinini her sunucuda görür.")
+                      : T("Skin ve pelerinin arkadaş sunucusuna gönderilir. HybridEngine modlu PPL oyuncuları seni her sunucuda bu görünümle görür. Mojang skini olan oyuncuların skini değiştirilmez."));
     bool sr = a.cfg.srBridge;
     if (ImGui::Checkbox(T("SkinsRestorer sunucularında otomatik uygula"), &sr)) {
         a.cfg.srBridge = sr;
@@ -357,8 +408,10 @@ void look_save(App& a) {
     } else {
         fs::remove(cape, ec);
     }
+    write_cape_presets(a);
     write_look(a);
     refresh_library(a);
+    if (a.cfg.lookPublish) publish_look(a, false);
 }
 
 void page_look(App& a) {

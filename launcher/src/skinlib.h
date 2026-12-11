@@ -79,6 +79,7 @@ struct LookFile {
     std::string skinUrl;           // imzalı doku adresi (SkinsRestorer köprüsü); boşsa köprü kapalı
     std::string model = "classic"; // classic | slim
     bool        srBridge = true;   // SkinsRestorer sunucularında "/skin url" otomatik gönderilsin
+    std::string hub;               // arkadaş sunucusu (https); doluysa mod PPL oyuncularının görünümünü arar
 };
 std::string look_properties(const LookFile& f);
 

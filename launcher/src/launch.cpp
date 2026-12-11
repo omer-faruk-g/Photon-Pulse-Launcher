@@ -253,6 +253,7 @@ bool config_load(Config& c, std::string& err) {
     c.capeId      = j["capeId"].str();
     c.mineskinKey = j["mineskinKey"].str();
     c.srBridge    = !(j["srBridge"].type == Json::Bool && !j["srBridge"].b);
+    c.lookPublish = !(j["lookPublish"].type == Json::Bool && !j["lookPublish"].b);
     return true;
 }
 
@@ -293,7 +294,8 @@ bool config_save(const Config& c) {
     s += "  \"friendHub\": \"" + json_escape(c.friendHub) + "\",\n";
     s += "  \"capeId\": \"" + json_escape(c.capeId) + "\",\n";
     s += "  \"mineskinKey\": \"" + json_escape(c.mineskinKey) + "\",\n";
-    s += std::string("  \"srBridge\": ") + (c.srBridge ? "true" : "false") + "\n}\n";
+    s += std::string("  \"srBridge\": ") + (c.srBridge ? "true" : "false") + ",\n";
+    s += std::string("  \"lookPublish\": ") + (c.lookPublish ? "true" : "false") + "\n}\n";
     return write_text(config_path(), s);
 }
 

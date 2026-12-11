@@ -9,7 +9,6 @@ namespace hl {
 
 // Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
 inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
-inline constexpr const char* kLauncherVersion = "v3.4.0";
 inline constexpr const char* kLauncherVersion = "v3.5.0";
 
 struct Config {
@@ -48,6 +47,7 @@ struct Config {
     std::string capeId;          // "" yok | "ppl:<anahtar>" (PPL pelerini; yalnızca HybridEngine modunda görünür)
     std::string mineskinKey;     // isteğe bağlı MineSkin API anahtarı (boşsa anahtarsız, yavaş kuyruk)
     bool        srBridge = true; // SkinsRestorer sunucularında imzalı skin otomatik uygulansın (mod: /skin url)
+    bool        lookPublish = true;  // görünüm arkadaş sunucusunda yayınlansın (PPL oyuncuları birbirini görsün)
 };
 
 // zoomKey için kabul edilen adlar (mod tarafı HudConfig.keyCode ile aynı).

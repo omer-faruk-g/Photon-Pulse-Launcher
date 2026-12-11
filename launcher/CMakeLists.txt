@@ -125,7 +125,7 @@ endforeach()
 # Birim testi (ağ yok): v3.4 davet kodu (biçim, dağılım, reddetme örneklemesi), LAN duyurusu, UPnP ayrıştırıcıları,
 # arkadaş deposu (accounts.bin gidiş-dönüş, eski dosya uyumu) ve sunucu yanıtı ayrıştırma.
 add_executable(social_test tests/social_test.cpp src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp
-  src/lanshare.cpp src/friends.cpp src/accounts.cpp src/vault.cpp src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp
+  src/lanshare.cpp src/friends.cpp src/skinlib.cpp src/accounts.cpp src/vault.cpp src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp
   src/launch.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
 add_dependencies(social_test i18n_gen)
 target_include_directories(social_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")

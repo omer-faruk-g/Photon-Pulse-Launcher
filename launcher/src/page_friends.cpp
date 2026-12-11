@@ -398,6 +398,8 @@ void card_hub(App& a) {
 
 } // namespace
 
+std::shared_ptr<FriendHub> social_hub(App& a) { return hub(a); }
+
 void social_tick(App& a) {
     Social& s = a.social;
     if (!s.inited) {

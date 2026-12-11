@@ -28,6 +28,15 @@ struct SharedWorld {
     std::int64_t since = 0;  // unix saniye
 };
 
+// v3.5: PPL oyuncularının birbirinin skin ve pelerinini görmesi için yayınlanan görünüm (PUT /ppl/v1/skin).
+struct LookPublish {
+    std::string name;    // Minecraft adı (sunucu adı ilk yayınlayan cihaza bağlar)
+    std::string model;   // classic | slim
+    std::string png;     // 64x64 PNG baytları; boşsa yayından kaldırılır (DELETE /ppl/v1/skin)
+    std::string capeId;  // PPL pelerin anahtarı ("photon" ...) ya da boş
+};
+std::string look_publish_body(const LookPublish& l);  // JSON gövdesi (skin base64)
+
 struct HubIdentity {
     std::string deviceId;  // fip_<16 hex>
     std::string secret;    // 64 hex cihaz anahtarı (ilk kayıtta sunucuya bağlanır)
@@ -54,6 +63,8 @@ public:
     // LAN dünyası duyurusu: onaylı arkadaşlara görünür. address boşsa yayından kaldırır.
     virtual bool publish_world(const SharedWorld& w, std::string& err) = 0;
     virtual bool friend_worlds(std::vector<SharedWorld>& out, std::string& err) = 0;
+    // v3.5 görünüm yayını (herkese açık okunur: oyun içi mod GET /ppl/v1/skins?names=... ile arar).
+    virtual bool publish_look(const LookPublish& l, std::string& err) = 0;
 };
 
 // url boşsa her çağrısı "arkadaş sunucusu ayarlı değil" hatası veren bir hub döner.

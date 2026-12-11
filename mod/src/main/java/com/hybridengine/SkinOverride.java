@@ -39,12 +39,14 @@ public final class SkinOverride {
         modelFile = dir.resolve("skin_model.txt").toFile();
         capeFile = dir.resolve("cape.png").toFile();
         SkinsRestorerBridge.init(dir);
+        PplSkinSync.init(dir);
     }
 
     /** İstemci tick'i (Render thread'i): dosya değiştiyse dokuyu yeniden yükler. */
     static void tick(int tick) {
         if (png == null) return;
         SkinsRestorerBridge.tick(Minecraft.getInstance());
+        PplSkinSync.tick(Minecraft.getInstance());
         if (tick % CHECK_TICKS != 0) return;
         tickCape();
         long stamp = png.lastModified() ^ (modelFile.lastModified() * 31);  // dosya yoksa 0
@@ -114,9 +116,9 @@ public final class SkinOverride {
 
     /** AbstractClientPlayer.getSkin dönüşü: yerel oyuncuysa bizim skin'imiz (pelerin/elytra korunur). */
     public static PlayerSkin apply(AbstractClientPlayer p, PlayerSkin original) {
-        if ((!active && !capeActive) || original == null
-                || !p.getUUID().equals(Minecraft.getInstance().getUser().getProfileId()))
-            return original;
+        if (original == null) return null;
+        if (!p.getUUID().equals(Minecraft.getInstance().getUser().getProfileId())) return PplSkinSync.apply(p, original);
+        if (!active && !capeActive) return original;
         if (cached == null || (original != lastOriginal && !original.equals(lastOriginal))) {
             lastOriginal = original;
             cached = new PlayerSkin(active ? LOC : original.texture(), active ? null : original.textureUrl(),

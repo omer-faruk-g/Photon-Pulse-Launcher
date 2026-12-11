@@ -6,6 +6,7 @@
 
 #include "json.h"
 #include "net.h"
+#include "skinlib.h"
 
 namespace hl {
 
@@ -26,6 +27,7 @@ public:
     bool remove_friend(const std::string&, std::string& e) override { return e = kNoHub, false; }
     bool publish_world(const SharedWorld&, std::string& e) override { return e = kNoHub, false; }
     bool friend_worlds(std::vector<SharedWorld>&, std::string& e) override { return e = kNoHub, false; }
+    bool publish_look(const LookPublish&, std::string& e) override { return e = kNoHub, false; }
 };
 
 std::string q(const std::string& s) { return "\"" + json_escape(s) + "\""; }
@@ -100,6 +102,11 @@ public:
         std::string body;
         return raw("GET", "/worlds", "", body, err) && parse_worlds(body, out, err);
     }
+    bool publish_look(const LookPublish& l, std::string& err) override {
+        std::string body;
+        if (l.png.empty()) return raw("DELETE", "/skin", "", body, err);
+        return raw("PUT", "/skin", look_publish_body(l), body, err);
+    }
 
 private:
     std::vector<std::string> headers() const {
@@ -125,7 +132,9 @@ private:
              std::string& err) {
         if (!ensure_registered(err)) return false;
         const std::string url = base_ + "/ppl/v1" + path;
-        const HttpResult r = method == "GET" ? http_get(url, headers()) : http_post(url, body, "application/json", headers());
+        const HttpResult r = method == "GET"    ? http_get(url, headers())
+                             : method == "POST" ? http_post(url, body, "application/json", headers())
+                                                : http_send(method, url, body, body.empty() ? "" : "application/json", headers());
         if (r.ok()) return out = r.body, true;
         Json j;
         std::string msg;
@@ -133,6 +142,7 @@ private:
         if (r.status == 404 && msg.empty()) msg = "bulunamadı";
         if (r.status == 410) msg = msg.empty() ? "kodun süresi dolmuş ya da kullanılmış" : msg;
         if (r.status == 429) msg = "çok fazla deneme, biraz sonra tekrar dene";
+        if (r.status == 409 && path == "/skin") msg = "bu oyuncu adı başka bir PPL cihazına ait";
         err = "Arkadaş sunucusu: " + (!msg.empty() ? msg : r.err.empty() ? "HTTP " + std::to_string(r.status) : r.err);
         return false;
     }
@@ -149,6 +159,11 @@ private:
 };
 
 } // namespace
+
+std::string look_publish_body(const LookPublish& l) {
+    return "{\"name\":" + q(l.name) + ",\"model\":" + q(l.model == "slim" ? "slim" : "classic") +
+           ",\"skin\":" + q(base64_encode(l.png)) + ",\"capeId\":" + q(l.capeId) + "}";
+}
 
 std::unique_ptr<FriendHub> make_friend_hub(const std::string& url, const HubIdentity& id) {
     if (url.empty()) return std::make_unique<NullHub>();

@@ -345,6 +345,7 @@ std::string look_properties(const LookFile& f) {
     s += "skinUrl=" + mojang_texture_url(f.skinUrl) + "\n";
     s += "model=" + std::string(f.model == "slim" ? "slim" : "classic") + "\n";
     s += std::string("srBridge=") + (f.srBridge ? "true" : "false") + "\n";
+    s += "hub=" + std::string(f.hub.rfind("https://", 0) == 0 && f.hub.find_first_of(" \r\n\\") == std::string::npos ? f.hub : "") + "\n";
     return s;
 }
 

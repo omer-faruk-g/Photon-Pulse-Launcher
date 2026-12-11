@@ -535,7 +535,8 @@ void page_perf(App& a);
 void page_look(App& a);  // v3.5 Görünüm: Stüdyo + Editör
 void page_settings(App& a);
 void page_friends(App& a);
-void social_tick(App& a);  // her karede: arkadaş sunucusu sonuçları, LAN paylaşım durumu, periyodik yoklama
+void social_tick(App& a);
+std::shared_ptr<FriendHub> social_hub(App& a);  // arkadaş sunucusu (adres/ad değişince yeniden kurulur); yalnızca social.q içinde kullan  // her karede: arkadaş sunucusu sonuçları, LAN paylaşım durumu, periyodik yoklama
 void social_stop(App& a);  // kapanışta: paylaşım eşlemesini sil, duyuruyu kaldır
 
 } // namespace hl
