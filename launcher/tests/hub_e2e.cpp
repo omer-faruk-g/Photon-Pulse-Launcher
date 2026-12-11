@@ -4,8 +4,13 @@
 #include <cstdio>
 #include <string>
 
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_image_write.h"
 #include "accounts.h"
 #include "friends.h"
+#include "json.h"
+#include "net.h"
+#include "skinlib.h"
 #include "invite.h"
 
 using namespace hl;
@@ -63,6 +68,33 @@ int main(int argc, char** argv) {
     check(!fake->requests(reqs, err) && err.find("başka bir anahtarla") != std::string::npos, "cihaz kimligi calinamaz (409)", err);
 
     check(ali->remove_friend(ayseId, err) && ali->new_friends(list, err) && list.empty(), "arkadaslik kaldirilir", err);
+
+    // v3.5 görünüm: yayın (kimlikli PUT), herkese açık arama (GET, kimliksiz) ve PNG, ad sahipliği, kaldırma.
+    {
+        std::vector<unsigned char> px(64 * 64 * 4);
+        for (std::size_t i = 0; i < px.size(); ++i) px[i] = static_cast<unsigned char>(i % 4 == 3 ? 255 : i * 7);
+        std::string png;
+        stbi_write_png_to_func([](void* c, void* d, int n) { static_cast<std::string*>(c)->append(static_cast<char*>(d), n); },
+                               &png, 64, 64, 4, px.data(), 64 * 4);
+        LookPublish l{"Ali", "slim", png, "photon"};
+        check(ali->publish_look(l, err), "Ali gorunumunu yayinlar", err);
+        HttpResult r = http_get(url + "/ppl/v1/skins?names=ali,yok");
+        Json j;
+        const bool parsed = r.ok() && json_parse(r.body, j);
+        const Json& s0 = j["skins"][std::size_t{0}];
+        check(parsed && j["skins"].a.size() == 1 && s0["name"].str() == "Ali" && s0["model"].str() == "slim" &&
+                  s0["capeId"].str() == "photon" && s0["skinSha256"].str() == sha256_bytes(png),
+              "kimliksiz arama ad ile bulur (buyuk/kucuk harf duyarsiz)", r.err);
+        r = http_get(url + "/ppl/v1/skin/" + sha256_bytes(png) + ".png");
+        check(r.ok() && r.body == png, "skin PNG'si indirilir", r.err);
+        LookPublish stolen{"ALI", "classic", png, ""};
+        check(!can->publish_look(stolen, err) && err.find("başka bir PPL") != std::string::npos, "ad baska cihaza ait (409)", err);
+        LookPublish bad{"Can", "classic", "not a png", ""};
+        check(!can->publish_look(bad, err), "PNG olmayan skin reddedilir", err);
+        check(ali->publish_look(LookPublish{"Ali", "", "", ""}, err), "Ali yayini kaldirir", err);
+        r = http_get(url + "/ppl/v1/skins?names=ali");
+        check(r.ok() && json_parse(r.body, j) && j["skins"].a.empty(), "kaldirilan gorunum aranmaz", r.err);
+    }
 
     std::printf(g_fail ? "\n%d test basarisiz\n" : "\nTum testler gecti\n", g_fail);
     return g_fail ? 1 : 0;
