@@ -21,5 +21,6 @@ mod/libs/*.jar
 *.lib
 bin/
 out/
+dist/
 mod/.idea/
 *.log
