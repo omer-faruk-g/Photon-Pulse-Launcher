@@ -113,10 +113,12 @@ jobs:
         run: bash tools/fetch_third_party.sh
 
       # Same as tools/build_luajit.ps1, but with CC=clang explicitly (LuaJIT's Makefile defaults to gcc).
+      # SHELL=cmd: the runner has Git's sh.exe on PATH, which make would otherwise pick up, while
+      # LuaJIT's Makefile emits cmd.exe syntax when built from PowerShell.
       - name: Build LuaJIT
         shell: pwsh
         run: |
-          mingw32-make -C third_party/LuaJIT/src BUILDMODE=static CC=clang -j4 libluajit.a
+          mingw32-make -C third_party/LuaJIT/src SHELL=cmd BUILDMODE=static CC=clang -j4 libluajit.a
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build native library
