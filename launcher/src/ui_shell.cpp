@@ -53,44 +53,10 @@ const char* sub_name(int i) {
 constexpr Icon kSubIcon[] = {Icon::Settings, Icon::Account, Icon::Performance};
 constexpr int kSubCount = 3;
 
-void segmented(int& sel) {
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    const ImGuiStyle& st = ImGui::GetStyle();
-    const float h = 40.f, pad = 4.f, icon = 16.f;
-    float w[kSubCount], total = pad * 2;
-    for (int i = 0; i < kSubCount; ++i) total += w[i] = ImGui::CalcTextSize(sub_name(i)).x + icon + 8 + 36;
-    const ImVec2 p = ImGui::GetCursorScreenPos();
-    fx::glass(dl, p, ImVec2(p.x + total, p.y + h), 10.f, 0.f, kSide);
-    // Kayan seçili zemin: hedef sekmenin x konumuna ease-out ile gider.
-    float x = p.x + pad, selX = x, selW = w[0];
-    for (int i = 0; i < kSubCount; ++i) {
-        if (i == sel) selX = x, selW = w[i];
-        x += w[i];
-    }
-    const float ax = fx::tween("##segx", selX, 16.f), aw = fx::tween("##segw", selW, 16.f);
-    dl->AddRectFilled(ImVec2(ax, p.y + pad), ImVec2(ax + aw, p.y + h - pad), ImGui::GetColorU32(with_alpha(kAccent, 0.22f)), 7.f);
-    dl->AddRect(ImVec2(ax, p.y + pad), ImVec2(ax + aw, p.y + h - pad), ImGui::GetColorU32(with_alpha(kAccent, 0.55f)), 7.f);
-    x = p.x + pad;
-    for (int i = 0; i < kSubCount; ++i) {
-        ImGui::SetCursorScreenPos(ImVec2(x, p.y + pad));
-        ImGui::PushID(i);
-        if (ImGui::InvisibleButton("##sub", ImVec2(w[i], h - pad * 2))) sel = i;
-        ImGui::PopID();
-        const bool hov = ImGui::IsItemHovered();
-        if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-        const ImU32 c = ImGui::GetColorU32(i == sel ? kText : hov ? mix(kMuted, kText, 0.6f) : kMuted);
-        const float cy = p.y + h * 0.5f, tx = x + 18 + icon + 8;
-        draw_icon(dl, kSubIcon[i], ImVec2(x + 18 + icon * 0.5f, cy), icon, c);
-        dl->AddText(ImVec2(tx, cy - ImGui::GetTextLineHeight() * 0.5f), c, sub_name(i));
-        x += w[i];
-    }
-    ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h + st.ItemSpacing.y + 8));
-    ImGui::Dummy(ImVec2(0, 0));
-}
-
 void page_settings_root(App& a) {
     int sel = g_shell->sub;
-    segmented(sel);
+    const char* names[kSubCount] = {sub_name(0), sub_name(1), sub_name(2)};
+    fx::segmented("##ayarsekme", names, kSubIcon, kSubCount, sel);
     if (sel != g_shell->sub) g_shell->sub = sel, g_shell->from = g_shell->section, g_shell->at = ImGui::GetTime();
     switch (g_shell->sub) {
     case 0: page_settings(a); break;

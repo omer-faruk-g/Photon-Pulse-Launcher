@@ -1,5 +1,6 @@
 // page_mods.cpp — Modlar sayfası: mod klasörü, otomatik sürüm seçimi ve tarama sonucu.
 #include "app.h"
+#include "ui_fx.h"
 
 namespace hl {
 using namespace hl::ui;
@@ -66,17 +67,13 @@ void installed_mods(App& a) {
 
 void page_mods(App& a) {
     page_header(T("Modlar"), T("Fabric ve Quilt modlarını mod klasörüne bırak. OYNA'ya basınca uyumlu olanlar oyuna eklenir."));
-    if (ImGui::BeginTabBar("##modsekme")) {
-        if (ImGui::BeginTabItem(T("Kurulu modlar"))) {
-            installed_mods(a);
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem(T("Mağaza (Modrinth)"))) {
-            store_section(a);
-            ImGui::EndTabItem();
-        }
-        ImGui::EndTabBar();
-    }
+    // v3.6: ImGui sekme çubuğu yerine kayan vurgulu bölmeli seçici.
+    static int tab = 0;
+    const char* names[] = {T("Kurulu modlar"), T("Mağaza (Modrinth)")};
+    static const Icon icons[] = {Icon::Folder, Icon::Search};
+    fx::segmented("##modsekme", names, icons, 2, tab);
+    if (tab == 0) installed_mods(a);
+    else store_section(a);
 }
 
 void held_mods_card(App& a) {

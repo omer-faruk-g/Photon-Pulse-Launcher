@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 #include <unordered_map>
+#include <vector>
 
 #include "imgui_internal.h"  // ShadeVertsLinearColorGradientKeepAlpha (degrade dolgu)
 #include "ui.h"
@@ -215,6 +216,44 @@ bool play_button(const char* label, ImVec2 size) {
     draw_icon(dl, Icon::Play, ImVec2(c.x - total * 0.5f + iw * 0.5f, c.y), iw, tc);
     dl->AddText(ImVec2(c.x - total * 0.5f + iw + gap, c.y - ts.y * 0.5f), tc, label, end);
     return pressed;
+}
+
+bool segmented(const char* id, const char* const* labels, const Icon* icons, int n, int& sel) {
+    ImGui::PushID(id);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float h = 40.f, pad = 4.f, icon = icons ? 16.f : 0.f, lead = icons ? 18.f + icon + 8.f : 18.f;
+    float total = pad * 2;
+    std::vector<float> w(static_cast<std::size_t>(n));
+    for (int i = 0; i < n; ++i) total += w[i] = lead + ImGui::CalcTextSize(labels[i]).x + 18.f;
+    const ImVec2 p = ImGui::GetCursorScreenPos();
+    glass(dl, p, ImVec2(p.x + total, p.y + h), 10.f, 0.f, kSide);
+    float x = p.x + pad, selX = x, selW = w[0];
+    for (int i = 0; i < n; ++i) {
+        if (i == sel) selX = x, selW = w[i];
+        x += w[i];
+    }
+    const float ax = tween(ImGui::GetID("##x"), selX, 16.f), aw = tween(ImGui::GetID("##w"), selW, 16.f);
+    dl->AddRectFilled(ImVec2(ax, p.y + pad), ImVec2(ax + aw, p.y + h - pad), col(kAccent, 0.22f), 7.f);
+    dl->AddRect(ImVec2(ax, p.y + pad), ImVec2(ax + aw, p.y + h - pad), col(kAccent, 0.55f), 7.f);
+    const int before = sel;
+    x = p.x + pad;
+    for (int i = 0; i < n; ++i) {
+        ImGui::SetCursorScreenPos(ImVec2(x, p.y + pad));
+        ImGui::PushID(i);
+        if (ImGui::InvisibleButton("##s", ImVec2(w[i], h - pad * 2))) sel = i;
+        ImGui::PopID();
+        const bool hov = ImGui::IsItemHovered();
+        if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+        const ImU32 c = col(i == sel ? kText : hov ? mix(kMuted, kText, 0.6f) : kMuted);
+        const float cy = p.y + h * 0.5f;
+        if (icons) draw_icon(dl, icons[i], ImVec2(x + 18 + icon * 0.5f, cy), icon, c);
+        dl->AddText(ImVec2(x + lead, cy - ImGui::GetTextLineHeight() * 0.5f), c, labels[i]);
+        x += w[i];
+    }
+    ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h + ImGui::GetStyle().ItemSpacing.y + 8));
+    ImGui::Dummy(ImVec2(0, 0));
+    ImGui::PopID();
+    return sel != before;
 }
 
 bool swatch(const char* id, ImVec4 color, bool selected, float d) {

@@ -34,6 +34,9 @@ void glass(ImDrawList* dl, ImVec2 a, ImVec2 b, float rounding, float glow = 0.f,
 bool button(const char* label, ImVec2 size, bool accent = false, Icon icon = Icon::None);
 // Ana OYNA butonu: vurgu degradesi + ışık geçişi (pencere odaktayken 6 s'de bir, hover'da 2 s) + basınca küçülme.
 bool play_button(const char* label, ImVec2 size);
+// Bölmeli sekme seçici: cam şerit + seçili sekmeye ease-out ile kayan vurgulu zemin. icons nullptr olabilir.
+// Seçim değişirse true döner (sel güncellenir).
+bool segmented(const char* id, const char* const* labels, const Icon* icons, int n, int& sel);
 // Vurgu rengi örneği (yuvarlak). selected: halka + onay işareti.
 bool swatch(const char* id, ImVec4 color, bool selected, float diameter = 34.f);
 
