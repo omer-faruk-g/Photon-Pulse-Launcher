@@ -154,6 +154,18 @@ add_executable(skinlib_test tests/skinlib_test.cpp src/skinlib.cpp src/sha256.cp
 target_include_directories(skinlib_test PRIVATE src)
 target_compile_options(skinlib_test PRIVATE -O2 -Wall -Wextra)
 if(WIN32)
-  target_link_libraries(skinlib_test PRIVATE shell32
-  src/ui_theme.cpp src/ui_icons.cpp src/ui_fx.cpp src/ui_shell.cpp)
+  target_link_libraries(skinlib_test PRIVATE shell32)
+endif()
+
+# Birim testi (pencere yok): v3.6 — arayüz metinlerinde emoji yok + oyun süreci izleyicisi (çizim duraklatma/uyanma).
+add_executable(ui_test tests/ui_test.cpp src/platform.cpp)
+add_dependencies(ui_test i18n_gen)
+target_include_directories(ui_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_compile_definitions(ui_test PRIVATE LAUNCHER_SRC="${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_compile_options(ui_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(ui_test PRIVATE shell32)
+else()
+  find_package(Threads REQUIRED)
+  target_link_libraries(ui_test PRIVATE Threads::Threads)
 endif()
