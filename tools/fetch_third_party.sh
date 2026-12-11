@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# third_party/ kaynaklarını sabit sürümlerle indirir (CI ve yerel kullanım). Zaten varsa atlanır.
+# Fetches pinned third-party sources into third_party/ (used by CI; also fine locally).
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TP="$ROOT/third_party"
+mkdir -p "$TP"
+
+# name url ref (tag or full commit SHA)
+fetch() {
+  local name="$1" url="$2" ref="$3" dir="$TP/$1"
+  if [[ -d "$dir" ]]; then echo "$name: mevcut, atlandi"; return; fi
+  git init -q "$dir"
+  git -C "$dir" remote add origin "$url"
+  git -C "$dir" -c advice.detachedHead=false fetch -q --depth 1 origin "$ref"
+  git -C "$dir" -c advice.detachedHead=false checkout -q FETCH_HEAD
+  echo "$name: $(git -C "$dir" rev-parse --short HEAD) ($ref)"
+}
+
+fetch LuaJIT https://github.com/LuaJIT/LuaJIT b82d612fe6d4d9901e63cb9fb9d7ddd201b03180  # v2.1 dalı
+fetch glfw   https://github.com/glfw/glfw     3.4
+fetch imgui  https://github.com/ocornut/imgui v1.91.9
+fetch stb    https://github.com/nothings/stb  21866938dc8288aec83f31bb02e655a0d3847cd7

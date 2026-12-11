@@ -132,7 +132,8 @@ int wmain(int argc, wchar_t** argv) {
         std::swprintf(cmd, MAX_PATH + 32, L"\"%ls\" --dummy %d", exe[i], i);
         STARTUPINFOW si{};
         si.cb = sizeof(si);
-        if (!CreateProcessW(exe[i], cmd, nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi[i])) {
+        // NORMAL açıkça: üst süreç BELOW_NORMAL ise (örn. GitHub runner) çocuk onu miras alır ve kısma yolu sınanmaz.
+        if (!CreateProcessW(exe[i], cmd, nullptr, nullptr, FALSE, NORMAL_PRIORITY_CLASS, nullptr, nullptr, &si, &pi[i])) {
             std::printf("sahte surec baslatilamadi\n");
             return 1;
         }
@@ -144,6 +145,9 @@ int wmain(int argc, wchar_t** argv) {
     const int accepted = hybrid::bg_configure(L" bg_dummy_eco.exe , svchost.exe,,", L"BG_DUMMY_SUSP.EXE", state);
     check(accepted == 2, "liste: 2 ad kabul, svchost.exe reddedildi");
 
+    // Başlangıç önceliği ortama bağlı (örn. CI runner'ı NORMAL dışında başlatabilir): geri alma buna dönmeli.
+    const DWORD prio0 = GetPriorityClass(pi[0].hProcess);
+    std::printf("[bgthrottle_test] eco sureci baslangic onceligi: 0x%lx\n", prio0);
     int s = 0;
     int n = hybrid::bg_apply_once();
     hybrid::bg_count(&s);
@@ -159,7 +163,9 @@ int wmain(int argc, wchar_t** argv) {
     check(hybrid::bg_apply_once() == 2, "tekrar tarama: kopya kayit yok");
 
     hybrid::bg_restore_all();
-    check(GetPriorityClass(pi[0].hProcess) == NORMAL_PRIORITY_CLASS, "geri al: oncelik NORMAL");
+    const DWORD prio1 = GetPriorityClass(pi[0].hProcess);
+    if (prio1 != prio0) std::printf("[bgthrottle_test] geri al: oncelik 0x%lx, beklenen 0x%lx\n", prio1, prio0);
+    check(prio1 == prio0, "geri al: oncelik baslangictaki gibi");
     if (known) check(!eco_on(pi[0].hProcess, &known), "geri al: EcoQoS kapali");
     check(advancing(sh, 1, 150), "geri al: askidaki surec yeniden calisiyor");
     check(!file_exists(state) && hybrid::bg_count(nullptr) == 0, "geri al: tablo bos, durum dosyasi silindi");
@@ -170,8 +176,9 @@ int wmain(int argc, wchar_t** argv) {
     check(!advancing(sh, 1, 150), "cokme taklidi: surec hala askida");
     const int rec = hybrid::bg_recover();
     check(rec == 2, "kurtarma: durum dosyasindan 2 surec geri alindi");
-    check(advancing(sh, 1, 150) && GetPriorityClass(pi[0].hProcess) == NORMAL_PRIORITY_CLASS,
-          "kurtarma: surec calisiyor, oncelik NORMAL");
+    const DWORD prio2 = GetPriorityClass(pi[0].hProcess);
+    if (prio2 != prio0) std::printf("[bgthrottle_test] kurtarma: oncelik 0x%lx, beklenen 0x%lx\n", prio2, prio0);
+    check(advancing(sh, 1, 150) && prio2 == prio0, "kurtarma: surec calisiyor, oncelik baslangictaki gibi");
     check(!file_exists(state), "kurtarma: durum dosyasi silindi");
 
     // Ses koruması: askıya alma listesindeki süreç ses çalıyorsa (WASAPI oturumu etkin) askıya alınmaz.

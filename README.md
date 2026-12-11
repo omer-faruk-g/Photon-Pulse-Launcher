@@ -66,22 +66,14 @@ Requirements:
 - Windows: [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) (clang, MinGW-w64), CMake, `mingw32-make`
 - Linux: `g++`, `cmake`, `make`, X11 development headers (`libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev`)
 - JDK 25+ to run Gradle 9.8.2 (the mod itself targets Java 21)
-- [Gradle 9.8.2](https://gradle.org/releases/) (the Gradle wrapper JAR is not included in this repository)
 
-Third-party sources go into `third_party/` (not tracked):
+Third-party sources go into `third_party/` (not tracked). `bash tools/fetch_third_party.sh` fetches the pinned versions CI uses, or clone them by hand:
 
 ```
 git clone https://github.com/LuaJIT/LuaJIT third_party/LuaJIT
 git clone --branch 3.4 https://github.com/glfw/glfw third_party/glfw
 git clone --branch v1.91.9 https://github.com/ocornut/imgui third_party/imgui
 git clone https://github.com/nothings/stb third_party/stb
-```
-
-Restore the Gradle wrapper once:
-
-```
-cd mod
-gradle wrapper --gradle-version 9.8.2
 ```
 
 Build (Windows, PowerShell):

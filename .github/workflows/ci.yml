@@ -1,0 +1,152 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gradle-wrapper:
+    name: Validate Gradle wrapper
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: gradle/actions/wrapper-validation@v6
+
+  linux:
+    name: Linux (native + launcher + tests)
+    runs-on: ubuntu-24.04
+    env:
+      HYBRID_WORK: ${{ github.workspace }}/.work
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq g++ cmake make \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Fetch third-party sources
+        run: bash tools/fetch_third_party.sh
+
+      # Builds libengine.so and runs cull_test, ring_test, controller_test, bgthrottle_test, dlopen_test.
+      - name: Build native library and run tests
+        run: bash tools/build_native_linux.sh
+
+      # Builds HybridLauncher and runs viaproto_test.
+      - name: Build launcher and run tests
+        run: bash tools/build_launcher.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-binaries
+          path: |
+            build/native-linux/libengine.so
+            build/launcher-linux/HybridLauncher
+          if-no-files-found: error
+
+  windows:
+    name: Windows (native + launcher + tests)
+    runs-on: windows-latest
+    env:
+      LLVM_MINGW_VERSION: '20261202'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache llvm-mingw
+        id: llvm-cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/llvm-mingw
+          key: llvm-mingw-${{ env.LLVM_MINGW_VERSION }}-ucrt-x86_64
+
+      - name: Download llvm-mingw
+        if: steps.llvm-cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $name = "llvm-mingw-$env:LLVM_MINGW_VERSION-ucrt-x86_64"
+          $url  = "https://github.com/mstorsjo/llvm-mingw/releases/download/$env:LLVM_MINGW_VERSION/$name.zip"
+          Invoke-WebRequest $url -OutFile "$env:RUNNER_TEMP\llvm-mingw.zip"
+          Expand-Archive "$env:RUNNER_TEMP\llvm-mingw.zip" -DestinationPath $env:RUNNER_TEMP
+          Rename-Item "$env:RUNNER_TEMP\$name" llvm-mingw
+
+      - name: Set up toolchain
+        shell: pwsh
+        run: |
+          # llvm-mingw goes first so `clang` is not the MSVC-targeting LLVM preinstalled on the runner.
+          "$env:RUNNER_TEMP\llvm-mingw\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          if (-not (Get-Command mingw32-make -ErrorAction SilentlyContinue)) {
+            choco install make -y --no-progress
+            $make = (Get-Command make).Source
+            New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\make-bin" | Out-Null
+            Copy-Item $make "$env:RUNNER_TEMP\make-bin\mingw32-make.exe"
+            "$env:RUNNER_TEMP\make-bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          }
+
+      - name: Check toolchain
+        shell: pwsh
+        run: |
+          Get-Command clang, clang++, llvm-windres, llvm-objdump, mingw32-make, cmake | Format-Table Name, Source
+          clang --version
+
+      - name: Fetch third-party sources
+        shell: bash
+        run: bash tools/fetch_third_party.sh
+
+      # Same as tools/build_luajit.ps1, but with CC=clang explicitly (LuaJIT's Makefile defaults to gcc).
+      # SHELL=cmd: the runner has Git's sh.exe on PATH, which make would otherwise pick up, while
+      # LuaJIT's Makefile emits cmd.exe syntax when built from PowerShell.
+      - name: Build LuaJIT
+        shell: pwsh
+        run: |
+          mingw32-make -C third_party/LuaJIT/src SHELL=cmd BUILDMODE=static CC=clang -j4 libluajit.a
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build native library
+        shell: pwsh
+        run: tools/build_native.ps1
+
+      - name: Run native tests
+        shell: pwsh
+        run: |
+          $failed = @()
+          foreach ($t in 'cull_test', 'ring_test', 'controller_test', 'bgthrottle_test') {
+            Write-Host "::group::$t"
+            & "build/native/$t.exe"
+            $code = $LASTEXITCODE
+            Write-Host "::endgroup::"
+            if ($code -ne 0) { Write-Host "::error::$t failed (exit $code)"; $failed += $t }
+          }
+          if ($failed) { exit 1 }
+
+      # Builds HybridLauncher.exe and runs viaproto_test.
+      - name: Build launcher and run tests
+        shell: pwsh
+        run: tools/build_launcher.ps1
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-binaries
+          path: |
+            build/native/engine.dll
+            build/launcher/HybridLauncher.exe
+          if-no-files-found: error
