@@ -4,8 +4,8 @@
 namespace hl {
 using namespace hl::ui;
 
-void page_mods(App& a) {
-    page_header(T("Modlar"), T("Fabric ve Quilt modlarını mod klasörüne bırak. OYNA'ya basınca uyumlu olanlar oyuna eklenir."));
+namespace {
+void installed_mods(App& a) {
     if (!a.modsScanned && !a.job.busy()) a.scan_mods_ui();
 
     const fs::path dir = user_mods_dir(P(a.cfg.mcDir));
@@ -60,6 +60,23 @@ void page_mods(App& a) {
     for (const auto& n : p.notes) muted_wrapped(n.c_str());
     card_end();
     held_mods_card(a);
+    disabled_by_ppl_card(a);
+}
+} // namespace
+
+void page_mods(App& a) {
+    page_header(T("Modlar"), T("Fabric ve Quilt modlarını mod klasörüne bırak. OYNA'ya basınca uyumlu olanlar oyuna eklenir."));
+    if (ImGui::BeginTabBar("##modsekme")) {
+        if (ImGui::BeginTabItem(T("Kurulu modlar"))) {
+            installed_mods(a);
+            ImGui::EndTabItem();
+        }
+        if (ImGui::BeginTabItem(T("Mağaza (Modrinth)"))) {
+            store_section(a);
+            ImGui::EndTabItem();
+        }
+        ImGui::EndTabBar();
+    }
 }
 
 void held_mods_card(App& a) {

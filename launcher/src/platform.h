@@ -23,10 +23,18 @@ std::string find_in_path(const std::string& name);
 // Yetki yoksa (CAP_SYS_NICE ya da limits.conf nice sınırı) false + errno metni err'e. Windows'ta false.
 bool set_thread_nice(int value, int& old, std::string& err);
 
+// v3.3: oyun sürecinin tutamağı (Windows: HANDLE, Linux: pid). 0 = yok.
+using ProcHandle = long long;
+
 // Ayrık süreç başlatır (launcher kapansa da oyun sürer). stdout/stderr logPath'e eklenir.
 // Dönüş: PID (>0) ya da 0; hata metni err'e.
 // aboveNormal: Windows'ta ABOVE_NORMAL_PRIORITY_CLASS ile başlatır (Linux'ta yok sayılır).
+// handleOut verilirse süreç tutamağı açık bırakılır (wait_process ile beklenir ve kapatılır).
 long spawn_detached(const std::vector<std::string>& argv, const fs::path& cwd, const fs::path& logPath,
-                    std::string& err, bool aboveNormal = false);
+                    std::string& err, bool aboveNormal = false, ProcHandle* handleOut = nullptr);
+
+// Süreç bitene kadar bloklar (WaitForSingleObject / waitpid: bekleyen thread CPU kullanmaz) ve tutamağı kapatır.
+// Çıkış kodu exitCode'a (Linux'ta sinyalle biten süreç 128 + sinyal). Beklenemezse false.
+bool wait_process(ProcHandle h, int& exitCode);
 
 } // namespace hl

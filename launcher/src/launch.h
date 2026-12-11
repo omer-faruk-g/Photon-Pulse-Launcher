@@ -9,7 +9,7 @@ namespace hl {
 
 // Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
 inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
-inline constexpr const char* kLauncherVersion = "v3.2.0";
+inline constexpr const char* kLauncherVersion = "v3.3.0";
 
 struct Config {
     std::string mcDir;            // .minecraft kökü (libraries, assets, versions)
@@ -32,7 +32,19 @@ struct Config {
     // v3.2 VirusTotal köprüsü: Modrinth'te doğrulanmamış mod için soru. "Hayır" yanıtı false olarak kaydedilir.
     bool        askVirusTotal = true;
     std::vector<std::string> approvedMods;  // "Modu Onayla" denen jar'ların SHA-256'ları (küçük harf)
+    // v3.3 PvP HUD (yalnızca HybridEngine profili). OYNA'da hybridengine.properties'e hud.* olarak yazılır; kapalı modülün
+    // mixin'i oyunda hiç uygulanmaz, sınıfı yüklenmez. FPS varsayılan açık (v3.2'deki sade "FPS: N" satırı).
+    bool        hudFps = true, hudCps = false, hudPing = false, hudZoom = false;
+    std::string zoomKey = "C";   // A-Z, 0-9, F1-F12, LEFT_ALT, LEFT_CONTROL, MOUSE4, MOUSE5 ...
+    float       zoomFactor = 4.f;  // 1.5x - 50x (oyunda tekerlekle değişir)
+    // v3.3 çökme doktoru: launcher oyun açıkken kapandıysa sonraki açılışta da rapor aranır.
+    long long   lastGameStart = 0;  // Unix saniyesi
+    std::string lastGameDir;
+    std::string lastCrashSeen;      // gösterilmiş son çökme raporu (dosya adı)
 };
+
+// zoomKey için kabul edilen adlar (mod tarafı HudConfig.keyCode ile aynı).
+bool valid_zoom_key(const std::string& k);
 
 // Oyunun açılacağı profil: sürüm JSON'u kimliği ve oyun klasörü.
 struct LaunchTarget {

@@ -3,6 +3,7 @@
 
 #include <cctype>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <map>
@@ -231,6 +232,22 @@ bool config_load(Config& c, std::string& err) {
         for (auto& ch : v) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
         if (v.size() == 64 && v.find_first_not_of("0123456789abcdef") == std::string::npos) c.approvedMods.push_back(v);
     }
+    auto flag = [&](const char* k, bool def) {
+        const Json& v = j[k];
+        return v.type == Json::Bool ? v.b : def;
+    };
+    c.hudFps  = flag("hudFps", true);
+    c.hudCps  = flag("hudCps", false);
+    c.hudPing = flag("hudPing", false);
+    c.hudZoom = flag("hudZoom", false);
+    c.zoomKey = j["zoomKey"].str("C");
+    for (auto& ch : c.zoomKey) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+    if (!valid_zoom_key(c.zoomKey)) c.zoomKey = "C";
+    c.zoomFactor = static_cast<float>(j["zoomFactor"].num(4));
+    if (!(c.zoomFactor >= 1.5f && c.zoomFactor <= 50.f)) c.zoomFactor = 4.f;
+    c.lastGameStart = static_cast<long long>(j["lastGameStart"].num(0));
+    c.lastGameDir   = j["lastGameDir"].str();
+    c.lastCrashSeen = j["lastCrashSeen"].str();
     return true;
 }
 
@@ -255,8 +272,33 @@ bool config_save(const Config& c) {
     s += "  \"approvedMods\": [";
     for (std::size_t i = 0; i < c.approvedMods.size(); ++i)
         s += std::string(i ? ", " : "") + "\"" + json_escape(c.approvedMods[i]) + "\"";
-    s += "]\n}\n";
+    s += "],\n";
+    auto b = [](bool v) { return v ? "true" : "false"; };
+    s += std::string("  \"hudFps\": ") + b(c.hudFps) + ",\n";
+    s += std::string("  \"hudCps\": ") + b(c.hudCps) + ",\n";
+    s += std::string("  \"hudPing\": ") + b(c.hudPing) + ",\n";
+    s += std::string("  \"hudZoom\": ") + b(c.hudZoom) + ",\n";
+    s += "  \"zoomKey\": \"" + json_escape(c.zoomKey) + "\",\n";
+    char zf[32];
+    std::snprintf(zf, sizeof(zf), "%.2f", c.zoomFactor);
+    s += std::string("  \"zoomFactor\": ") + zf + ",\n";
+    s += "  \"lastGameStart\": " + std::to_string(c.lastGameStart) + ",\n";
+    s += "  \"lastGameDir\": \"" + json_escape(c.lastGameDir) + "\",\n";
+    s += "  \"lastCrashSeen\": \"" + json_escape(c.lastCrashSeen) + "\"\n}\n";
     return write_text(config_path(), s);
+}
+
+bool valid_zoom_key(const std::string& k) {
+    if (k.size() == 1) return (k[0] >= 'A' && k[0] <= 'Z') || (k[0] >= '0' && k[0] <= '9');
+    if (k.size() >= 2 && k.size() <= 3 && k[0] == 'F') {
+        const int n = std::atoi(k.c_str() + 1);
+        return n >= 1 && n <= 12 && std::to_string(n) == k.substr(1);
+    }
+    static const char* named[] = {"LEFT_ALT", "RIGHT_ALT", "LEFT_CONTROL", "RIGHT_CONTROL", "LEFT_SHIFT", "RIGHT_SHIFT",
+                                  "TAB", "CAPS_LOCK", "GRAVE_ACCENT", "MOUSE3", "MOUSE4", "MOUSE5"};
+    for (const char* n : named)
+        if (k == n) return true;
+    return false;
 }
 
 std::string offline_uuid(const std::string& name) {

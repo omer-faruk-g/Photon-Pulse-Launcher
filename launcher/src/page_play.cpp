@@ -157,6 +157,8 @@ void page_play(App& a) {
     row(T("Oyun klasörü"));
     muted_wrapped(t.gameDir.c_str());
     card_end();
+    ImGui::Dummy(ImVec2(0, 8));
+    hud_card(a);
     job_status(a);
 
     ImGui::Dummy(ImVec2(0, 4));

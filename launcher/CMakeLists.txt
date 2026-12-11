@@ -36,7 +36,8 @@ endif()
 set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cpp src/props.cpp src/sha256.cpp src/skin.cpp
   src/bgwatch.cpp src/viaproto.cpp src/ui.cpp src/net.cpp src/vault.cpp
   src/app.cpp src/page_play.cpp src/page_perf.cpp src/versions.cpp src/modscan.cpp src/page_mods.cpp
-  src/accounts.cpp src/page_accounts.cpp src/i18n.cpp src/sha512.cpp src/vtscan.cpp)
+  src/accounts.cpp src/page_accounts.cpp src/i18n.cpp src/sha512.cpp src/vtscan.cpp
+  src/modstore.cpp src/crashdoc.cpp src/page_store.cpp src/page_crash.cpp src/page_hud.cpp)
 if(WIN32)
   list(APPEND SRC src/launcher.rc)
 endif()
@@ -98,3 +99,24 @@ if(WIN32)
 else()
   target_link_libraries(vtscan_test PRIVATE dl)
 endif()
+
+# Birim testi (ağ yok): v3.3 Modrinth mağaza — arama/sürüm URL'leri, sürüm seçimi, SHA-512 doğrulamalı kurulum,
+# bağımlılık zinciri (döngü dahil), güncelleme eşlemesi (sahte Modrinth).
+add_executable(modstore_test tests/modstore_test.cpp src/modstore.cpp src/modscan.cpp src/versions.cpp src/sha512.cpp
+  src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/props.cpp)
+target_include_directories(modstore_test PRIVATE src "${TP}/stb")
+target_compile_options(modstore_test PRIVATE -O2 -Wall -Wextra)
+
+# Birim testi (ağ yok): v3.3 çökme doktoru — gerçek biçimli Fabric/Minecraft/JVM çıktılarında imza tanıma,
+# kaynak seçimi ve .disabled_by_ppl taşımaları; launcher.json HUD alanları gidiş-dönüş.
+add_executable(crashdoc_test tests/crashdoc_test.cpp src/crashdoc.cpp src/modscan.cpp src/versions.cpp src/sha256.cpp
+  src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/props.cpp)
+target_include_directories(crashdoc_test PRIVATE src "${TP}/stb")
+target_compile_options(crashdoc_test PRIVATE -O2 -Wall -Wextra)
+foreach(t modstore_test crashdoc_test)
+  if(WIN32)
+    target_link_libraries(${t} PRIVATE shell32 winhttp)
+  else()
+    target_link_libraries(${t} PRIVATE dl)
+  endif()
+endforeach()

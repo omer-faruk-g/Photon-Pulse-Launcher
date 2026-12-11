@@ -25,6 +25,9 @@
 #include "versions.h"
 #include "viaproto.h"
 #include "vtscan.h"
+#include "crashdoc.h"
+#include "gamewatch.h"
+#include "modstore.h"
 
 namespace hl {
 
@@ -36,6 +39,11 @@ struct ModPrep {
     std::string  selMc, selLoader, err;
 };
 bool prepare_mods(const Config& c, std::vector<std::string> candidates, bool apply, ModPrep& r, Job& job);
+
+struct App;
+// v3.3 (App'in satır içi yöntemlerinden çağrılır)
+void write_hud_props(App& a);  // launcher.json HUD seçimleri -> hybridengine.properties (OYNA, HybridEngine profili)
+void watch_game(App& a, ProcHandle proc, long pid, const std::string& gameDir, long long startAt, long long outOffset);
 
 struct App {
     Config cfg;
@@ -73,6 +81,12 @@ struct App {
     std::vector<VtJar> held;              // <mod klasörü>/.hold — kullanıcı kararı bekleniyor
     std::set<std::string> knownSha512;    // bu oturumda Modrinth'te bulunanlar
     VtHashCache vtCache;
+
+    // ---- v3.3 (bkz. page_store.cpp, page_crash.cpp) ----
+    GameWatch watch;                      // oyun süreçlerinin çıkışını bekler (oyun sırasında 0 CPU)
+    CrashDiag crash;                      // son çökme analizi
+    bool crashOpen = false;               // çökme doktoru penceresi
+    StoreUi store;                        // Modrinth mağaza durumu (arama kendi Job'unda)
 
     fs::path user_dir() const { return user_mods_dir(P(cfg.mcDir)); }
     std::set<std::string> approved() const { return {cfg.approvedMods.begin(), cfg.approvedMods.end()}; }
@@ -419,6 +433,7 @@ struct App {
         if (!warn.empty()) add(warn);
         if (t.home && !enforce_pack()) return;
         if (skin.changed) save_skin();
+        if (t.home) write_hud_props(*this);  // v3.3 PvP HUD seçimleri (page_hud.cpp)
         // launcher.json'daki Ultra benchmark seçimi mod ayarına aktarılır (dosya elle değiştirilmiş olabilir).
         // Var olup okunamayan render.properties'e yazılmaz; dosya yoksa ve seçim kapalıysa mod varsayılanı zaten kapalı.
         {
@@ -448,7 +463,12 @@ struct App {
                           : "Oyun Modu: gamemoderun yok, nice -5 için yetki yok (" + nerr + "); normal öncelik");
             }
         }
-        const long pid = spawn_detached(argv, P(t.gameDir), exe_dir() / "game_output.log", err, true);  // ABOVE_NORMAL
+        // v3.3 çökme doktoru: game_output.log'un bu çalışmaya ait kısmı başlatma anındaki boyuttan sonrası.
+        std::error_code sec;
+        const auto outSize = fs::file_size(exe_dir() / "game_output.log", sec);
+        const long long startAt = static_cast<long long>(std::time(nullptr));
+        ProcHandle proc = 0;
+        const long pid = spawn_detached(argv, P(t.gameDir), exe_dir() / "game_output.log", err, true, &proc);  // ABOVE_NORMAL
         if (niced) {
             int ignored = 0;
             std::string nerr;
@@ -459,6 +479,7 @@ struct App {
             return;
         }
         lastPid = pid;
+        watch_game(*this, proc, pid, t.gameDir, startAt, sec ? 0 : static_cast<long long>(outSize));
         // Oyun sert çökerse askıdaki süreçleri bekçi çözer (launcher kapansa da sürer).
         if (is_windows() && eng.get("bg.enabled", "true") != "false") {
             std::string werr;
@@ -486,6 +507,15 @@ void unlock_popup(App& a);  // OYNA'da kilitli hesap şifresi (her karede çağr
 void vt_popup(App& a);      // "Modrinth'te doğrulanmamış mod" sorusu (her karede çağrılır)
 void held_mods_card(App& a);  // kararını bekleyen modlar (Oyna ve Modlar sayfası)
 void page_mods(App& a);
+// v3.3
+void hud_card(App& a);         // Oyna sayfası: HUD Modülleri
+void store_section(App& a);    // Modlar sayfası: Modrinth mağaza + güncelleyici
+void store_poll(App& a);       // her kare: mağaza arama işi
+void store_install_slug(App& a, const std::string& slug);  // çökme doktoru: eksik bağımlılığı kur
+void crash_poll(App& a);       // her kare: biten oyun süreçleri -> çökme analizi
+void crash_check_previous(App& a);  // açılış: launcher kapalıyken oluşan çökme raporu
+void crash_popup(App& a);      // her kare: çökme doktoru penceresi
+void disabled_by_ppl_card(App& a);  // Modlar sayfası: .disabled_by_ppl
 void page_perf(App& a);
 void page_skin(App& a);
 void page_settings(App& a);

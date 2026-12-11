@@ -2,6 +2,7 @@
 #include "platform.h"
 
 #include <cerrno>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -12,6 +13,7 @@
 #else
 #include <fcntl.h>
 #include <spawn.h>
+#include <sys/wait.h>
 #include <sys/resource.h>
 #include <unistd.h>
 extern char** environ;
@@ -165,7 +167,8 @@ static void append_quoted(std::wstring& cmd, const std::wstring& a) {
 #endif
 
 long spawn_detached(const std::vector<std::string>& argv, const fs::path& cwd, const fs::path& logPath,
-                    std::string& err, bool aboveNormal) {
+                    std::string& err, bool aboveNormal, ProcHandle* handleOut) {
+    if (handleOut) *handleOut = 0;
     if (argv.empty()) {
         err = "bos komut";
         return 0;
@@ -200,7 +203,8 @@ long spawn_detached(const std::vector<std::string>& argv, const fs::path& cwd, c
         return 0;
     }
     CloseHandle(pi.hThread);
-    CloseHandle(pi.hProcess);
+    if (handleOut) *handleOut = static_cast<ProcHandle>(reinterpret_cast<std::intptr_t>(pi.hProcess));
+    else CloseHandle(pi.hProcess);
     return static_cast<long>(pi.dwProcessId);
 #else
     (void)aboveNormal;  // Linux: nice düşürmek ayrıcalık ister, öncelik değiştirilmez
@@ -224,7 +228,31 @@ long spawn_detached(const std::vector<std::string>& argv, const fs::path& cwd, c
         err = "posix_spawn hatasi " + std::to_string(rc);
         return 0;
     }
+    if (handleOut) *handleOut = static_cast<ProcHandle>(pid);
     return static_cast<long>(pid);
+#endif
+}
+
+bool wait_process(ProcHandle h, int& exitCode) {
+    exitCode = 0;
+    if (h == 0) return false;
+#ifdef _WIN32
+    HANDLE p = reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(h));
+    const bool ok = WaitForSingleObject(p, INFINITE) == WAIT_OBJECT_0;
+    DWORD code = 0;
+    const bool got = ok && GetExitCodeProcess(p, &code);
+    CloseHandle(p);
+    exitCode = static_cast<int>(code);
+    return got;
+#else
+    int st = 0;
+    pid_t r;
+    do r = waitpid(static_cast<pid_t>(h), &st, 0);
+    while (r < 0 && errno == EINTR);
+    if (r < 0) return false;
+    if (WIFEXITED(st)) exitCode = WEXITSTATUS(st);
+    else if (WIFSIGNALED(st)) exitCode = 128 + WTERMSIG(st);
+    return true;
 #endif
 }
 

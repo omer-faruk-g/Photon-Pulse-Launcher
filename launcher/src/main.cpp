@@ -141,6 +141,7 @@ void draw_frame(App& a, int& page, double& pageAt, bool instant) {
     ImGui::PopStyleVar();
     unlock_popup(a);  // OYNA: kilitli hesap şifresi (hangi sayfada olursa olsun)
     vt_popup(a);      // OYNA: Modrinth'te doğrulanmamış mod sorusu
+    crash_popup(a);   // v3.3: oyun çöktüyse çökme doktoru
     ImGui::End();
 }
 
@@ -296,6 +297,8 @@ int main(int argc, char** argv) {
     app.check_pack();
     app.load_accounts();
     app.load_held();
+    app.watch.wake = [] { glfwPostEmptyEvent(); };  // oyun kapanınca çökme doktoru beklemeden çalışsın
+    if (!shot) crash_check_previous(app);  // launcher kapalıyken oluşan çökme raporu
     const std::string lang = langArg ? langArg : app.cfg.language;
     if (lang != "tr") {  // yalnızca önbellek: açılışta ağ kullanılmaz
         std::map<std::string, std::string> table;
@@ -314,6 +317,8 @@ int main(int argc, char** argv) {
     while (!glfwWindowShouldClose(win)) {
         glfwWaitEventsTimeout(shot || g_animating ? 0.0 : 0.05);  // boşta CPU yakmasın; geçişte akıcı
         app.job.poll([](const std::string& line) { g_app->add(line); });
+        store_poll(app);
+        crash_poll(app);
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
