@@ -21,6 +21,11 @@ public final class HybridFlags {
     public static boolean hiz = false;            // 6.1: GPU Hi-Z section occlusion (Sodium, GL 4.3)
     public static boolean farFlatTexture = true;  // uzak bloklar en küçük mip'ten (ortalama renk), Sodium shader yaması
     public static float farFlatTextureDist = 24f; // blok
+    public static boolean playerCull = true;      // diğer oyuncular: AVX2 frustum + Sodium section görünürlüğü
+    public static boolean playerParticles = true; // oyuncu kaynaklı parçacıklar oluşturulmadan kesilir
+    public static boolean playerParticlesSelf = false;    // true: kendi parçacıkların da kesilir
+    public static boolean playerParticlesPackets = true;  // sunucunun oyuncu kutusu yakınına gönderdiği parçacıklar da
+    public static boolean capeFreeze = true;      // pelerin ve elytra kanatları sabit pozda (salınım hesabı yok)
 
     /** 6.1 sayaçları (render thread): test edilen, gizli bulunan, çizilmeyen section, ertelenen rebuild. */
     public static int hizTested, hizHidden, hizSkipped, hizDeferred;
@@ -60,6 +65,8 @@ public final class HybridFlags {
 
     // ---- 10 s'lik log sayaçları (render thread) ----
     public static int cullBoxes, cullHidden, frozen, beSkipped, particlesDropped, soundsDropped;
+    /** Oyuncu kesme: section grafiğine göre gizlenen oyuncu çizimi, kesilen oyuncu parçacığı / yayıcı / paket. */
+    public static int playerHidden, playerParticlesDropped;
     /** ParticleEngine tick sonunda hesaplanan toplam parçacık sayısı. */
     public static int particleCount;
 }
