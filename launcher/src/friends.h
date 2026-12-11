@@ -32,6 +32,7 @@ struct HubIdentity {
     std::string deviceId;  // fip_<16 hex>
     std::string secret;    // 64 hex cihaz anahtarı (ilk kayıtta sunucuya bağlanır)
     std::string name;      // etkin hesabın Minecraft adı
+    std::vector<std::string> pcCodes;  // bağlı PhotonChat hesaplarının 5 haneli kodları (Yöntem A ile bulunabilmek için)
 };
 
 class FriendHub {

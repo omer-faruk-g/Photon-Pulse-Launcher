@@ -1,0 +1,12 @@
+{
+  "name": "ppl-hub",
+  "version": "3.4.0",
+  "private": true,
+  "description": "Photon Pulse Launcher friend server: friend requests, invite codes, LAN world notifications, PPL skins",
+  "license": "AGPL-3.0-only",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test --test-force-exit test/hub.test.js"
+  }
+}

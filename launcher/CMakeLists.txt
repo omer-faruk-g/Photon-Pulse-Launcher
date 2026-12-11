@@ -134,3 +134,15 @@ if(WIN32)
 else()
   target_link_libraries(social_test PRIVATE dl pthread)
 endif()
+
+# Uçtan uca test (ağ: yalnızca yerel PPL Hub, server/): tools/test_hub.sh çalıştırır.
+add_executable(hub_e2e tests/hub_e2e.cpp src/friends.cpp src/invite.cpp src/accounts.cpp src/vault.cpp src/sha256.cpp
+  src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
+add_dependencies(hub_e2e i18n_gen)
+target_include_directories(hub_e2e PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_compile_options(hub_e2e PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(hub_e2e PRIVATE crypt32 bcrypt shell32 winhttp)
+else()
+  target_link_libraries(hub_e2e PRIVATE dl)
+endif()

@@ -107,10 +107,14 @@ private:
     }
     bool ensure_registered(std::string& err) {
         if (registered_) return true;
-        if (base_.rfind("https://", 0) != 0) return err = "Arkadaş sunucusu adresi https:// ile başlamalı", false;
+        // Yerel geliştirme/test sunucusu dışında yalnızca https (cihaz anahtarı düz metin gitmesin).
+        const bool local = base_.rfind("http://127.0.0.1:", 0) == 0 || base_.rfind("http://localhost:", 0) == 0;
+        if (base_.rfind("https://", 0) != 0 && !local) return err = "Arkadaş sunucusu adresi https:// ile başlamalı", false;
+        std::string codes;
+        for (const auto& c : id_.pcCodes) codes += (codes.empty() ? "" : ",") + q(c);
         const HttpResult r = http_post(base_ + "/ppl/v1/register",
                                        "{\"device\":" + q(id_.deviceId) + ",\"secret\":" + q(id_.secret) +
-                                           ",\"name\":" + q(id_.name) + "}",
+                                           ",\"name\":" + q(id_.name) + ",\"pcCodes\":[" + codes + "]}",
                                        "application/json", headers());
         if (r.status == 409) return err = "Bu cihaz kimliği sunucuda başka bir anahtarla kayıtlı", false;
         if (!r.ok()) return err = "Arkadaş sunucusu: " + (r.err.empty() ? "HTTP " + std::to_string(r.status) : r.err), false;

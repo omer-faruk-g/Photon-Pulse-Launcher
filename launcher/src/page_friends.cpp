@@ -14,15 +14,21 @@ constexpr double kPollEvery = 30.0;       // arkadaş sunucusu yoklaması (sn); 
 char g_code[64], g_pcAddr[256], g_manual[64], g_hub[256], g_join[96];
 bool g_manualOn = false;
 
-HubIdentity identity(const App& a) { return {a.accs.deviceFip, a.accs.deviceSecret, a.cfg.username}; }
+HubIdentity identity(const App& a) {
+    HubIdentity id{a.accs.deviceFip, a.accs.deviceSecret, a.cfg.username, {}};
+    for (const Account& x : a.accs.list)
+        if (x.type == AccType::PhotonChat && !x.pcCode.empty()) id.pcCodes.push_back(x.pcCode);
+    return id;
+}
 
 // Hub, adres ya da oyuncu adı değişince yeniden oluşturulur (eski görevler kendi kopyasını tutar).
 std::shared_ptr<FriendHub> hub(App& a) {
     Social& s = a.social;
-    if (!s.hub || s.hubUrl != a.cfg.friendHub || s.hubName != a.cfg.username) {
+    if (!s.hub || s.hubUrl != a.cfg.friendHub || s.hubName != a.cfg.username || s.hubCodes != identity(a).pcCodes) {
         s.hub = std::shared_ptr<FriendHub>(make_friend_hub(a.cfg.friendHub, identity(a)));
         s.hubUrl = a.cfg.friendHub;
         s.hubName = a.cfg.username;
+        s.hubCodes = identity(a).pcCodes;
     }
     return s.hub;
 }

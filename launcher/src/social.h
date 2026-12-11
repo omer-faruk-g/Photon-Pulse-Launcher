@@ -19,6 +19,7 @@ struct Social {
     BgQueue    q;
     std::shared_ptr<FriendHub> hub;   // yalnızca q iş parçacığında kullanılır
     std::string hubUrl, hubName;      // hub oluşturulurken kullanılan adres ve ad (değişince yeniden oluşturulur)
+    std::vector<std::string> hubCodes;
 
     std::vector<FriendRequest> requests;
     std::vector<SharedWorld>   worlds;  // arkadaşların paylaştığı dünyalar

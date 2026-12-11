@@ -269,7 +269,7 @@ int main() {
                   ws.size() == 1 && ws[0].address == "85.1.2.3:25565" && ws[0].mc == "1.21.7",
               "paylasilan dunyalar (komut satirina zararli adres gitmez)");
         check(!parse_worlds("yok", ws, err), "gecersiz JSON hata verir");
-        auto none = make_friend_hub("", {"fip_1", std::string(64, 'a'), "P"});
+        auto none = make_friend_hub("", {"fip_1", std::string(64, 'a'), "P", {}});
         check(!none->configured() && !none->send_request("12345", err) && !err.empty(), "sunucu ayarli degilse acik hata");
     }
 
