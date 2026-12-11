@@ -59,12 +59,14 @@ std::set<std::string> allowed_jars(const std::vector<Entry>& es) {
     return s;
 }
 
-std::vector<fs::path> extra_jars(const fs::path& game, const std::set<std::string>& allowed) {
+std::vector<fs::path> extra_jars(const fs::path& game, const std::set<std::string>& allowed,
+                                 const std::set<std::string>& approved) {
     std::vector<fs::path> out;
     std::error_code ec;
     for (const auto& d : fs::directory_iterator(game / "mods", ec)) {
         const fs::path& p = d.path();
-        if (d.is_regular_file(ec) && lower(U(p.extension())) == ".jar" && !allowed.count(lower(U(p.filename()))))
+        if (d.is_regular_file(ec) && lower(U(p.extension())) == ".jar" && !allowed.count(lower(U(p.filename()))) &&
+            (approved.empty() || !approved.count(sha256_file(p))))
             out.push_back(p);
     }
     return out;
@@ -72,7 +74,7 @@ std::vector<fs::path> extra_jars(const fs::path& game, const std::set<std::strin
 
 } // namespace
 
-PackStatus modpack_verify(const fs::path& game) {
+PackStatus modpack_verify(const fs::path& game, const std::set<std::string>& approved) {
     PackStatus st;
     std::vector<Entry> es;
     if (!load(game, es, st.err)) return st;
@@ -89,11 +91,11 @@ PackStatus modpack_verify(const fs::path& game) {
             st.ok++;
         }
     }
-    for (const auto& p : extra_jars(game, allowed_jars(es))) st.extra++, st.bad.push_back("fazla: mods/" + U(p.filename()));
+    for (const auto& p : extra_jars(game, allowed_jars(es), approved)) st.extra++, st.bad.push_back("fazla: mods/" + U(p.filename()));
     return st;
 }
 
-bool modpack_repair(const fs::path& game, PackStatus& st, std::string& err) {
+bool modpack_repair(const fs::path& game, PackStatus& st, std::string& err, const std::set<std::string>& approved) {
     std::vector<Entry> es;
     if (!load(game, es, err)) {
         if (err.empty()) err = "manifest yok (tools/install.ps1 calistirilmamis)";
@@ -117,7 +119,7 @@ bool modpack_repair(const fs::path& game, PackStatus& st, std::string& err) {
         }
     }
     const fs::path off = game / "mods" / ".hybrid_disabled";
-    for (const auto& p : extra_jars(game, allowed_jars(es))) {
+    for (const auto& p : extra_jars(game, allowed_jars(es), approved)) {
         std::error_code ec;
         fs::create_directories(off, ec);
         fs::rename(p, off / p.filename(), ec);
@@ -126,12 +128,19 @@ bool modpack_repair(const fs::path& game, PackStatus& st, std::string& err) {
             return false;
         }
     }
-    st = modpack_verify(game);
+    st = modpack_verify(game, approved);
     if (!st.clean()) {
         err = "onarimdan sonra hala temiz degil: " + modpack_summary(st);
         return false;
     }
     return true;
+}
+
+std::vector<fs::path> modpack_unlisted_jars(const fs::path& game) {
+    std::vector<Entry> es;
+    std::string err;
+    load(game, es, err);  // manifest yoksa ya da bozuksa es boş kalır: tüm jar'lar taranır
+    return extra_jars(game, allowed_jars(es), {});
 }
 
 std::string modpack_summary(const PackStatus& st) {

@@ -17,6 +17,7 @@ cmake -S "$ROOT/launcher" -B "$WORK" -DCMAKE_BUILD_TYPE=Release >/dev/null
 cmake --build "$WORK" -j"$(nproc)" 2>&1 | grep -vE '^\[ *[0-9]+%\] (Building|Linking|Built)' || true
 cp "$WORK/HybridLauncher" "$OUT/"
 "$WORK/viaproto_test" | tail -n 1
+"$WORK/modscan_test" | tail -n 1
 echo "--- bagimliliklar ---"
 objdump -p "$OUT/HybridLauncher" | grep NEEDED
 echo "en yeni glibc surumu: $(objdump -T "$OUT/HybridLauncher" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)"

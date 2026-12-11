@@ -33,17 +33,18 @@ if(UNIX AND NOT APPLE)
   target_compile_options(imgui PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/src/glibc_compat.h")
 endif()
 
-set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cpp src/props.cpp src/sha256.cpp src/skin.cpp src/bgwatch.cpp src/viaproto.cpp src/ui.cpp)
+set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/modscan.cpp src/net.cpp src/platform.cpp src/props.cpp src/sha256.cpp src/sha512.cpp src/skin.cpp src/bgwatch.cpp src/viaproto.cpp src/ui.cpp)
 if(WIN32)
   list(APPEND SRC src/launcher.rc)
 endif()
 add_executable(HybridLauncher WIN32 ${SRC})
 target_include_directories(HybridLauncher PRIVATE src "${TP}/stb")
 target_compile_options(HybridLauncher PRIVATE -O2 -Wall -Wextra)
-target_link_libraries(HybridLauncher PRIVATE imgui)
+find_package(Threads REQUIRED)
+target_link_libraries(HybridLauncher PRIVATE imgui Threads::Threads)  # mod tarayıcısı arka plan iş parçacığı
 if(WIN32)
   target_link_options(HybridLauncher PRIVATE -static -s)
-  target_link_libraries(HybridLauncher PRIVATE shell32)  # bekçi: CommandLineToArgvW
+  target_link_libraries(HybridLauncher PRIVATE shell32 winhttp)  # bekçi: CommandLineToArgvW; Modrinth: WinHTTP, VirusTotal: ShellExecute
 else()
   target_link_options(HybridLauncher PRIVATE -static-libstdc++ -static-libgcc -s)
 endif()
@@ -52,3 +53,12 @@ endif()
 add_executable(viaproto_test tests/viaproto_test.cpp src/viaproto.cpp src/platform.cpp)
 target_include_directories(viaproto_test PRIVATE src)
 target_compile_options(viaproto_test PRIVATE -O2 -Wall -Wextra)
+
+# Birim testi (ağ yok): SHA-512, Modrinth istek/yanıtı, tarama ve bekletme/onay/devre dışı taşımaları.
+add_executable(modscan_test tests/modscan_test.cpp src/modscan.cpp src/modpack.cpp src/net.cpp src/json.cpp
+  src/sha256.cpp src/sha512.cpp src/platform.cpp)
+target_include_directories(modscan_test PRIVATE src)
+target_compile_options(modscan_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(modscan_test PRIVATE shell32 winhttp)
+endif()

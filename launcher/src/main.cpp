@@ -12,7 +12,12 @@
 #include <cstring>
 #include <ctime>
 #include <initializer_list>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <set>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "imgui.h"
@@ -22,6 +27,8 @@
 #include "bgwatch.h"
 #include "launch.h"
 #include "modpack.h"
+#include "modscan.h"
+#include "net.h"
 #include "props.h"
 #include "skin.h"
 #include "ui.h"
@@ -32,6 +39,13 @@ using namespace hl;
 using namespace hl::ui;
 
 namespace {
+
+// Mod taraması arka planda: iş parçacığı yalnızca kendi kopyasıyla çalışır, sonucu buraya bırakır.
+struct ScanSlot {
+    std::mutex    m;
+    bool          done = false;
+    ModScanResult result;
+};
 
 struct App {
     Config cfg;
@@ -49,16 +63,154 @@ struct App {
     bool viaLoaded = false, viaInstalled = false;  // ViaFabricPlus (sunucu protokolü); OYNA sonrası yeniden okunur
     std::string viaCur;
 
+    // ---- Mod tarayıcısı / VirusTotal köprüsü (v3.2) ----
+    std::shared_ptr<ScanSlot> scan;           // çalışan tarama (yoksa null)
+    bool playAfterScan = false;               // OYNA tarama bitince devam eder
+    bool vtSkipSession = false;               // "Şimdi Değil": yalnızca bu oturum
+    std::vector<ModJar> vtAsk;                // soru penceresindeki jar'lar
+    bool vtAskOpen = false;
+    std::vector<ModJar> held;                 // mods/.hybrid_hold/ — kullanıcı kararı bekleniyor
+    std::set<std::string> knownSha512;        // bu oturumda Modrinth'te bulunanlar
+    std::map<std::string, std::pair<std::string, std::string>> hashCache;
+    bool scanFresh = false;                   // son tarama sonrası mods/ değişmediyse OYNA yeniden taramaz
+
+    std::set<std::string> approved() const { return {cfg.approvedMods.begin(), cfg.approvedMods.end()}; }
+
+    void start_scan(bool thenPlay) {
+        if (scan) {
+            playAfterScan = playAfterScan || thenPlay;
+            return;
+        }
+        playAfterScan = thenPlay;
+        ModScanJob job{P(cfg.gameDir), approved(), knownSha512, hashCache};
+        auto slot = std::make_shared<ScanSlot>();
+        scan = slot;
+        std::thread([slot, job] {
+            ModScanResult r = mod_scan(job);
+            std::lock_guard<std::mutex> lk(slot->m);
+            slot->result = std::move(r);
+            slot->done = true;
+            glfwPostEmptyEvent();
+        }).detach();  // launcher kapanırken beklenmez; iş parçacığı yalnızca slot'a yazar
+    }
+
+    // Her karede çağrılır: biten taramayı işler.
+    void poll_scan() {
+        if (!scan) return;
+        ModScanResult r;
+        {
+            std::lock_guard<std::mutex> lk(scan->m);
+            if (!scan->done) return;
+            r = std::move(scan->result);
+        }
+        scan.reset();
+        knownSha512 = std::move(r.knownSha512);
+        hashCache = std::move(r.hashCache);
+        scanFresh = playAfterScan;  // yalnızca OYNA'nın başlattığı tarama o başlatmayı serbest bırakır
+        if (r.lookupFailed) {
+            add("Mod tarayıcısı: Modrinth'e ulaşılamadı (" + r.err + "); dış kaynaklı modlar doğrulanmadı.");
+        } else if (!r.unverified.empty()) {
+            std::string names;
+            for (const auto& m : r.unverified) names += (names.empty() ? "" : ", ") + m.name;
+            if (!cfg.askVirusTotal || vtSkipSession) {
+                add("Mod tarayıcısı: Modrinth'te doğrulanmamış mod: " + names +
+                    (cfg.askVirusTotal ? " (bu oturumda sorulmuyor)" : " (VirusTotal sorusu kapalı, Ayarlar)"));
+            } else {
+                vtAsk = std::move(r.unverified);
+                vtAskOpen = true;
+                add("Mod tarayıcısı: Modrinth'te doğrulanmamış mod: " + names);
+                return;  // OYNA, soru yanıtlanınca sürer
+            }
+        } else if (r.checked > 0) {
+            add("Mod tarayıcısı: " + std::to_string(r.checked) + " dış kaynaklı mod Modrinth'te doğrulandı (SHA-512).");
+        }
+        continue_play();
+    }
+
+    void continue_play() {
+        if (!playAfterScan) return;
+        playAfterScan = false;
+        play();
+    }
+
+    void open_vt(const ModJar& m) {
+        std::string err;
+        const std::string url = virustotal_url(m.sha256);
+        if (open_in_browser(url, err)) add("VirusTotal tarayıcıda açıldı: " + m.name);
+        else add("VirusTotal açılamadı (" + m.name + "): " + err + " — adres: " + url);
+    }
+
+    // Soru penceresinin yanıtı: 0 Evet, 1 Hayır, 2 Şimdi Değil
+    void answer_vt(int choice) {
+        vtAskOpen = false;
+        std::vector<ModJar> jars = std::move(vtAsk);
+        vtAsk.clear();
+        if (choice == 0) {
+            for (auto& m : jars) {
+                std::string err;
+                if (!mod_hold(P(cfg.gameDir), m, err)) {
+                    add("Mod bekletilemedi: " + err);
+                    continue;
+                }
+                add("Mod bekletiliyor (yüklenmeyecek): " + m.name + " — SHA-256 " + m.sha256);
+                open_vt(m);
+                held.push_back(m);
+            }
+            playAfterScan = false, scanFresh = false;  // önce karar: Oyna sayfasında Modu Onayla / Devre Dışı Bırak
+            add("VirusTotal sonucuna bakıp Oyna sayfasında 'Modu Onayla' ya da 'Devre Dışı Bırak' seç.");
+            return;
+        }
+        if (choice == 1) {
+            cfg.askVirusTotal = false;
+            add(config_save(cfg) ? "VirusTotal sorusu kapatıldı (launcher.json; Ayarlar'dan geri açılır)."
+                                 : "launcher.json yazılamadı");
+        } else {
+            vtSkipSession = true;
+            add("VirusTotal sorusu bu oturum için atlandı.");
+        }
+        continue_play();
+    }
+
+    void approve_held(std::size_t i) {
+        ModJar m = held[i];
+        std::string err;
+        if (!mod_release(P(cfg.gameDir), m, err)) {
+            add("Mod onaylanamadı: " + err);
+            return;
+        }
+        if (!approved().count(m.sha256)) cfg.approvedMods.push_back(m.sha256);
+        add(config_save(cfg) ? "Mod onaylandı ve geri yüklendi: " + m.name : "Mod geri taşındı ama launcher.json yazılamadı");
+        held.erase(held.begin() + static_cast<long>(i));
+        scanFresh = false;
+    }
+
+    void disable_held(std::size_t i) {
+        ModJar m = held[i];
+        std::string err;
+        if (!mod_disable(P(cfg.gameDir), m, err)) {
+            add("Mod devre dışı bırakılamadı: " + err);
+            return;
+        }
+        add("Mod devre dışı bırakıldı: mods/.hybrid_disabled/" + m.name);
+        held.erase(held.begin() + static_cast<long>(i));
+    }
+
+    void load_held() {
+        held = mod_list_held(P(cfg.gameDir));
+        if (!held.empty())
+            add("Mod tarayıcısı: " + std::to_string(held.size()) + " mod kararını bekliyor (Oyna sayfası).");
+    }
+
     fs::path render_path() const { return P(cfg.gameDir) / "hybridengine" / "render.properties"; }
     fs::path eng_path() const { return P(cfg.gameDir) / "hybridengine" / "hybridengine.properties"; }
     fs::path bg_state_path() const { return P(cfg.gameDir) / "hybridengine" / "bg_state.txt"; }
     void check_pack() {
-        pack = modpack_verify(P(cfg.gameDir));
+        pack = modpack_verify(P(cfg.gameDir), approved());
         add("Modpack: " + modpack_summary(pack));
     }
     // Kilit kuruluysa oyun yalnızca temiz paketle başlar; onarılamazsa başlatılmaz.
     bool enforce_pack() {
-        pack = modpack_verify(P(cfg.gameDir));
+        pack = modpack_verify(P(cfg.gameDir), approved());
         if (!pack.hasManifest && pack.err.empty()) {
             add("Modpack kilidi kurulu degil (tools/install.ps1); kilitsiz baslatiliyor.");
             return true;
@@ -69,7 +221,7 @@ struct App {
         }
         add("Modpack onariliyor: " + modpack_summary(pack));
         std::string err;
-        if (!modpack_repair(P(cfg.gameDir), pack, err)) {
+        if (!modpack_repair(P(cfg.gameDir), pack, err, approved())) {
             add("Modpack onarilamadi, oyun baslatilmadi: " + err);
             return false;
         }
@@ -118,7 +270,20 @@ struct App {
             add("Başlatılamadı: " + err);
             return;
         }
+        // Mod tarayıcısı: dış kaynaklı jar'lar Modrinth'te doğrulanır; doğrulanmayan için soru (oyun bekler).
+        if (vtAskOpen) {
+            add("Önce doğrulanmamış mod sorusunu yanıtla.");
+            return;
+        }
+        if (scan || !scanFresh) {
+            if (!scan) add("Modlar taranıyor (Modrinth SHA-512)...");
+            start_scan(true);
+            return;
+        }
+        scanFresh = false;  // bir sonraki OYNA yeniden tarar (önbellekten; yalnızca yeni jar'lar sorulur)
         if (!warn.empty()) add(warn);
+        if (!held.empty())
+            add(std::to_string(held.size()) + " mod VirusTotal kararı beklediği için yüklenmeyecek.");
         if (!enforce_pack()) return;
         if (skin.changed) save_skin();
         // launcher.json'daki Ultra benchmark seçimi mod ayarına aktarılır (dosya elle değiştirilmiş olabilir).
@@ -337,6 +502,31 @@ void page_play(App& a) {
     }
     ImGui::EndGroup();
 
+    if (!a.held.empty()) {
+        ImGui::Dummy(ImVec2(0, 8));
+        card_begin("##bekleyen", "Kararını bekleyen modlar",
+                   "Modrinth'te doğrulanmadı. VirusTotal sonucuna bakıp karar ver; o zamana kadar mod yüklenmez "
+                   "(mods/.hybrid_hold/).");
+        for (std::size_t i = 0; i < a.held.size(); ++i) {
+            const ModJar& m = a.held[i];
+            ImGui::PushID(static_cast<int>(i));
+            ImGui::TextUnformatted(m.name.c_str());
+            ImGui::TextDisabled("SHA-256 %s", m.sha256.c_str());
+            if (ImGui::Button("VirusTotal'da aç")) a.open_vt(m);
+            ImGui::SameLine();
+            const bool approve = accent_button("Modu Onayla", ImVec2(0, 0));
+            ImGui::SameLine();
+            const bool disable = ImGui::Button("Devre Dışı Bırak");
+            ImGui::PopID();
+            if (approve || disable) {
+                approve ? a.approve_held(i) : a.disable_held(i);
+                break;  // liste değişti
+            }
+            if (i + 1 < a.held.size()) ImGui::Separator();
+        }
+        card_end();
+    }
+
     ImGui::Dummy(ImVec2(0, 8));
     card_begin("##gunluk", "Günlük", nullptr, std::max(170.f, ImGui::GetContentRegionAvail().y));
     ImGui::BeginChild("##gunlukic");
@@ -482,7 +672,7 @@ void page_perf(App& a) {
     ImGui::BeginDisabled(!st.hasManifest || st.clean());
     if (ImGui::Button("Onar", ImVec2(110, 0))) {
         std::string err;
-        a.add(modpack_repair(P(a.cfg.gameDir), a.pack, err) ? "Modpack onarıldı: " + modpack_summary(a.pack)
+        a.add(modpack_repair(P(a.cfg.gameDir), a.pack, err, a.approved()) ? "Modpack onarıldı: " + modpack_summary(a.pack)
                                                             : "Onarılamadı: " + err);
     }
     ImGui::EndDisabled();
@@ -523,6 +713,59 @@ void page_settings(App& a) {
     }
     muted_wrapped(("Ayar dosyası: " + U(config_path())).c_str());
     card_end();
+
+    card_begin("##modguvenlik", "Mod güvenliği",
+               "Dış kaynaklı jar'lar OYNA'dan önce Modrinth'te SHA-512 ile aranır. Bulunamayan için VirusTotal "
+               "kendi tarayıcında açılır; API anahtarı ya da ara sunucu kullanılmaz.");
+    bool ask = a.cfg.askVirusTotal;
+    row("VirusTotal sorusu");
+    if (ImGui::Checkbox("##vtsor", &ask)) {
+        a.cfg.askVirusTotal = ask;
+        if (ask) a.vtSkipSession = false;
+        a.add(config_save(a.cfg) ? std::string("VirusTotal sorusu: ") + (ask ? "açık" : "kapalı")
+                                 : std::string("launcher.json yazılamadı"));
+    }
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", ask ? "Açık" : "Kapalı (\"Hayır\" yanıtı)");
+    row("Onaylı modlar");
+    ImGui::Text("%d", static_cast<int>(a.cfg.approvedMods.size()));
+    ImGui::SameLine(0, 16);
+    ImGui::BeginDisabled(a.cfg.approvedMods.empty());
+    if (ImGui::Button("Onayları temizle")) {
+        a.cfg.approvedMods.clear();
+        a.add(config_save(a.cfg) ? "Onaylı mod listesi temizlendi; bir sonraki OYNA'da yeniden sorulur."
+                                 : "launcher.json yazılamadı");
+    }
+    ImGui::EndDisabled();
+    card_end();
+}
+
+// "Modrinth'te doğrulanmamış mod" sorusu: hangi sayfada olursa olsun ortada açılır.
+void vt_modal(App& a) {
+    if (a.vtAskOpen && !ImGui::IsPopupOpen("Doğrulanmamış mod")) ImGui::OpenPopup("Doğrulanmamış mod");
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(560, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22, 18));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(10, 8));
+    const bool open = ImGui::BeginPopupModal("Doğrulanmamış mod", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove);
+    ImGui::PopStyleVar(2);
+    if (!open) return;
+    ImGui::TextWrapped("Modrinth'te doğrulanmamış mod tespit edildi. Kendi tarayıcınız üzerinden VirusTotal ile "
+                       "kontrol edilsin mi?");
+    ImGui::Dummy(ImVec2(0, 4));
+    for (const auto& m : a.vtAsk) ImGui::BulletText("%s", m.name.c_str());
+    ImGui::Dummy(ImVec2(0, 6));
+    int choice = -1;
+    if (accent_button("Evet", ImVec2(150, 0))) choice = 0;
+    ImGui::SameLine();
+    if (ImGui::Button("Hayır", ImVec2(150, 0))) choice = 1;
+    ImGui::SameLine();
+    if (ImGui::Button("Şimdi Değil", ImVec2(150, 0))) choice = 2;
+    if (choice >= 0) {
+        ImGui::CloseCurrentPopup();
+        a.answer_vt(choice);
+    }
+    ImGui::EndPopup();
 }
 
 // ---- Çerçeve: sol menü + içerik ----
@@ -610,6 +853,7 @@ void draw_frame(App& a, int& page, double& pageAt, bool instant) {
     }
     ImGui::EndChild();
     ImGui::PopStyleVar();
+    vt_modal(a);
     ImGui::End();
 }
 
@@ -632,11 +876,15 @@ static int dry_run() {
 
 // --pack-check <gameDir> / --pack-repair <gameDir>: kilit sonucunu launcher_pack.txt'ye yazar (0 = temiz).
 static int pack_cli(const char* game, bool repair) {
-    PackStatus st = modpack_verify(P(game));
+    Config c;
+    std::string cerr;
+    config_load(c, cerr);  // launcher.json approvedMods: onaylı jar'lar fazla sayılmaz
+    const std::set<std::string> approved(c.approvedMods.begin(), c.approvedMods.end());
+    PackStatus st = modpack_verify(P(game), approved);
     std::string out = "once: " + modpack_summary(st) + "\n", err;
     for (const auto& b : st.bad) out += "  " + b + "\n";
     if (repair && !st.clean())
-        out += modpack_repair(P(game), st, err) ? "onarildi: " + modpack_summary(st) + "\n" : "HATA: " + err + "\n";
+        out += modpack_repair(P(game), st, err, approved) ? "onarildi: " + modpack_summary(st) + "\n" : "HATA: " + err + "\n";
     write_text(exe_dir() / "launcher_pack.txt", out);
     return st.clean() ? 0 : 1;
 }
@@ -697,6 +945,8 @@ int main(int argc, char** argv) {
     else if (n < 0)
         app.add("Oyun Modu: bg_state.txt var ama engine.dll yüklenemedi; oyunu açınca mod geri alır");
     app.check_pack();
+    app.load_held();
+    if (!shot) app.start_scan(false);  // açılışta arka planda tara; doğrulanmayan varsa soru hemen çıkar
 
     // --shot sekme numaraları eski sırayla: 0 Oyna, 1 Skin, 2 Ayarlar, 3 Performans
     static const int kShotPage[] = {0, 1, 3, 2};
@@ -707,6 +957,7 @@ int main(int argc, char** argv) {
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
+        app.poll_scan();
         if (shot && frame < 2) page = kShotPage[std::clamp(shotTab, 0, 3)];
         draw_frame(app, page, pageAt, shot != nullptr);
         ImGui::Render();

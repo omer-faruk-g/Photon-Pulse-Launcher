@@ -22,6 +22,9 @@ struct Config {
     int         gameWidth = 1280;   // oyun penceresi: --width / --height
     int         gameHeight = 720;
     bool        benchSkyOnly = false;  // Ultra benchmark: mod benchmark.skyOnly (render.properties), varsayılan kapalı
+    // Mod tarayıcısı: Modrinth'te doğrulanmamış jar için VirusTotal sorusu. "Hayır" yanıtı false olarak kaydedilir.
+    bool        askVirusTotal = true;
+    std::vector<std::string> approvedMods;  // "Modu Onayla" denen jar'ların SHA-256'ları (küçük harf)
 };
 
 fs::path config_path();  // <exe klasörü>/launcher.json

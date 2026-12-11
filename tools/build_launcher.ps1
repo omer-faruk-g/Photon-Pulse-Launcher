@@ -11,6 +11,8 @@ if ($LASTEXITCODE -ne 0) { throw "HybridLauncher derlemesi basarisiz" }
 
 $test = Join-Path $build 'viaproto_test.exe'
 if (Test-Path $test) { & $test | Select-Object -Last 1; if ($LASTEXITCODE -ne 0) { throw "viaproto_test basarisiz" } }
+$test = Join-Path $build 'modscan_test.exe'
+if (Test-Path $test) { & $test | Select-Object -Last 1; if ($LASTEXITCODE -ne 0) { throw "modscan_test basarisiz" } }
 
 $exe  = Join-Path $build 'HybridLauncher.exe'
 $deps = & llvm-objdump.exe -p $exe | Select-String -CaseSensitive 'DLL Name:' | ForEach-Object { ($_ -split ':')[1].Trim() }
