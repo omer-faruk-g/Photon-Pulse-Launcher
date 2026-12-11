@@ -235,6 +235,11 @@ public final class HybridEngineClient implements ClientModInitializer {
             dirty |= def(p, "feature.hiz", "false");  // A/B: acik 157-318 vs kapali 310-381 FPS
             dirty |= def(p, "feature.farFlatTexture", "true");
             dirty |= def(p, "farFlatTexture.distance", "24");
+            dirty |= def(p, "feature.playerCull", "true");
+            dirty |= def(p, "feature.playerParticles", "true");
+            dirty |= def(p, "playerParticles.self", "false");
+            dirty |= def(p, "playerParticles.packets", "true");
+            dirty |= def(p, "feature.capeFreeze", "true");
             dirty |= def(p, "framegen.enabled", "true");
             dirty |= def(p, "framegen.factor", "3");
             dirty |= def(p, "present.limit", "auto");  // 0 kapali, auto = ekran Hz, sayi = Hz (A/B: 657-1097 vs 277-590 FPS)
@@ -250,6 +255,10 @@ public final class HybridEngineClient implements ClientModInitializer {
                 AtomicProps.store(cfg, p, "HybridEngine | targetFrameMs: LOD hedefi (ms; 0.28 = 3500 FPS, 6.94 = 144, 16.67 = 60)"
                         + " | feature.*: true/false | bg.ecoqos: oyun ondeyken EcoQoS + dusuk oncelik verilecek exe'ler"
                         + " | bg.suspend: tamamen askiya alinacak exe'ler | bg.gameMode: true = oyun ondeyken tarayici/baslatici/guncelleyiciler askiya (ses calanlar ve muzik haric) | bg.whitelist: asla askiya alinmayacak exe'ler"
+                        + " | feature.playerCull: gorunmeyen (kamera disi / duvar arkasi) diger oyuncular cizilmez"
+                        + " | feature.playerParticles: oyuncu kaynakli parcaciklar kesilir (playerParticles.self: kendi parcaciklarin da,"
+                        + " playerParticles.packets: sunucunun oyuncu yanina gonderdigi parcaciklar da)"
+                        + " | feature.capeFreeze: pelerin ve elytra sabit pozda"
                         + " | hud.detailed: true = ayrintili istatistikler F3 kapaliyken de cizilir"
                         + " | gpu.profile: auto = ureticiye ozel guvenli varsayilanlar, off = yalnizca algila (GL hata kalkani her zaman acik)");
             }
@@ -267,6 +276,11 @@ public final class HybridEngineClient implements ClientModInitializer {
             HybridFlags.farFlatLight = flag(p, "feature.farFlatLight");
             HybridFlags.hiz = flag(p, "feature.hiz");
             HybridFlags.farFlatTexture = flag(p, "feature.farFlatTexture");
+            HybridFlags.playerCull = flag(p, "feature.playerCull");
+            HybridFlags.playerParticles = flag(p, "feature.playerParticles");
+            HybridFlags.playerParticlesSelf = "true".equalsIgnoreCase(p.getProperty("playerParticles.self", "false").trim());
+            HybridFlags.playerParticlesPackets = flag(p, "playerParticles.packets");
+            HybridFlags.capeFreeze = flag(p, "feature.capeFreeze");
             try {
                 HybridFlags.farFlatTextureDist = Math.max(8f, Float.parseFloat(p.getProperty("farFlatTexture.distance", "24").trim()));
             } catch (NumberFormatException e) {
@@ -293,9 +307,12 @@ public final class HybridEngineClient implements ClientModInitializer {
             if (flag(p, "bg.gameMode")) bgSuspend = bgSuspend.isEmpty() ? GAME_MODE_SUSPEND : GAME_MODE_SUSPEND + "," + bgSuspend;
             bgSuspend = without(bgSuspend, NEVER_SUSPEND + "," + p.getProperty("bg.whitelist", ""));
             LOG.info("Ozellikler | entityCull {} tickFreeze {} blockEntityCull {} itemShadow {} glint {} particles {}"
-                            + " leafCull {} soundLimit {} packetStats {} | bg {}", HybridFlags.entityCull,
+                            + " leafCull {} soundLimit {} packetStats {} | oyuncu: cull {} parcacik {} (kendi {} paket {}) pelerin {}"
+                            + " | bg {}", HybridFlags.entityCull,
                     HybridFlags.tickFreeze, HybridFlags.blockEntityCull, HybridFlags.itemShadow, HybridFlags.glint,
-                    HybridFlags.particles, HybridFlags.leafCull, HybridFlags.soundLimit, HybridFlags.packetStats, bgEnabled);
+                    HybridFlags.particles, HybridFlags.leafCull, HybridFlags.soundLimit, HybridFlags.packetStats,
+                    HybridFlags.playerCull, HybridFlags.playerParticles, HybridFlags.playerParticlesSelf,
+                    HybridFlags.playerParticlesPackets, HybridFlags.capeFreeze, bgEnabled);
             double v = Double.parseDouble(p.getProperty("targetFrameMs", Double.toString(DEFAULT_TARGET_MS)).trim());
             if (v > 0 && v < 1000) {
                 LOG.info("LOD hedefi {} ms (~{} FPS) | {}", v, Math.round(1000 / v), cfg);
@@ -388,11 +405,14 @@ public final class HybridEngineClient implements ClientModInitializer {
         }
         LOG.info("Budama (10 s) | AVX2 kutu {} gizli {} | donuk tick {} | BE atlanan {} | parcacik {} (atlanan {}) | ses atlanan {}"
                         + " | BG kisilan {} askida {} | paket/s {} [{}] | duz isikli blok {} | Hi-Z test {} gizli {}"
-                        + " cizilmeyen {} ertelenen rebuild {}", HybridFlags.cullBoxes, HybridFlags.cullHidden,
+                        + " cizilmeyen {} ertelenen rebuild {} | oyuncu gizli {} oyuncu parcacik atlanan {}",
+                HybridFlags.cullBoxes, HybridFlags.cullHidden,
                 HybridFlags.frozen, HybridFlags.beSkipped, HybridFlags.particleCount, HybridFlags.particlesDropped,
                 HybridFlags.soundsDropped, NativeBridge.bgThrottled(ctlState), NativeBridge.bgSuspended(ctlState),
                 packets / 10, pk, HybridFlags.farFlatBlocks.sumThenReset(), HybridFlags.hizTested,
-                HybridFlags.hizHidden, HybridFlags.hizSkipped, HybridFlags.hizDeferred);
+                HybridFlags.hizHidden, HybridFlags.hizSkipped, HybridFlags.hizDeferred, HybridFlags.playerHidden,
+                HybridFlags.playerParticlesDropped);
+        HybridFlags.playerHidden = HybridFlags.playerParticlesDropped = 0;
         HybridFlags.cullBoxes = HybridFlags.cullHidden = HybridFlags.frozen = HybridFlags.beSkipped = 0;
         HybridFlags.particlesDropped = HybridFlags.soundsDropped = 0;
         HybridFlags.hizTested = HybridFlags.hizHidden = HybridFlags.hizSkipped = HybridFlags.hizDeferred = 0;
@@ -416,6 +436,7 @@ public final class HybridEngineClient implements ClientModInitializer {
     // Dünyadan çıkınca (dünya render edilmez, onFrame çalışmaz) tabanı geri yükler.
     private static void onTick(Minecraft mc) {
         HybridFlags.tick++;  // ses sınırlayıcının tick penceresi
+        PlayerFx.reset();    // istisnayla açık kalmış oyuncu parçacık kapsamı
         if (ring == null) return;
         int before = lod.applied();
         lod.tick(mc);

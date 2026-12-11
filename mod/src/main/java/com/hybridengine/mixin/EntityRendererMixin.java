@@ -3,6 +3,7 @@ package com.hybridengine.mixin;
 import com.hybridengine.CullSlot;
 import com.hybridengine.EntityCuller;
 import com.hybridengine.HybridFlags;
+import com.hybridengine.PlayerCuller;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 
@@ -19,6 +20,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * Madde 3: AVX2 maskesi gizli diyorsa vanilla testi (AABB şişirme tahsisi + JOML testi) hiç çalışmaz.
+ * Oyuncu kesme: diğer oyuncular AVX2 frustum toplu testine girer; frustum içindekiler için bulundukları 16³ section'ların
+ * Sodium görünürlük grafiğinde (mağara/occlusion) görünür olup olmadığına bakılır. false = model, zırh, eldeki eşya,
+ * pelerin, isim etiketi ve gölge bu karede hiç çizilmez.
  * Madde 4 için: vanilla'nın görünür dediği her entity'nin karesi işaretlenir.
  * Madde 6: yer item gölgesi kapalı; baskı >= 2'de 8 bloktan uzak tüm gölgeler kapalı.
  */
@@ -27,7 +31,7 @@ public abstract class EntityRendererMixin {
     @Inject(method = "shouldRender", at = @At("HEAD"), cancellable = true)
     private void hybridengine$batchCull(Entity entity, Frustum frustum, double x, double y, double z,
                                         CallbackInfoReturnable<Boolean> cir) {
-        if (EntityCuller.hidden(entity)) cir.setReturnValue(false);
+        if (EntityCuller.hidden(entity) || PlayerCuller.occluded(entity)) cir.setReturnValue(false);
     }
 
     @ModifyReturnValue(method = "shouldRender", at = @At("RETURN"))

@@ -82,6 +82,7 @@ public final class EntityCuller {
         HybridFlags.planesValid = true;
 
         if (!ready || !HybridFlags.entityCull || level == null) return;
+        PlayerCuller.beginFrame();
         count = 0;
         ((EntityLookupAccessor) ((EntitySectionManagerAccessor) ((ClientLevelAccessor) level)
                 .hybridengine$entityStorage()).hybridengine$lookup()).hybridengine$byId().values().forEach(COLLECT);
@@ -96,7 +97,7 @@ public final class EntityCuller {
     }
 
     private static void collect(Entity e) {
-        if (count >= CAPACITY || !cullable(e)) return;
+        if (count >= CAPACITY || !(cullable(e) || PlayerCuller.batchable(e))) return;
         AABB b = e.getBoundingBox();
         if (Double.isNaN(b.minX) || b.getSize() == 0) return;  // vanilla bu durumda başka kutu kullanır
         int i = count++;

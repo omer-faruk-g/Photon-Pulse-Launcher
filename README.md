@@ -43,6 +43,9 @@ If you find this project useful, you can support its development on **[Buy Me a 
 - **Game Mode**: throttles or suspends selected background processes while playing
 - **Star rendering toggle** (disable stars)
 - **Ultra Benchmark mode** (sky-only scene, skips terrain updates and non-player ticking). The screen still receives display-rate frames (60 on a 60 Hz panel); on the other loop frames the GUI, the final screen copy, the main/world target clears and the whole world pass (camera, lighting, fog, sky and the world upscale) are skipped. Those frames send no draw calls to the GPU (empty frames), so its loop FPS is not comparable to normal play
+- **Multiplayer player culling** (`feature.playerCull`): other players outside the view frustum (AVX2 batch test) or whose 16³ sections are not in Sodium's visibility graph (behind walls, hills, underground) are not drawn at all: model, armor, held item, cape, name tag and shadow. Glowing players, players within 6 blocks and spectator mode are exempt. Render-only: no packet is dropped or changed
+- **Player particle cutter** (`feature.playerParticles`, `playerParticles.self`, `playerParticles.packets`): particles caused by other players (sprint dust, potion swirls, crits, totems, server particles right next to a player) are never created
+- **Cape / elytra freeze** (`feature.capeFreeze`): capes and elytra wings stay in a fixed pose
 - **Multi-version support via ViaFabricPlus**: connect to servers from 1.8.x to 1.21.7
 - **Offline login** (offline UUID)
 - Windows and Linux builds for the launcher and the native engine
@@ -151,6 +154,9 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
 - **Oyun Modu**: oynarken seçili arka plan süreçlerini kısar veya dondurur
 - **Yıldız çizimini kapatma**
 - **Ultra Benchmark modu** (yalnızca gökyüzü sahnesi; arazi güncellemesi ve oyuncu dışı tick atlanır). Ekrana yine ekran Hz kadar kare gider (60 Hz panelde 60); döngünün diğer karelerinde GUI, ekrana son kopya, ana/dünya hedefi temizlikleri ve dünya geçişinin tamamı (kamera, ışık, sis, gökyüzü ve dünya büyütmesi) atlanır. Bu kareler GPU'ya çizim göndermez (boş karelerdir), yani döngü FPS'i normal oyunla karşılaştırılamaz
+- **Çok oyunculu oyuncu kesme** (`feature.playerCull`): kamera dışındaki (AVX2 toplu test) ya da bulunduğu 16³ parseller Sodium'un görünürlük grafiğinde olmayan (duvar, dağ, yer altı arkası) diğer oyuncular hiç çizilmez: model, zırh, eldeki eşya, pelerin, isim etiketi ve gölge. Parlayan oyuncular, 6 blok içindekiler ve izleyici modu hariç. Yalnızca çizim: hiçbir paket düşürülmez ya da değiştirilmez
+- **Oyuncu parçacık kesici** (`feature.playerParticles`, `playerParticles.self`, `playerParticles.packets`): diğer oyuncuların ürettiği parçacıklar (koşu tozu, iksir girdabı, kritik, totem, sunucunun oyuncunun hemen yanına gönderdiği parçacıklar) hiç oluşturulmaz
+- **Pelerin / elytra dondurma** (`feature.capeFreeze`): pelerin ve elytra kanatları sabit pozda kalır
 - **ViaFabricPlus ile çoklu sürüm desteği**: 1.8.x ile 1.21.7 arası sunuculara bağlanma
 - **Çevrimdışı giriş** (offline UUID)
 - Launcher ve native motor için Windows ve Linux derlemeleri
