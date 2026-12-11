@@ -1,0 +1,285 @@
+// versions.cpp — bkz. versions.h
+#include "versions.h"
+
+#include <cctype>
+#include <cstdlib>
+#include <mutex>
+#include <thread>
+
+#include "json.h"
+#include "launch.h"
+#include "net.h"
+#include "sha256.h"
+
+#ifndef _WIN32
+#include <sys/stat.h>
+#endif
+
+namespace hl {
+namespace {
+
+constexpr const char* kManifest = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
+constexpr const char* kRuntimeAll =
+    "https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json";
+constexpr const char* kAssetBase = "https://resources.download.minecraft.net/";
+
+const char* runtime_platform() { return is_windows() ? "windows-x64" : "linux"; }
+
+bool get_json(const std::string& url, Json& j, std::string& err) {
+    HttpResult r = http_get(url);
+    if (!r.ok()) {
+        err = (r.err.empty() ? "HTTP " + std::to_string(r.status) : r.err) + ": " + url;
+        return false;
+    }
+    if (!json_parse(r.body, j, &err)) {
+        err = "JSON okunamadi (" + url + "): " + err;
+        return false;
+    }
+    return true;
+}
+
+// Dosya yoksa ya da boyutu farklıysa indirir. size < 0: boyut bilinmiyor (yalnızca varlık kontrolü).
+bool ensure(const std::string& url, const fs::path& dst, const std::string& sha1, long long size, Job& job,
+            std::string& err) {
+    std::error_code ec;
+    if (fs::exists(dst, ec)) {
+        if (size < 0) return true;
+        if (static_cast<long long>(fs::file_size(dst, ec)) == size) return true;
+    }
+    return http_download(url, dst, sha1, err, &job.cancel);
+}
+
+struct Item {
+    std::string url, sha1;
+    long long   size = -1;
+    fs::path    dst;
+    bool        exec = false;
+};
+
+// Paralel indirme (8 iş parçacığı, yalnızca bu kurulum süresince). İlk hata tümünü durdurur.
+bool fetch_all(const std::vector<Item>& items, Job& job, std::string& err) {
+    std::atomic<std::size_t> next{0};
+    std::mutex m;
+    std::string firstErr;
+    auto worker = [&] {
+        for (;;) {
+            const std::size_t i = next++;
+            if (i >= items.size() || job.cancel) return;
+            std::string e;
+            if (!ensure(items[i].url, items[i].dst, items[i].sha1, items[i].size, job, e)) {
+                std::lock_guard<std::mutex> l(m);
+                if (firstErr.empty()) firstErr = e;
+                job.cancel = true;
+                return;
+            }
+#ifndef _WIN32
+            if (items[i].exec) ::chmod(items[i].dst.c_str(), 0755);
+#endif
+            ++job.done;
+        }
+    };
+    std::vector<std::thread> pool;
+    for (int t = 0; t < 8; ++t) pool.emplace_back(worker);
+    for (auto& t : pool) t.join();
+    if (!firstErr.empty()) {
+        err = firstErr;
+        return false;
+    }
+    if (job.cancel) {
+        err = "Iptal edildi";
+        return false;
+    }
+    return true;
+}
+
+bool install_vanilla(const fs::path& mc, const McVersion& v, Job& job, Json& vj, std::string& err) {
+    const fs::path dir = mc / "versions" / v.id;
+    job.stage("Surum bilgisi: " + v.id);
+    if (!ensure(v.url, dir / (v.id + ".json"), v.sha1, -1, job, err)) return false;
+    std::string text;
+    if (!read_text(dir / (v.id + ".json"), text) || !json_parse(text, vj, &err)) {
+        err = "Surum JSON'u okunamadi: " + v.id;
+        return false;
+    }
+    std::vector<Item> items;
+    const Json& client = vj["downloads"]["client"];
+    items.push_back({client["url"].str(), client["sha1"].str(), static_cast<long long>(client["size"].num(-1)),
+                     dir / (v.id + ".jar")});
+    for (const Json& lib : vj["libraries"].a) {
+        if (!rules_allow(lib["rules"])) continue;
+        const Json& a = lib["downloads"]["artifact"];
+        if (a.type != Json::Obj || a["url"].str().empty()) continue;
+        items.push_back({a["url"].str(), a["sha1"].str(), static_cast<long long>(a["size"].num(-1)),
+                         mc / "libraries" / P(a["path"].str())});
+    }
+    // Ses/doku dizini ve nesneleri
+    const Json& ai = vj["assetIndex"];
+    const fs::path idx = mc / "assets" / "indexes" / (ai["id"].str() + ".json");
+    if (!ensure(ai["url"].str(), idx, ai["sha1"].str(), static_cast<long long>(ai["size"].num(-1)), job, err)) return false;
+    Json aj;
+    if (!read_text(idx, text) || !json_parse(text, aj, &err)) {
+        err = "Asset dizini okunamadi";
+        return false;
+    }
+    for (const auto& [name, o] : aj["objects"].o) {
+        (void)name;
+        const std::string h = o["hash"].str();
+        if (h.size() < 2) continue;
+        items.push_back({kAssetBase + h.substr(0, 2) + "/" + h, h, static_cast<long long>(o["size"].num(-1)),
+                         mc / "assets" / "objects" / h.substr(0, 2) / h});
+    }
+    job.stage("Oyun dosyalari indiriliyor: " + v.id);
+    job.done = 0, job.total = static_cast<int>(items.size());
+    return fetch_all(items, job, err);
+}
+
+bool install_runtime(const fs::path& mc, const std::string& component, Job& job, std::string& err) {
+    if (!runtime_java(mc, component).empty()) return true;
+    job.stage("Java calisma ortami: " + component);
+    Json all;
+    if (!get_json(kRuntimeAll, all, err)) return false;
+    const Json& list = all[runtime_platform()][component.c_str()];
+    if (list.type != Json::Arr || list.a.empty()) {
+        err = "Bu platform icin Java bulunamadi: " + component;
+        return false;
+    }
+    Json man;
+    if (!get_json(list.a[0]["manifest"]["url"].str(), man, err)) return false;
+    const fs::path root = mc / "runtime" / component / runtime_platform() / component;
+    std::vector<Item> items;
+    std::error_code ec;
+    for (const auto& [path, f] : man["files"].o) {
+        const std::string type = f["type"].str();
+        if (type == "directory") {
+            fs::create_directories(root / P(path), ec);
+        } else if (type == "file") {
+            const Json& raw = f["downloads"]["raw"];
+            items.push_back({raw["url"].str(), raw["sha1"].str(), static_cast<long long>(raw["size"].num(-1)), root / P(path),
+                             f["executable"].type == Json::Bool && f["executable"].b});
+        }
+    }
+    job.done = 0, job.total = static_cast<int>(items.size());
+    if (!fetch_all(items, job, err)) return false;
+#ifndef _WIN32
+    for (const auto& [path, f] : man["files"].o)
+        if (f["type"].str() == "link") fs::create_symlink(f["target"].str(), root / path, ec);
+#endif
+    if (runtime_java(mc, component).empty()) {
+        err = "Java kuruldu ama bulunamadi: " + U(root);
+        return false;
+    }
+    return true;
+}
+
+// Fabric/Quilt profil JSON'u: kimliği sabit profile_id yapılır, inheritsFrom vanilla sürümde kalır.
+bool install_loader(const fs::path& mc, const std::string& ver, const std::string& loader, Job& job, std::string& err) {
+    job.stage(std::string(loader == "quilt" ? "Quilt" : "Fabric") + " yukleyicisi: " + ver);
+    const std::string meta = loader == "quilt" ? "https://meta.quiltmc.org/v3/versions/loader/"
+                                               : "https://meta.fabricmc.net/v2/versions/loader/";
+    Json lv;
+    if (!get_json(meta + ver, lv, err)) return false;
+    std::string loaderVer;
+    for (const Json& e : lv.a) {
+        const Json& l = e["loader"];
+        const std::string v = l["version"].str();
+        const bool stable = l["stable"].type == Json::Bool ? l["stable"].b : v.find("beta") == std::string::npos;
+        if (stable && !v.empty()) {
+            loaderVer = v;
+            break;
+        }
+    }
+    if (loaderVer.empty() && !lv.a.empty()) loaderVer = lv.a.front()["loader"]["version"].str();
+    if (loaderVer.empty()) {
+        err = std::string(loader) + " bu surumu desteklemiyor: " + ver;
+        return false;
+    }
+    HttpResult r = http_get(meta + ver + "/" + loaderVer + "/profile/json");
+    Json pj;
+    if (!r.ok() || !json_parse(r.body, pj, &err)) {
+        if (err.empty()) err = r.err;
+        return false;
+    }
+    std::vector<Item> items;
+    for (const Json& lib : pj["libraries"].a) {
+        const std::string rel = maven_path(lib["name"].str());
+        std::string base = lib["url"].str("https://maven.fabricmc.net/");
+        if (!base.empty() && base.back() != '/') base += '/';
+        if (rel.empty()) continue;
+        items.push_back({base + rel, lib["sha1"].str(), static_cast<long long>(lib["size"].num(-1)), mc / "libraries" / P(rel)});
+    }
+    job.done = 0, job.total = static_cast<int>(items.size());
+    if (!fetch_all(items, job, err)) return false;
+    // Kimliği değiştir: profil JSON'u ham metinde "id" alanıyla başlar; yeniden yazmak yerine alanı değiştiriyoruz.
+    const std::string id = profile_id(loader, ver);
+    std::string text = r.body;
+    const std::string oldId = "\"" + pj["id"].str() + "\"";
+    const std::size_t at = text.find(oldId);
+    if (at != std::string::npos) text.replace(at, oldId.size(), "\"" + json_escape(id) + "\"");
+    if (!write_text(mc / "versions" / id / (id + ".json"), text)) {
+        err = "Profil yazilamadi: " + id;
+        return false;
+    }
+    job.log(std::string(loader == "quilt" ? "Quilt " : "Fabric ") + loaderVer + " kuruldu (" + id + ")");
+    return true;
+}
+
+} // namespace
+
+int version_cmp(const std::string& a, const std::string& b) {
+    std::size_t i = 0, j = 0;
+    while (i < a.size() || j < b.size()) {
+        long x = 0, y = 0;
+        while (i < a.size() && a[i] != '.') x = std::isdigit(static_cast<unsigned char>(a[i])) ? x * 10 + (a[i] - '0') : x, ++i;
+        while (j < b.size() && b[j] != '.') y = std::isdigit(static_cast<unsigned char>(b[j])) ? y * 10 + (b[j] - '0') : y, ++j;
+        if (x != y) return x < y ? -1 : 1;
+        ++i, ++j;
+    }
+    return 0;
+}
+
+bool versions_fetch(std::vector<McVersion>& out, std::string& err) {
+    Json m;
+    if (!get_json(kManifest, m, err)) return false;
+    out.clear();
+    for (const Json& v : m["versions"].a)
+        if (v["type"].str() == "release" && version_cmp(v["id"].str(), kHomeMc) > 0)
+            out.push_back({v["id"].str(), v["url"].str(), v["sha1"].str()});
+    return true;
+}
+
+std::string profile_id(const std::string& loader, const std::string& mc) {
+    return "ppl-" + std::string(loader == "quilt" ? "quilt" : "fabric") + "-" + mc;
+}
+
+bool version_install(const fs::path& mcDir, const std::string& mc, const std::string& loader, Job& job, std::string& err) {
+    std::vector<McVersion> list;
+    if (!versions_fetch(list, err)) return false;
+    const McVersion* v = nullptr;
+    for (const auto& x : list)
+        if (x.id == mc) v = &x;
+    if (!v) {
+        err = "Surum listede yok: " + mc;
+        return false;
+    }
+    Json vj;
+    if (!install_vanilla(mcDir, *v, job, vj, err)) return false;
+    if (!install_runtime(mcDir, vj["javaVersion"]["component"].str("java-runtime-delta"), job, err)) return false;
+    if (!install_loader(mcDir, mc, loader, job, err)) return false;
+    std::error_code ec;
+    fs::create_directories(mcDir / "versions" / profile_id(loader, mc) / "mods", ec);
+    return true;
+}
+
+std::string runtime_java(const fs::path& mcDir, const std::string& component) {
+    const char* exe = is_windows() ? "javaw.exe" : "java";
+    std::error_code ec;
+    // Resmi launcher Türkçe yerel ayarda klasörü noktasız ı ile ("w" U+0131 "ndows") adlandırabiliyor.
+    const char* const plats[] = {runtime_platform(), "windows", "w\xC4\xB1ndows"};
+    for (int i = 0; i < (is_windows() ? 3 : 1); ++i) {
+        const fs::path p = mcDir / "runtime" / P(component) / P(plats[i]) / P(component) / "bin" / exe;
+        if (fs::exists(p, ec)) return U(p);
+    }
+    return {};
+}
+
+} // namespace hl

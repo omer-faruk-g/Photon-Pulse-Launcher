@@ -119,9 +119,11 @@ public final class ModpackLock implements PreLaunchEntrypoint {
         if (!Files.isDirectory(mods)) return new int[2];
         int moved = 0, stuck = 0;
         Path off = mods.resolve(".hybrid_disabled");
+        Set<String> user = syncedUserJars(mods);
         try (DirectoryStream<Path> ds = Files.newDirectoryStream(mods, "*.jar")) {
             for (Path p : ds) {
-                if (allowed.contains(p.getFileName().toString().toLowerCase())) continue;
+                String n = p.getFileName().toString().toLowerCase();
+                if (allowed.contains(n) || user.contains(n)) continue;
                 try {
                     Files.createDirectories(off);
                     Files.move(p, off.resolve(p.getFileName()), StandardCopyOption.REPLACE_EXISTING);
@@ -134,6 +136,22 @@ public final class ModpackLock implements PreLaunchEntrypoint {
             }
         }
         return new int[] {moved, stuck};
+    }
+
+    // Launcher'ın mod klasöründen eşitlediği kullanıcı jar'ları: "ppl-user-" önekli ve mods/.ppl_synced listesinde.
+    private static Set<String> syncedUserJars(Path mods) {
+        Set<String> s = new HashSet<>();
+        Path list = mods.resolve(".ppl_synced");
+        if (!Files.isRegularFile(list)) return s;
+        try {
+            for (String l : Files.readAllLines(list, java.nio.charset.StandardCharsets.UTF_8)) {
+                l = l.strip().toLowerCase();
+                if (l.startsWith("ppl-user-")) s.add(l);
+            }
+        } catch (Exception e) {
+            LOG.error("ModpackLock: .ppl_synced okunamadi ({})", e.toString());
+        }
+        return s;
     }
 
     private static String sha256(Path p, MessageDigest md, byte[] buf) throws Exception {

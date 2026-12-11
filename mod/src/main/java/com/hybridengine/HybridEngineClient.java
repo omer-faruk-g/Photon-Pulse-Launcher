@@ -38,7 +38,7 @@ import org.slf4j.LoggerFactory;
 public final class HybridEngineClient implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("HybridEngine");
     /** Launcher ile ortak sürüm etiketi (launch.h kLauncherName + kLauncherVersion). */
-    public static final String PPL_TAG = "Photon Pulse Launcher (PPL) v2.0.0";
+    public static final String PPL_TAG = "Photon Pulse Launcher (PPL) v3.0.0";
 
     private static final double DEFAULT_TARGET_MS = 0.28;  // 3500 FPS
     private static final int UNLIMITED_FPS = 260;           // vanilla kaydırıcının "Sınırsız" değeri
@@ -114,6 +114,7 @@ public final class HybridEngineClient implements ClientModInitializer {
         }
 
         LauncherInstaller.init(dir);  // motor yüklenemese de skin + tek seferlik launcher önerisi çalışır
+        PplAccounts.init();  // ana menü hesap butonu (yalnızca PPL ile açıldıysa)
 
         // 6.2: F8 kare üretimi aç/kapa (config yalnızca açılış değerini verir).
         KeyMapping frameGenKey = KeyBindingHelper.registerKeyBinding(

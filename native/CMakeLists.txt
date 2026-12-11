@@ -55,14 +55,16 @@ else()
   find_package(Threads REQUIRED)
 endif()
 
-add_library(engine SHARED src/engine.cpp src/lua_bridge.cpp src/controller.cpp src/cull_scalar.cpp src/cull_avx2.cpp ${PLATFORM_SRC})
+# vault: oyun içi hesap ekranı accounts.bin'i launcher'la aynı kodla açar (Windows DPAPI / Linux ChaCha20-Poly1305).
+add_library(engine SHARED src/engine.cpp src/lua_bridge.cpp src/controller.cpp src/cull_scalar.cpp src/cull_avx2.cpp
+  src/vault_jni.cpp ../launcher/src/vault.cpp ${PLATFORM_SRC})
 target_include_directories(engine PRIVATE ${JNI_INC} "${LUAJIT_SRC}" "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_compile_options(engine PRIVATE ${HYBRID_OPTS})
 target_link_libraries(engine PRIVATE "${LUAJIT_LIB}")
 if(WIN32)
   set_target_properties(engine PROPERTIES PREFIX "" OUTPUT_NAME "engine")  # libengine.dll değil engine.dll
   target_link_options(engine PRIVATE -static -s)  # -s: sembolleri sil
-  target_link_libraries(engine PRIVATE ole32 uuid shell32 winmm)  # createShortcut: IShellLinkW, SHGetKnownFolderPath
+  target_link_libraries(engine PRIVATE ole32 uuid shell32 winmm crypt32 bcrypt)  # createShortcut: IShellLinkW; vault: DPAPI, RNG
 else()
   # libengine.so: yalnızca JNI sembolleri dışa açık (LuaJIT'in lua_* sembolleri başka kütüphanelerle çakışmasın).
   set_target_properties(engine PROPERTIES OUTPUT_NAME "engine" POSITION_INDEPENDENT_CODE ON

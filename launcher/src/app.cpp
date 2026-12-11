@@ -1,0 +1,74 @@
+// app.cpp — sayfaların ortak yardımcıları (bkz. app.h).
+#include "app.h"
+
+namespace hl {
+
+int parse_int(const std::string& s, int def) {
+    char* end = nullptr;
+    const long v = std::strtol(s.c_str(), &end, 10);
+    return end == s.c_str() ? def : static_cast<int>(v);
+}
+float parse_float(const std::string& s, float def) {
+    char* end = nullptr;
+    const float v = std::strtof(s.c_str(), &end);
+    return end == s.c_str() ? def : v;
+}
+std::string fmt2(float v) {
+    char b[16];
+    std::snprintf(b, sizeof(b), "%.2f", v);
+    return b;
+}
+
+bool prepare_mods(const Config& c, std::vector<std::string> candidates, bool apply, ModPrep& r, Job& j) {
+    const fs::path userDir = user_mods_dir(P(c.mcDir));
+    j.stage("Mod klasörü taranıyor");
+    std::vector<ModInfo> mods = scan_mods(userDir);
+    const bool hasMods = std::any_of(mods.begin(), mods.end(), [](const ModInfo& m) { return m.scanErr.empty(); });
+    if (c.autoVersion && hasMods && candidates.empty()) {
+        j.stage("Sürüm listesi alınıyor");
+        std::vector<McVersion> vs;
+        std::string e;
+        if (versions_fetch(vs, e))
+            for (const auto& v : vs) candidates.push_back(v.id);
+        else
+            j.log("Sürüm listesi alınamadı, seçili sürüm kullanılıyor: " + e);
+    }
+    candidates.push_back(kHomeMc);  // liste yalnızca daha yenileri içerir; kurulum profili en eski aday
+    r.plan = plan_mods(std::move(mods), candidates, c.selMc, c.selLoader, c.autoVersion && hasMods);
+    Config t = c;
+    t.selMc = r.plan.mc == kHomeMc ? "" : r.plan.mc;
+    t.selLoader = r.plan.loader;
+    r.selMc = t.selMc, r.selLoader = t.selLoader;
+    r.target = active_target(t);
+    const fs::path profileMods = P(r.target.gameDir) / "mods";
+    if (!apply) {
+        if (hasMods) r.plan.profileIds = profile_mod_ids(profileMods);
+        evaluate_mods(r.plan);
+        return true;
+    }
+    if (!r.target.home) {
+        j.stage("Sürüm kuruluyor: " + r.plan.mc);
+        if (!version_install(P(c.mcDir), r.plan.mc, r.plan.loader, j, r.err)) return false;
+    }
+    if (hasMods) {
+        j.stage("Profil modları okunuyor");
+        r.plan.profileIds = profile_mod_ids(profileMods);
+        if (!resolve_deps(userDir, r.plan, j, r.err)) return false;
+    }
+    j.stage("Modlar eşitleniyor");
+    return sync_mods(userDir, profileMods, r.plan, r.err);
+}
+
+// Dosyayı yeniden okuyup tek anahtarı yazar: mod (F6/F7, yeni anahtarlar) dosyayı değiştirmiş olabilir.
+// Var olup okunamayan dosya kaydedilmez (load içeriği boşaltır; kaydetmek diğer ayarları silerdi).
+void commit_prop(App& a, Props& p, const fs::path& path, const std::string& key, const std::string& val) {
+    std::error_code ec;
+    if (!p.load(path) && fs::exists(path, ec)) {
+        a.add(U(path.filename()) + " okunamadı, kaydedilmedi");
+        return;
+    }
+    p.set(key, val);
+    a.add(p.save(path) ? "Kaydedildi: " + key + " = " + val + " (açık oyunda yeniden başlatınca geçerli)"
+                       : U(path.filename()) + " yazılamadı");
+}
+} // namespace hl

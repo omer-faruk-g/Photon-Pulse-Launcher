@@ -31,6 +31,7 @@
 		"LevelRendererMixin",
 		"MappableRingBufferMixin",
 		"MinecraftClearMixin",
+		"MinecraftUserAccessor",
 		"ParticleEngineMixin",
 		"RenderSystemMixin",
 		"RenderTargetMixin",

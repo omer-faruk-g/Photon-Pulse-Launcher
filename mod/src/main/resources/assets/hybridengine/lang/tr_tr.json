@@ -2,5 +2,15 @@
 	"key.categories.hybridengine": "HybridEngine",
 	"key.hybridengine.framegen": "Kare üretimi (aç/kapa)",
 	"key.hybridengine.renderscale": "Render ölçeği (100/75/66/50)",
-	"key.hybridengine.cas": "CAS keskinleştirme (aç/kapa)"
+	"key.hybridengine.cas": "CAS keskinleştirme (aç/kapa)",
+	"hybridengine.accounts.button": "Hesap: %s",
+	"hybridengine.accounts.title": "PPL hesapları",
+	"hybridengine.accounts.password": "Şifre",
+	"hybridengine.accounts.unlock": "Hesaba geç",
+	"hybridengine.accounts.expired": "Microsoft oturumu süresi doldu: launcher'da bu hesapla OYNA'ya bas.",
+	"hybridengine.accounts.wrong": "Şifre yanlış",
+	"hybridengine.accounts.loaderr": "Hesap dosyası açılamadı (%s)",
+	"hybridengine.accounts.enterpass": "Şifreyi gir: %s",
+	"hybridengine.accounts.empty": "Hesap yok: launcher'da Hesaplar sayfasından ekle.",
+	"hybridengine.accounts.hint": "Geçilecek hesabı seç (yalnızca ana menüde)."
 }

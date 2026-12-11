@@ -2,5 +2,15 @@
 	"key.categories.hybridengine": "HybridEngine",
 	"key.hybridengine.framegen": "Frame generation (on/off)",
 	"key.hybridengine.renderscale": "Render scale (100/75/66/50)",
-	"key.hybridengine.cas": "CAS sharpening (on/off)"
+	"key.hybridengine.cas": "CAS sharpening (on/off)",
+	"hybridengine.accounts.button": "Account: %s",
+	"hybridengine.accounts.title": "PPL accounts",
+	"hybridengine.accounts.password": "Password",
+	"hybridengine.accounts.unlock": "Switch",
+	"hybridengine.accounts.expired": "Microsoft session expired: press PLAY with this account in the launcher.",
+	"hybridengine.accounts.wrong": "Wrong password",
+	"hybridengine.accounts.loaderr": "Account file could not be opened (%s)",
+	"hybridengine.accounts.enterpass": "Enter password: %s",
+	"hybridengine.accounts.empty": "No accounts: add one on the launcher's Accounts page.",
+	"hybridengine.accounts.hint": "Choose an account to switch to (title screen only)."
 }

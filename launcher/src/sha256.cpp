@@ -58,7 +58,7 @@ void Sha256::update(const void* data, std::size_t len) {
     }
 }
 
-std::string Sha256::hex() {
+void Sha256::digest(std::uint8_t out[32]) {
     const std::uint64_t bits = bits_;
     const std::uint8_t pad = 0x80, zero = 0;
     update(&pad, 1);
@@ -66,11 +66,124 @@ std::string Sha256::hex() {
     std::uint8_t len[8];
     for (int i = 0; i < 8; ++i) len[i] = std::uint8_t(bits >> (56 - 8 * i));
     update(len, 8);
-    static const char* hexd = "0123456789abcdef";
-    std::string out(64, '0');
     for (int i = 0; i < 8; ++i)
-        for (int j = 0; j < 8; ++j) out[i * 8 + j] = hexd[(h_[i] >> (28 - 4 * j)) & 0xF];
-    return out;
+        for (int j = 0; j < 4; ++j) out[i * 4 + j] = std::uint8_t(h_[i] >> (24 - 8 * j));
+}
+
+std::string Sha256::hex() {
+    std::uint8_t d[32];
+    digest(d);
+    return to_hex(d, 32);
+}
+
+std::string to_hex(const std::uint8_t* p, std::size_t n) {
+    static const char* hexd = "0123456789abcdef";
+    std::string o;
+    for (std::size_t i = 0; i < n; ++i) o += hexd[p[i] >> 4], o += hexd[p[i] & 15];
+    return o;
+}
+
+// ---- SHA-1 ----
+void Sha1::reset() {
+    h_[0] = 0x67452301, h_[1] = 0xEFCDAB89, h_[2] = 0x98BADCFE, h_[3] = 0x10325476, h_[4] = 0xC3D2E1F0;
+    bits_ = 0, used_ = 0;
+}
+
+void Sha1::block(const std::uint8_t* p) {
+    auto rotl = [](std::uint32_t x, int c) { return (x << c) | (x >> (32 - c)); };
+    std::uint32_t w[80];
+    for (int i = 0; i < 16; ++i)
+        w[i] = (std::uint32_t(p[i * 4]) << 24) | (std::uint32_t(p[i * 4 + 1]) << 16) | (std::uint32_t(p[i * 4 + 2]) << 8) |
+               p[i * 4 + 3];
+    for (int i = 16; i < 80; ++i) w[i] = rotl(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
+    std::uint32_t a = h_[0], b = h_[1], c = h_[2], d = h_[3], e = h_[4];
+    for (int i = 0; i < 80; ++i) {
+        std::uint32_t f, k;
+        if (i < 20) f = (b & c) | (~b & d), k = 0x5A827999;
+        else if (i < 40) f = b ^ c ^ d, k = 0x6ED9EBA1;
+        else if (i < 60) f = (b & c) | (b & d) | (c & d), k = 0x8F1BBCDC;
+        else f = b ^ c ^ d, k = 0xCA62C1D6;
+        const std::uint32_t t = rotl(a, 5) + f + e + k + w[i];
+        e = d, d = c, c = rotl(b, 30), b = a, a = t;
+    }
+    h_[0] += a, h_[1] += b, h_[2] += c, h_[3] += d, h_[4] += e;
+}
+
+void Sha1::update(const void* data, std::size_t len) {
+    const auto* p = static_cast<const std::uint8_t*>(data);
+    bits_ += std::uint64_t(len) * 8;
+    while (len) {
+        const std::size_t n = std::min(len, 64 - used_);
+        std::memcpy(buf_ + used_, p, n);
+        used_ += n, p += n, len -= n;
+        if (used_ == 64) block(buf_), used_ = 0;
+    }
+}
+
+std::string Sha1::hex() {
+    const std::uint64_t bits = bits_;
+    const std::uint8_t pad = 0x80, zero = 0;
+    update(&pad, 1);
+    while (used_ != 56) update(&zero, 1);
+    std::uint8_t len[8];
+    for (int i = 0; i < 8; ++i) len[i] = std::uint8_t(bits >> (56 - 8 * i));
+    update(len, 8);
+    std::uint8_t d[20];
+    for (int i = 0; i < 5; ++i)
+        for (int j = 0; j < 4; ++j) d[i * 4 + j] = std::uint8_t(h_[i] >> (24 - 8 * j));
+    return to_hex(d, 20);
+}
+
+std::string sha1_file(const fs::path& p) {
+    std::ifstream in(p, std::ios::binary);
+    if (!in) return {};
+    Sha1 s;
+    std::vector<char> buf(1 << 16);
+    while (in) {
+        in.read(buf.data(), static_cast<std::streamsize>(buf.size()));
+        if (in.gcount() > 0) s.update(buf.data(), static_cast<std::size_t>(in.gcount()));
+    }
+    return s.hex();
+}
+
+// ---- HMAC-SHA256 / PBKDF2 ----
+static void hmac_sha256(const std::string& key, const std::uint8_t* msg, std::size_t n, std::uint8_t out[32]) {
+    std::uint8_t k[64] = {0};
+    if (key.size() > 64) {
+        Sha256 s;
+        s.update(key.data(), key.size());
+        s.digest(k);
+    } else {
+        std::memcpy(k, key.data(), key.size());
+    }
+    std::uint8_t ipad[64], opad[64];
+    for (int i = 0; i < 64; ++i) ipad[i] = k[i] ^ 0x36, opad[i] = k[i] ^ 0x5c;
+    Sha256 in;
+    in.update(ipad, 64);
+    in.update(msg, n);
+    std::uint8_t ih[32];
+    in.digest(ih);
+    Sha256 o;
+    o.update(opad, 64);
+    o.update(ih, 32);
+    o.digest(out);
+}
+
+void pbkdf2_sha256(const std::string& pass, const std::string& salt, int iterations, std::uint8_t* out, std::size_t outLen) {
+    for (std::uint32_t blk = 1; outLen; ++blk) {
+        std::string s = salt;
+        s += char(blk >> 24), s += char(blk >> 16), s += char(blk >> 8), s += char(blk);
+        std::uint8_t u[32], t[32];
+        hmac_sha256(pass, reinterpret_cast<const std::uint8_t*>(s.data()), s.size(), u);
+        std::memcpy(t, u, 32);
+        for (int i = 1; i < iterations; ++i) {
+            hmac_sha256(pass, u, 32, u);
+            for (int j = 0; j < 32; ++j) t[j] ^= u[j];
+        }
+        const std::size_t n = std::min<std::size_t>(32, outLen);
+        std::memcpy(out, t, n);
+        out += n, outLen -= n;
+    }
 }
 
 std::string sha256_file(const fs::path& p) {

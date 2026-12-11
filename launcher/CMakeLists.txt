@@ -33,17 +33,29 @@ if(UNIX AND NOT APPLE)
   target_compile_options(imgui PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/src/glibc_compat.h")
 endif()
 
-set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cpp src/props.cpp src/sha256.cpp src/skin.cpp src/bgwatch.cpp src/viaproto.cpp src/ui.cpp)
+set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cpp src/props.cpp src/sha256.cpp src/skin.cpp
+  src/bgwatch.cpp src/viaproto.cpp src/ui.cpp src/net.cpp src/vault.cpp
+  src/app.cpp src/page_play.cpp src/page_perf.cpp src/versions.cpp src/modscan.cpp src/page_mods.cpp
+  src/accounts.cpp src/page_accounts.cpp src/i18n.cpp)
 if(WIN32)
   list(APPEND SRC src/launcher.rc)
 endif()
+
+# Dil tablosu: kaynaklardaki T("...") metinleri her derlemede toplanır (değişmediyse dosyaya dokunulmaz).
+set(I18N_INC "${CMAKE_CURRENT_BINARY_DIR}/gen/i18n_strings.inc")
+set(I18N_GEN ${CMAKE_COMMAND} -DSRC_DIR=${CMAKE_CURRENT_SOURCE_DIR}/src -DOUT=${I18N_INC}
+  -P ${CMAKE_CURRENT_SOURCE_DIR}/../tools/gen_i18n.cmake)
+execute_process(COMMAND ${I18N_GEN})
+add_custom_target(i18n_gen COMMAND ${I18N_GEN} BYPRODUCTS ${I18N_INC} VERBATIM)
+
 add_executable(HybridLauncher WIN32 ${SRC})
-target_include_directories(HybridLauncher PRIVATE src "${TP}/stb")
+add_dependencies(HybridLauncher i18n_gen)
+target_include_directories(HybridLauncher PRIVATE src "${TP}/stb" "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_compile_options(HybridLauncher PRIVATE -O2 -Wall -Wextra)
 target_link_libraries(HybridLauncher PRIVATE imgui)
 if(WIN32)
   target_link_options(HybridLauncher PRIVATE -static -s)
-  target_link_libraries(HybridLauncher PRIVATE shell32)  # bekçi: CommandLineToArgvW
+  target_link_libraries(HybridLauncher PRIVATE shell32 winhttp crypt32 bcrypt)  # bekçi, HTTPS, DPAPI, RNG
 else()
   target_link_options(HybridLauncher PRIVATE -static-libstdc++ -static-libgcc -s)
 endif()
@@ -52,3 +64,26 @@ endif()
 add_executable(viaproto_test tests/viaproto_test.cpp src/viaproto.cpp src/platform.cpp)
 target_include_directories(viaproto_test PRIVATE src)
 target_compile_options(viaproto_test PRIVATE -O2 -Wall -Wextra)
+
+# Birim testi: kripto test vektörleri (RFC 8439, SHA-1, PBKDF2) + vault gidiş-dönüş + hesap deposu + dil önbelleği.
+add_executable(crypto_test tests/crypto_test.cpp src/sha256.cpp src/vault.cpp src/platform.cpp src/accounts.cpp
+  src/json.cpp src/net.cpp src/launch.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
+add_dependencies(crypto_test i18n_gen)
+target_include_directories(crypto_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_compile_options(crypto_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(crypto_test PRIVATE crypt32 bcrypt shell32 winhttp)
+else()
+  target_link_libraries(crypto_test PRIVATE dl)
+endif()
+
+# Birim testi: mod tarayıcısı (Fabric sürüm koşulları, sürüm seçimi, bağımlılık değerlendirmesi).
+add_executable(modscan_test tests/modscan_test.cpp src/modscan.cpp src/versions.cpp src/json.cpp src/net.cpp
+  src/sha256.cpp src/platform.cpp src/launch.cpp src/props.cpp)
+target_include_directories(modscan_test PRIVATE src "${TP}/stb")
+target_compile_options(modscan_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(modscan_test PRIVATE shell32 winhttp)
+else()
+  target_link_libraries(modscan_test PRIVATE dl)
+endif()

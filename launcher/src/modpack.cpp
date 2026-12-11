@@ -59,12 +59,30 @@ std::set<std::string> allowed_jars(const std::vector<Entry>& es) {
     return s;
 }
 
+// Launcher'ın mod klasöründen eşitlediği kullanıcı jar'ları (modscan.h): "ppl-user-" önekli ve mods/.ppl_synced'de.
+std::set<std::string> synced_jars(const fs::path& mods) {
+    std::set<std::string> s;
+    std::string text;
+    if (!read_text(mods / ".ppl_synced", text)) return s;
+    std::size_t a = 0;
+    for (std::size_t e; a < text.size(); a = e + 1) {
+        e = text.find('\n', a);
+        if (e == std::string::npos) e = text.size();
+        std::string l = lower(text.substr(a, e - a));
+        if (!l.empty() && l.back() == '\r') l.pop_back();
+        if (l.rfind("ppl-user-", 0) == 0) s.insert(l);
+    }
+    return s;
+}
+
 std::vector<fs::path> extra_jars(const fs::path& game, const std::set<std::string>& allowed) {
     std::vector<fs::path> out;
     std::error_code ec;
+    const std::set<std::string> user = synced_jars(game / "mods");
     for (const auto& d : fs::directory_iterator(game / "mods", ec)) {
         const fs::path& p = d.path();
-        if (d.is_regular_file(ec) && lower(U(p.extension())) == ".jar" && !allowed.count(lower(U(p.filename()))))
+        const std::string n = lower(U(p.filename()));
+        if (d.is_regular_file(ec) && lower(U(p.extension())) == ".jar" && !allowed.count(n) && !user.count(n))
             out.push_back(p);
     }
     return out;

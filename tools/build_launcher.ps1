@@ -9,8 +9,10 @@ if ($LASTEXITCODE -ne 0) { throw "cmake yapilandirma basarisiz" }
 & cmake --build $build -j 8 2>&1 | Where-Object { $_ -notmatch '^\[ *\d+%\] (Building|Linking|Built)' }
 if ($LASTEXITCODE -ne 0) { throw "HybridLauncher derlemesi basarisiz" }
 
-$test = Join-Path $build 'viaproto_test.exe'
-if (Test-Path $test) { & $test | Select-Object -Last 1; if ($LASTEXITCODE -ne 0) { throw "viaproto_test basarisiz" } }
+foreach ($t in 'viaproto_test', 'crypto_test', 'modscan_test') {
+    $test = Join-Path $build "$t.exe"
+    if (Test-Path $test) { & $test | Select-Object -Last 1; if ($LASTEXITCODE -ne 0) { throw "$t basarisiz" } }
+}
 
 $exe  = Join-Path $build 'HybridLauncher.exe'
 $deps = & llvm-objdump.exe -p $exe | Select-String -CaseSensitive 'DLL Name:' | ForEach-Object { ($_ -split ':')[1].Trim() }

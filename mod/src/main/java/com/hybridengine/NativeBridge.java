@@ -159,6 +159,12 @@ public final class NativeBridge {
      */
     public static native int createShortcut(String target, String workDir, String name);
 
+    /**
+     * accounts.bin içeriğini çözer (launcher ile aynı vault kodu: Windows DPAPI, Linux ChaCha20-Poly1305).
+     * Yalnızca ana menüdeki hesap ekranı açılırken çağrılır. Çözülemezse null.
+     */
+    public static native byte[] vaultOpen(byte[] blob);
+
     /** İzleme thread'ini durdurur ve tüm süreçleri geri alır ({@link #shutdown} da çağırır). */
     public static native void bgStop();
 

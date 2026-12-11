@@ -8,6 +8,7 @@
 #include <cstring>
 #include <vector>
 
+#include "i18n.h"
 #include "imgui.h"
 #include "imgui_impl_opengl3_loader.h"
 #include "platform.h"
@@ -349,16 +350,16 @@ void SkinEditor::draw_ui(const std::string& gameDir, bool& requestSave) {
     upload();
     // Sol: araçlar
     ImGui::BeginChild("##araclar", ImVec2(272, 0), ImGuiChildFlags_Borders);
-    ImGui::SeparatorText("Araç");
+    ImGui::SeparatorText(T("Araç"));
     int t = tool;
-    ImGui::RadioButton("Fırça (B)", &t, Brush);
-    ImGui::RadioButton("Silgi (E)", &t, Eraser);
-    ImGui::RadioButton("Damlalık (I)", &t, Picker);
-    ImGui::RadioButton("Doldur (F)", &t, Fill);
+    ImGui::RadioButton(T("Fırça (B)"), &t, Brush);
+    ImGui::RadioButton(T("Silgi (E)"), &t, Eraser);
+    ImGui::RadioButton(T("Damlalık (I)"), &t, Picker);
+    ImGui::RadioButton(T("Doldur (F)"), &t, Fill);
     tool = static_cast<Tool>(t);
-    ImGui::SliderInt("Boyut", &brush, 1, 3);
-    ImGui::SliderInt("Yakınlık", &zoom, 4, 12);
-    ImGui::SeparatorText("Renk");
+    ImGui::SliderInt(T("Boyut"), &brush, 1, 3);
+    ImGui::SliderInt(T("Yakınlık"), &zoom, 4, 12);
+    ImGui::SeparatorText(T("Renk"));
     ImGui::ColorEdit4("##renk", color, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_AlphaPreviewHalf);
     for (int i = 0; i < 16; ++i) {
         ImGui::PushID(i);
@@ -368,29 +369,29 @@ void SkinEditor::draw_ui(const std::string& gameDir, bool& requestSave) {
         ImGui::PopID();
         if (i % 8 != 7) ImGui::SameLine();
     }
-    ImGui::SeparatorText("Görünüm");
-    ImGui::Checkbox("Izgara", &grid);
-    ImGui::Checkbox("Bölge kılavuzu", &guides);
-    ImGui::Checkbox("2. katman", &overlay);
+    ImGui::SeparatorText(T("Görünüm"));
+    ImGui::Checkbox(T("Izgara"), &grid);
+    ImGui::Checkbox(T("Bölge kılavuzu"), &guides);
+    ImGui::Checkbox(T("2. katman"), &overlay);
     bool s = slim;
-    if (ImGui::Checkbox("İnce kol (slim)", &s)) slim = s, changed = true;
-    ImGui::SeparatorText("Dosya");
+    if (ImGui::Checkbox(T("İnce kol (slim)"), &s)) slim = s, changed = true;
+    ImGui::SeparatorText(T("Dosya"));
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##yol", "PNG yolu (ya da sürükle-bırak)", pathBuf, sizeof(pathBuf));
-    if (ImGui::Button("İçe aktar")) {
+    ImGui::InputTextWithHint("##yol", T("PNG yolu (ya da sürükle-bırak)"), pathBuf, sizeof(pathBuf));
+    if (ImGui::Button(T("İçe aktar"))) {
         std::string err;
-        status = load_png(pathBuf, err) ? "Yüklendi" : err;
+        status = load_png(pathBuf, err) ? std::string(T("Yüklendi")) : err;
     }
     ImGui::SameLine();
-    if (ImGui::Button("Dışa aktar")) {
+    if (ImGui::Button(T("Dışa aktar"))) {
         std::string err;
         status = save_png(pathBuf, err) ? std::string("Kaydedildi: ") + pathBuf : err;
     }
-    if (ImGui::Button("Geri al (Ctrl+Z)") ) pop_undo();
+    if (ImGui::Button(T("Geri al (Ctrl+Z)")) ) pop_undo();
     ImGui::SameLine();
-    if (ImGui::Button("Sıfırla")) push_undo(), reset_default();
+    if (ImGui::Button(T("Sıfırla"))) push_undo(), reset_default();
     ImGui::Spacing();
-    if (ImGui::Button(changed ? "Oyuna kaydet *" : "Oyuna kaydet", ImVec2(-1, 34))) requestSave = true;
+    if (ImGui::Button(changed ? T("Oyuna kaydet *##kaydet") : T("Oyuna kaydet##kaydet"), ImVec2(-1, 34))) requestSave = true;
     ImGui::TextDisabled("%s", (gameDir + "/hybridengine/skin.png").c_str());
     if (!status.empty()) ImGui::TextWrapped("%s", status.c_str());
     ImGui::EndChild();

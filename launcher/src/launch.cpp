@@ -9,6 +9,7 @@
 
 #include "json.h"
 #include "props.h"
+#include "versions.h"
 
 namespace hl {
 namespace {
@@ -61,37 +62,6 @@ struct Md5 {
 
 const char* os_name() { return is_windows() ? "windows" : "linux"; }
 
-// Kural listesi: yoksa/boşsa izinli. Özellik (features) isteyen kurallar hiçbir zaman eşleşmez (demo, çözünürlük,
-// hızlı oyun kapalı). os.arch "x86" 64 bit sistemde eşleşmez.
-bool rules_allow(const Json& rules) {
-    if (rules.type != Json::Arr || rules.a.empty()) return true;
-    bool allow = false;
-    for (const Json& r : rules.a) {
-        bool match = true;
-        const Json& os = r["os"];
-        if (os.has("name") && os["name"].str() != os_name()) match = false;
-        if (os.has("arch") && os["arch"].str() == "x86") match = false;
-        if (r.has("features")) match = false;
-        if (match) allow = r["action"].str() == "allow";
-    }
-    return allow;
-}
-
-// "grup:ad:sürüm[:sınıflandırıcı]" -> grup/yolu/ad/sürüm/ad-sürüm[-sınıflandırıcı].jar
-std::string maven_path(const std::string& name) {
-    std::string parts[4];
-    int n = 0;
-    std::size_t s = 0;
-    for (std::size_t i = 0; i <= name.size() && n < 4; ++i)
-        if (i == name.size() || name[i] == ':') parts[n++] = name.substr(s, i - s), s = i + 1;
-    if (n < 3) return {};
-    std::string g = parts[0];
-    for (char& c : g)
-        if (c == '.') c = '/';
-    std::string file = parts[1] + "-" + parts[2] + (n == 4 ? "-" + parts[3] : "") + ".jar";
-    return g + "/" + parts[1] + "/" + parts[2] + "/" + file;
-}
-
 std::string substitute(const std::string& in, const std::map<std::string, std::string>& vars) {
     std::string out;
     for (std::size_t i = 0; i < in.size();) {
@@ -134,21 +104,85 @@ std::string default_mc_dir() {
 #endif
 }
 
-std::string find_java(const Config& c) {
+// Kurulum profili: launcher.json'daki java (kurulumda yazılır). Diğer profiller: sürümün istediği Mojang Java'sı.
+std::string find_java(const Config& c, const LaunchTarget& t, const std::string& component) {
     std::error_code ec;
-    if (!c.java.empty() && fs::exists(P(c.java), ec)) return c.java;
-    const char* exe = is_windows() ? "javaw.exe" : "java";
-    // Resmi launcher Turkce yerel ayarda klasoru noktasiz i ile ("w" U+0131 "ndows") adlandirabiliyor.
-    const char* const plats[] = {is_windows() ? "windows-x64" : "linux", "windows", "w\xC4\xB1ndows"};
-    const int nPlats = is_windows() ? 3 : 1;
-    for (int i = 0; i < nPlats; ++i) {
-        const fs::path rt = P(c.mcDir) / "runtime" / "java-runtime-delta" / P(plats[i]) / "java-runtime-delta" / "bin" / exe;
-        if (fs::exists(rt, ec)) return U(rt);
-    }
+    if (t.home && !c.java.empty() && fs::exists(P(c.java), ec)) return c.java;
+    const std::string rt = runtime_java(P(c.mcDir), component);
+    if (!rt.empty()) return rt;
+    if (!t.home && !c.java.empty() && fs::exists(P(c.java), ec)) return c.java;
     return is_windows() ? "javaw" : "java";  // PATH (Windows'ta CreateProcess PATH'te arar)
 }
 
+// Profil JSON'unu okur; inheritsFrom varsa üst sürümle birleştirir (kütüphaneler: önce alt; argümanlar: üst + alt).
+bool load_profile(const fs::path& mc, const std::string& id, Json& out, std::string& jarId, std::string& err) {
+    std::string text;
+    const fs::path f = mc / "versions" / id / (id + ".json");
+    if (!read_text(f, text)) {
+        err = "Surum dosyasi okunamadi: " + U(f);
+        return false;
+    }
+    if (!json_parse(text, out, &err)) return false;
+    jarId = id;
+    if (!out.has("inheritsFrom")) return true;
+    Json parent;
+    std::string pj;
+    if (!load_profile(mc, out["inheritsFrom"].str(), parent, pj, err)) return false;
+    jarId = pj;
+    Json merged = parent;
+    for (const auto& [k, v] : out.o) {
+        if (k == "libraries" || k == "arguments" || k == "inheritsFrom") continue;
+        merged.o[k] = v;
+    }
+    Json libs;
+    libs.type = Json::Arr;
+    for (const Json& l : out["libraries"].a) libs.a.push_back(l);
+    for (const Json& l : parent["libraries"].a) libs.a.push_back(l);
+    merged.o["libraries"] = libs;
+    for (const char* kind : {"jvm", "game"}) {
+        const Json& add = out["arguments"][kind];
+        if (add.type != Json::Arr) continue;
+        Json& dst = merged.o["arguments"].o[kind];
+        merged.o["arguments"].type = Json::Obj;
+        if (dst.type != Json::Arr) dst.type = Json::Arr;
+        for (const Json& x : add.a) dst.a.push_back(x);
+    }
+    out = merged;
+    return true;
+}
+
 } // namespace
+
+// Kural listesi: yoksa/boşsa izinli. Özellik (features) isteyen kurallar hiçbir zaman eşleşmez (demo, çözünürlük,
+// hızlı oyun kapalı). os.arch "x86" 64 bit sistemde eşleşmez.
+bool rules_allow(const Json& rules) {
+    if (rules.type != Json::Arr || rules.a.empty()) return true;
+    bool allow = false;
+    for (const Json& r : rules.a) {
+        bool match = true;
+        const Json& os = r["os"];
+        if (os.has("name") && os["name"].str() != os_name()) match = false;
+        if (os.has("arch") && os["arch"].str() == "x86") match = false;
+        if (r.has("features")) match = false;
+        if (match) allow = r["action"].str() == "allow";
+    }
+    return allow;
+}
+
+// "grup:ad:sürüm[:sınıflandırıcı]" -> grup/yolu/ad/sürüm/ad-sürüm[-sınıflandırıcı].jar
+std::string maven_path(const std::string& name) {
+    std::string parts[4];
+    int n = 0;
+    std::size_t s = 0;
+    for (std::size_t i = 0; i <= name.size() && n < 4; ++i)
+        if (i == name.size() || name[i] == ':') parts[n++] = name.substr(s, i - s), s = i + 1;
+    if (n < 3) return {};
+    std::string g = parts[0];
+    for (char& c : g)
+        if (c == '.') c = '/';
+    std::string file = parts[1] + "-" + parts[2] + (n == 4 ? "-" + parts[3] : "") + ".jar";
+    return g + "/" + parts[1] + "/" + parts[2] + "/" + file;
+}
 
 fs::path config_path() { return exe_dir() / "launcher.json"; }
 
@@ -184,6 +218,11 @@ bool config_load(Config& c, std::string& err) {
         c.gameWidth = 1280, c.gameHeight = 720;
     const Json& bench = j["benchmarkSkyOnly"];
     c.benchSkyOnly = bench.type == Json::Bool && bench.b;  // yalnızca açık true; başka her değer kapalı
+    c.selMc      = j["selMc"].str();
+    c.selLoader  = j["selLoader"].str("fabric") == "quilt" ? "quilt" : "fabric";
+    c.autoVersion = !(j["autoVersion"].type == Json::Bool && !j["autoVersion"].b);
+    c.msClientId = j["msClientId"].str();
+    c.language   = j["language"].str("tr");
     return true;
 }
 
@@ -198,7 +237,12 @@ bool config_save(const Config& c) {
     s += "  \"xmxMb\": " + std::to_string(c.xmxMb) + ",\n";
     s += "  \"gameWidth\": " + std::to_string(c.gameWidth) + ",\n";  // v1.2.3'ten beri okunuyor, yazılmıyordu
     s += "  \"gameHeight\": " + std::to_string(c.gameHeight) + ",\n";
-    s += std::string("  \"benchmarkSkyOnly\": ") + (c.benchSkyOnly ? "true" : "false") + "\n}\n";
+    s += std::string("  \"benchmarkSkyOnly\": ") + (c.benchSkyOnly ? "true" : "false") + ",\n";
+    s += "  \"selMc\": \"" + json_escape(c.selMc) + "\",\n";
+    s += "  \"selLoader\": \"" + json_escape(c.selLoader) + "\",\n";
+    s += std::string("  \"autoVersion\": ") + (c.autoVersion ? "true" : "false") + ",\n";
+    s += "  \"msClientId\": \"" + json_escape(c.msClientId) + "\",\n";
+    s += "  \"language\": \"" + json_escape(c.language) + "\"\n}\n";
     return write_text(config_path(), s);
 }
 
@@ -213,20 +257,27 @@ std::string offline_uuid(const std::string& name) {
     return r;
 }
 
-bool build_command(const Config& c, std::vector<std::string>& argv, std::string& err, std::string& warn) {
+LaunchTarget active_target(const Config& c) {
+    if (c.selMc.empty()) return {c.versionId, c.gameDir, true};
+    const std::string id = profile_id(c.selLoader, c.selMc);
+    return {id, U(P(c.mcDir) / "versions" / id), false};
+}
+
+Auth offline_auth(const std::string& name) {
+    Auth a;
+    a.name = name;
+    a.uuid = offline_uuid(name);
+    a.token = a.uuid;  // çevrimdışı: herhangi bir metin
+    return a;
+}
+
+bool build_command(const Config& c, const LaunchTarget& t, const Auth& auth, std::vector<std::string>& argv,
+                   std::string& err, std::string& warn) {
     const fs::path mc  = P(c.mcDir);
-    const fs::path ver = mc / "versions" / c.versionId;
-    std::string text;
-    if (!read_text(ver / (c.versionId + ".json"), text)) {
-        err = "Surum dosyasi okunamadi: " + U(ver / (c.versionId + ".json"));
-        return false;
-    }
     Json j;
-    if (!json_parse(text, j, &err)) return false;
-    if (j.has("inheritsFrom")) {
-        err = "inheritsFrom'lu surumler desteklenmiyor (" + j["inheritsFrom"].str() + ")";
-        return false;
-    }
+    std::string jarId;
+    if (!load_profile(mc, t.versionId, j, jarId, err)) return false;
+    const fs::path ver = mc / "versions" / t.versionId;
     const std::string mainClass = j["mainClass"].str();
     if (mainClass.empty()) {
         err = "mainClass yok";
@@ -257,42 +308,43 @@ bool build_command(const Config& c, std::vector<std::string>& argv, std::string&
         cp += sep;
     }
     if (missing > 3) warn += "... toplam " + std::to_string(missing) + " eksik kutuphane\n";
-    const fs::path jar = ver / (c.versionId + ".jar");
+    const fs::path jar = mc / "versions" / jarId / (jarId + ".jar");
     if (!fs::exists(jar, ec)) {
         err = "Oyun jar'i yok: " + U(jar);
         return false;
     }
     cp += U(jar);
 
-    const std::string uuid = offline_uuid(c.username);
     const std::map<std::string, std::string> vars = {
-        {"auth_player_name", c.username},
-        {"version_name", c.versionId},
-        {"game_directory", c.gameDir},
+        {"auth_player_name", auth.name},
+        {"version_name", t.versionId},
+        {"game_directory", t.gameDir},
         {"assets_root", U(mc / "assets")},
         {"game_assets", U(mc / "assets")},
         {"assets_index_name", j["assetIndex"]["id"].str(j["assets"].str())},
-        {"auth_uuid", uuid},
-        {"auth_access_token", uuid},  // çevrimdışı: herhangi bir metin
-        {"auth_session", uuid},
-        {"clientid", ""},
-        {"auth_xuid", ""},
-        {"user_type", "legacy"},
+        {"auth_uuid", auth.uuid},
+        {"auth_access_token", auth.token},
+        {"auth_session", auth.token},
+        {"clientid", auth.clientId},
+        {"auth_xuid", auth.xuid},
+        {"user_type", auth.userType},
         {"user_properties", "{}"},
         {"version_type", j["type"].str("release")},
         {"natives_directory", U(ver / "natives")},
         {"launcher_name", "PhotonPulseLauncher"},
-        {"launcher_version", "2.0.0"},
+        {"launcher_version", kLauncherVersion + 1},  // "v" olmadan
         {"classpath", cp},
         {"classpath_separator", std::string(1, sep)},
         {"library_directory", U(mc / "libraries")},
     };
 
     argv.clear();
-    argv.push_back(find_java(c));
+    argv.push_back(find_java(c, t, j["javaVersion"]["component"].str("java-runtime-delta")));
     argv.push_back("-Xmx" + std::to_string(c.xmxMb) + "M");
     argv.push_back("-Xms512M");
     argv.push_back("-Dhybridengine.launcher=1");  // mod, kendi launcher'ımızdan açıldığını bilir
+    // Oyun içi hesap ekranı (yalnızca HybridEngine profili, ana menü): şifreli hesap dosyasının yolu.
+    if (t.home) argv.push_back("-Dppl.accounts=" + U(mc / "photonpulse" / "accounts.bin"));
     if (j["arguments"].has("jvm")) {
         add_args(j["arguments"]["jvm"], vars, argv);
     } else {
@@ -308,7 +360,7 @@ bool build_command(const Config& c, std::vector<std::string>& argv, std::string&
     // Ultra Benchmark (benchmark.skyOnly=true) ile açılışta LWJGL'nin çağrı başı kontrolleri kapatılır. Normal oyunda
     // eklenmez: kontrolsüz hatalı bir GL çağrısı okunur bir istisna yerine JVM çökmesi verir.
     Props rp;
-    if (rp.load(P(c.gameDir) / "hybridengine" / "render.properties") && rp.get("benchmark.skyOnly", "false") == "true")
+    if (t.home && rp.load(P(c.gameDir) / "hybridengine" / "render.properties") && rp.get("benchmark.skyOnly", "false") == "true")
         argv.push_back("-Dorg.lwjgl.util.NoChecks=true");
     argv.push_back(mainClass);
     if (j["arguments"].has("game")) {

@@ -1,0 +1,378 @@
+// app.h — launcher durumu (App) ve sayfaların ortak yardımcıları. Sayfalar page_*.cpp dosyalarında.
+#pragma once
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <ctime>
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "imgui.h"
+#include "accounts.h"
+#include "bgwatch.h"
+#include "i18n.h"
+#include "job.h"
+#include "launch.h"
+#include "modpack.h"
+#include "modscan.h"
+#include "props.h"
+#include "skin.h"
+#include "ui.h"
+#include "versions.h"
+#include "viaproto.h"
+
+namespace hl {
+
+// OYNA öncesi mod hazırlığı (Job içinde): mod klasörü taranır, sürüm seçilir; apply ise sürüm kurulur,
+// eksik bağımlılıklar indirilir ve kullanıcı modları profile eşitlenir.
+struct ModPrep {
+    ModPlan      plan;
+    LaunchTarget target;
+    std::string  selMc, selLoader, err;
+};
+bool prepare_mods(const Config& c, std::vector<std::string> candidates, bool apply, ModPrep& r, Job& job);
+
+struct App {
+    Config cfg;
+    SkinEditor skin;
+    std::vector<std::string> log;
+    char name[32] = {0};
+    char java[1024] = {0};
+    char mcDir[1024] = {0};
+    char gameDir[1024] = {0};
+    char version[128] = {0};
+    long lastPid = 0;
+    PackStatus pack;
+    Props render;  // render.properties
+    Props eng;     // hybridengine.properties (mod HybridEngineClient okur; satırlar ve yorumlar korunur)
+    bool viaLoaded = false, viaInstalled = false;  // ViaFabricPlus (sunucu protokolü); OYNA sonrası yeniden okunur
+    std::string viaCur;
+    Job job;                          // tek seferlik arka plan işi (indirme, giriş, çeviri)
+    std::vector<McVersion> versions;  // 1.21.7 sonrası kararlı sürümler (istek üzerine çekilir)
+    bool versionsLoaded = false;
+    std::string versionsErr;
+    ModPlan modPlan;                  // son mod taraması (Modlar sayfası)
+    bool modsScanned = false;
+    AccountStore accs;                // <mcDir>/photonpulse/accounts.bin (şifreli)
+    std::vector<std::string> unlocked;  // bu oturumda şifresi girilmiş hesaplar (Şifreli/Mail)
+    bool askUnlock = false;           // OYNA: kilitli hesap için şifre penceresi
+    std::map<std::string, std::string> langTable;  // seçili dilin çevirileri (önbellek dosyasından)
+
+    int langMissing = 0;  // seçili dilde çevirisi olmayan metin sayısı
+
+    // Dil: önbellek dosyası varsa ağsız yüklenir. Eksik metin varsa ve update (ya da hiç önbellek yoksa) Job ile çevrilir.
+    void set_language(const std::string& code, bool update) {
+        if (code == "tr") {
+            i18n_set("tr", {});
+            langTable.clear();
+            langMissing = 0;
+            if (cfg.language != "tr") cfg.language = "tr", config_save(cfg);
+            return;
+        }
+        std::map<std::string, std::string> table;
+        const fs::path file = i18n_path(cfg.gameDir, code);
+        const bool cached = i18n_load(file, table);
+        const int missing = i18n_missing(table);
+        if (cached && (missing == 0 || !update)) {
+            apply_language(code, std::move(table));
+            return;
+        }
+        if (job.busy()) return;
+        auto t = std::make_shared<std::map<std::string, std::string>>(std::move(table));
+        auto err = std::make_shared<std::string>();
+        job.start(T("Dil dosyası hazırlanıyor"),
+                  [code, t, err, src = i18n_sources()](Job& j) { return i18n_translate(code, src, *t, j, *err); },
+                  [this, code, file, t, err](bool ok) {
+                      if (!ok) return add("Çeviri tamamlanamadı: " + *err);
+                      if (!i18n_save(file, *t)) add("Dil dosyası yazılamadı: " + U(file));
+                      apply_language(code, *t);
+                      add("Dil: " + code + " (" + U(file) + ")");
+                  });
+    }
+    void apply_language(const std::string& code, std::map<std::string, std::string> table) {
+        langMissing = i18n_missing(table);
+        langTable = table;
+        i18n_set(code, std::move(table));
+        if (cfg.language != code) cfg.language = code, config_save(cfg);
+    }
+
+    fs::path accounts_file() const { return accounts_path(cfg.mcDir); }
+    // Hesap dosyasını açar; boşsa mevcut oyuncu adından bir Şifresiz hesap oluşturur.
+    void load_accounts() {
+        std::string err;
+        if (!accounts_load(accounts_file(), accs, err)) {
+            add("Hesap dosyası açılamadı (" + err + "); yeni dosya oluşturulmayacak: " + U(accounts_file()));
+            accs = AccountStore{};
+            accsBroken = true;
+            Account a;  // yalnızca bellekte: oyun yine çevrimdışı açılabilsin
+            a.id = "local";
+            a.name = valid_username(cfg.username) ? cfg.username : "Player";
+            a.uuid = offline_uuid(a.name);
+            accs.list.push_back(a);
+            accs.active = a.id;
+            return;
+        }
+        bool dirty = false;
+        if (accs.deviceFip.empty()) accs.deviceFip = "fip_" + random_hex(8), accs.deviceId = "ppl_" + random_hex(8), dirty = true;
+        if (accs.list.empty()) {
+            Account a;
+            a.id = random_hex(8);
+            a.name = valid_username(cfg.username) ? cfg.username : "Player";
+            a.uuid = offline_uuid(a.name);
+            accs.list.push_back(a);
+            accs.active = a.id;
+            dirty = true;
+        }
+        if (!accs.find(accs.active)) accs.active = accs.list.front().id, dirty = true;
+        if (dirty) save_accounts();
+        sync_active_name();
+    }
+    bool accsBroken = false;  // dosya var ama açılamadı (başka kullanıcı/bozuk): üzerine yazılmaz
+    void save_accounts() {
+        if (accsBroken) return add("Hesap dosyası açılamadığı için değişiklik kaydedilmedi");
+        std::string err;
+        if (!accounts_save(accounts_file(), accs, err)) add("Hesaplar kaydedilemedi: " + err);
+    }
+    void sync_active_name() {
+        const Account* a = accs.active_account();
+        if (a && a->name != cfg.username) {
+            cfg.username = a->name;
+            std::snprintf(name, sizeof(name), "%s", cfg.username.c_str());
+            config_save(cfg);
+        }
+    }
+    bool is_unlocked(const std::string& id) const {
+        return std::find(unlocked.begin(), unlocked.end(), id) != unlocked.end();
+    }
+    void select_account(const std::string& id) {
+        if (!accs.find(id) || accs.active == id) return;
+        accs.active = id;
+        save_accounts();
+        sync_active_name();
+        add("Hesap: " + cfg.username);
+    }
+
+    fs::path render_path() const { return P(cfg.gameDir) / "hybridengine" / "render.properties"; }
+    fs::path eng_path() const { return P(cfg.gameDir) / "hybridengine" / "hybridengine.properties"; }
+    fs::path bg_state_path() const { return P(cfg.gameDir) / "hybridengine" / "bg_state.txt"; }
+    void check_pack() {
+        pack = modpack_verify(P(cfg.gameDir));
+        add("Modpack: " + modpack_summary(pack));
+    }
+    // Kilit kuruluysa oyun yalnızca temiz paketle başlar; onarılamazsa başlatılmaz.
+    bool enforce_pack() {
+        pack = modpack_verify(P(cfg.gameDir));
+        if (!pack.hasManifest && pack.err.empty()) {
+            add("Modpack kilidi kurulu degil (tools/install.ps1); kilitsiz baslatiliyor.");
+            return true;
+        }
+        if (pack.clean()) {
+            add("Modpack: " + modpack_summary(pack));
+            return true;
+        }
+        add("Modpack onariliyor: " + modpack_summary(pack));
+        std::string err;
+        if (!modpack_repair(P(cfg.gameDir), pack, err)) {
+            add("Modpack onarilamadi, oyun baslatilmadi: " + err);
+            return false;
+        }
+        add("Modpack onarildi: " + modpack_summary(pack));
+        return true;
+    }
+
+    void add(const std::string& line) {
+        char ts[16];
+        const std::time_t t = std::time(nullptr);
+        std::strftime(ts, sizeof(ts), "%H:%M:%S ", std::localtime(&t));
+        log.push_back(ts + line);
+        write_text(exe_dir() / "launcher.log", [&] {
+            std::string all;
+            for (const auto& l : log) all += l + "\n";
+            return all;
+        }());
+    }
+    void sync_from_cfg() {
+        std::snprintf(name, sizeof(name), "%s", cfg.username.c_str());
+        std::snprintf(java, sizeof(java), "%s", cfg.java.c_str());
+        std::snprintf(mcDir, sizeof(mcDir), "%s", cfg.mcDir.c_str());
+        std::snprintf(gameDir, sizeof(gameDir), "%s", cfg.gameDir.c_str());
+        std::snprintf(version, sizeof(version), "%s", cfg.versionId.c_str());
+        skin.slim = cfg.skinModel == "slim";
+    }
+    fs::path skin_path() const { return P(cfg.gameDir) / "hybridengine" / "skin.png"; }
+
+    void save_skin() {
+        std::string err;
+        if (!skin.save_png(U(skin_path()), err)) {
+            add(err);
+            return;
+        }
+        cfg.skinModel = skin.slim ? "slim" : "classic";
+        write_text(P(cfg.gameDir) / "hybridengine" / "skin_model.txt", cfg.skinModel + "\n");
+        config_save(cfg);
+        skin.changed = false;
+        add("Skin kaydedildi (" + cfg.skinModel + "): " + U(skin_path()) + " — oyunda otomatik uygulanır.");
+    }
+
+    // Sürüm listesi (Mojang): arayüzü bekletmeden Job içinde çekilir.
+    void fetch_versions() {
+        if (job.busy() || versionsLoaded) return;
+        auto out = std::make_shared<std::vector<McVersion>>();
+        auto err = std::make_shared<std::string>();
+        job.start("Sürüm listesi", [out, err](Job&) { return versions_fetch(*out, *err); },
+                  [this, out, err](bool ok) {
+                      versionsLoaded = ok;
+                      versionsErr = ok ? "" : *err;
+                      if (ok) versions = *out;
+                      else add("Sürüm listesi alınamadı: " + *err);
+                  });
+    }
+
+    std::vector<std::string> version_ids() const {
+        std::vector<std::string> ids;
+        for (const auto& v : versions) ids.push_back(v.id);
+        return ids;
+    }
+
+    // Seçim değiştiyse kaydeder, mod sonucunu günlüğe yazar.
+    void apply_prep(const ModPrep& r) {
+        modPlan = r.plan;
+        modsScanned = true;
+        for (const auto& n : r.plan.notes) add(n);
+        for (const auto& m : r.plan.mods)
+            if (!m.problem.empty()) add("Mod eklenmedi: " + m.file + " (" + m.problem + ")");
+        if (r.selMc != cfg.selMc || (!r.selMc.empty() && r.selLoader != cfg.selLoader)) {
+            cfg.selMc = r.selMc;
+            if (!r.selMc.empty()) cfg.selLoader = r.selLoader;
+            config_save(cfg);
+            add("Sürüm: " + (r.selMc.empty() ? std::string(kHomeMc) + " (HybridEngine)" : r.selMc + " (" + r.selLoader + ")"));
+        }
+    }
+
+    // Modlar sayfası: yalnızca tarar ve planlar (indirme/kopyalama yok).
+    void scan_mods_ui() {
+        if (job.busy()) return;
+        auto r = std::make_shared<ModPrep>();
+        job.start("Mod klasörü taranıyor", [c = cfg, ids = version_ids(), r](Job& j) { return prepare_mods(c, ids, false, *r, j); },
+                  [this, r](bool ok) {
+                      if (!ok) return add("Mod taraması başarısız: " + r->err);
+                      modPlan = r->plan;
+                      modsScanned = true;
+                  });
+    }
+
+    // OYNA: mod klasörü taranır, gerekirse sürüm seçilip kurulur, modlar eşitlenir; bitince oyun başlatılır.
+    // Kilitli hesapta önce şifre sorulur (askUnlock); Microsoft belirteci gerekiyorsa hazırlık işinde yenilenir.
+    void play() {
+        if (job.busy()) return;
+        const Account* cur = accs.active_account();
+        if (!cur) return add("Başlatılamadı: hesap yok (Hesaplar sayfası)");
+        if (cur->locked() && !is_unlocked(cur->id)) {
+            askUnlock = true;
+            return;
+        }
+        auto r = std::make_shared<ModPrep>();
+        auto acc = std::make_shared<Account>(*cur);
+        auto aerr = std::make_shared<std::string>();
+        job.start(T("Hazırlanıyor"),
+                  [c = cfg, ids = version_ids(), r, acc, aerr](Job& j) {
+                      if (acc->type == AccType::Microsoft) {
+                          j.stage("Microsoft oturumu denetleniyor");
+                          if (!ms_refresh_if_needed(c.msClientId, *acc, *aerr)) return r->err = *aerr, false;
+                      }
+                      return prepare_mods(c, ids, true, *r, j);
+                  },
+                  [this, r, acc](bool ok) {
+                      if (Account* a = accs.find(acc->id); a && (a->mcToken != acc->mcToken || a->msRefresh != acc->msRefresh)) {
+                          *a = *acc;  // yenilenen Microsoft belirteci
+                          save_accounts();
+                      }
+                      if (!ok) return add("Başlatılamadı: " + r->err);
+                      apply_prep(*r);
+                      launch(r->target, account_auth(*acc, cfg.msClientId));
+                  });
+    }
+
+    void launch(const LaunchTarget& t, const Auth& auth) {
+        std::vector<std::string> argv;
+        std::string err, warn;
+        if (!build_command(cfg, t, auth, argv, err, warn)) {
+            add("Başlatılamadı: " + err);
+            return;
+        }
+        if (!warn.empty()) add(warn);
+        if (t.home && !enforce_pack()) return;
+        if (skin.changed) save_skin();
+        // launcher.json'daki Ultra benchmark seçimi mod ayarına aktarılır (dosya elle değiştirilmiş olabilir).
+        // Var olup okunamayan render.properties'e yazılmaz; dosya yoksa ve seçim kapalıysa mod varsayılanı zaten kapalı.
+        {
+            const char* want = cfg.benchSkyOnly ? "true" : "false";
+            std::error_code ec;
+            const bool readable = render.load(render_path()) || !fs::exists(render_path(), ec);
+            if (readable && render.get("benchmark.skyOnly", "false") != want) {
+                render.set("benchmark.skyOnly", want);
+                add(render.save(render_path()) ? std::string("Kaydedildi: benchmark.skyOnly = ") + want
+                                               : std::string("render.properties yazılamadı"));
+            }
+        }
+        viaLoaded = false;  // onarım ViaFabricPlus jar'ını yeni kurmuş olabilir
+        // Linux Oyun Modu: Feral GameMode (gamemoderun) varsa oyun onunla sarmalanır; yoksa nice -5 denenir
+        // (oyun bu thread'in nice değerini devralır). Ses sunucuları ve müzik uygulamaları mod tarafında korunur.
+        int oldNice = 0;
+        bool niced = false;
+        if (!is_windows() && eng.get("bg.gameMode", "false") == "true") {
+            const std::string gm = find_in_path("gamemoderun");
+            if (!gm.empty()) {
+                argv.insert(argv.begin(), gm);
+                add("Oyun Modu: gamemoderun ile başlatılıyor (" + gm + ")");
+            } else {
+                std::string nerr;
+                niced = set_thread_nice(-5, oldNice, nerr);
+                add(niced ? std::string("Oyun Modu: gamemoderun yok; oyun nice -5 ile başlatılıyor")
+                          : "Oyun Modu: gamemoderun yok, nice -5 için yetki yok (" + nerr + "); normal öncelik");
+            }
+        }
+        const long pid = spawn_detached(argv, P(t.gameDir), exe_dir() / "game_output.log", err, true);  // ABOVE_NORMAL
+        if (niced) {
+            int ignored = 0;
+            std::string nerr;
+            set_thread_nice(oldNice, ignored, nerr);  // nice'ı geri yükseltmek her zaman izinli
+        }
+        if (!pid) {
+            add("Başlatılamadı: " + err);
+            return;
+        }
+        lastPid = pid;
+        // Oyun sert çökerse askıdaki süreçleri bekçi çözer (launcher kapansa da sürer).
+        if (is_windows() && eng.get("bg.enabled", "true") != "false") {
+            std::string werr;
+            if (!bg_watch_spawn(pid, bg_state_path(), werr)) add("Oyun Modu bekçisi başlatılamadı: " + werr);
+        }
+        add("Oyun başlatıldı (PID " + std::to_string(pid) + ", " + auth.name + (auth.userType == "msa" ? " [Microsoft]" : "") +
+            ", " + t.versionId + ", -Xmx" +
+            std::to_string(cfg.xmxMb) + "M, " + std::to_string(cfg.gameWidth) + "x" + std::to_string(cfg.gameHeight) +
+            ")");
+    }
+};
+
+// Serbest aralıklar: mod tarafıyla aynı (RenderScale.MIN_SCALE/MAX_SCALE/MAX_BIAS, FrameGen.MIN_FACTOR/MAX_FACTOR).
+constexpr int kScaleMin = 5, kScaleMax = 100, kFactorMin = 2, kFactorMax = 8;
+constexpr float kBiasMax = 4.f;
+
+int         parse_int(const std::string& s, int def);
+float       parse_float(const std::string& s, float def);
+std::string fmt2(float v);
+void        commit_prop(App& a, Props& p, const fs::path& path, const std::string& key, const std::string& val);
+
+void page_play(App& a);
+void page_accounts(App& a);
+void unlock_popup(App& a);  // OYNA'da kilitli hesap şifresi (her karede çağrılır)
+void page_mods(App& a);
+void page_perf(App& a);
+void page_skin(App& a);
+void page_settings(App& a);
+
+} // namespace hl

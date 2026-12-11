@@ -9,7 +9,7 @@ namespace hl {
 
 // Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
 inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
-inline constexpr const char* kLauncherVersion = "v2.0.0";
+inline constexpr const char* kLauncherVersion = "v3.0.0";
 
 struct Config {
     std::string mcDir;            // .minecraft kökü (libraries, assets, versions)
@@ -22,7 +22,32 @@ struct Config {
     int         gameWidth = 1280;   // oyun penceresi: --width / --height
     int         gameHeight = 720;
     bool        benchSkyOnly = false;  // Ultra benchmark: mod benchmark.skyOnly (render.properties), varsayılan kapalı
+    // v3: seçili sürüm. selMc boşsa kurulum profili (versionId/gameDir, HybridEngine 1.21.7) açılır; doluysa launcher'ın
+    // kurduğu profil: versions/ppl-<loader>-<selMc> (HybridEngine'siz).
+    std::string selMc;
+    std::string selLoader = "fabric";  // fabric | quilt
+    bool        autoVersion = true;    // mod klasöründeki modlara göre sürümü otomatik seç
+    std::string msClientId;            // Microsoft girişi için Azure uygulama kimliği (boşsa Microsoft hesabı kapalı)
+    std::string language = "tr";       // arayüz dili (Google çeviri önbelleği: <gameDir>/hybridengine/language/<dil>.bin)
 };
+
+// Oyunun açılacağı profil: sürüm JSON'u kimliği ve oyun klasörü.
+struct LaunchTarget {
+    std::string versionId;
+    std::string gameDir;
+    bool        home = true;  // kurulum profili (HybridEngine)
+};
+LaunchTarget active_target(const Config& c);
+
+// Oturum bilgisi: çevrimdışı hesaplarda userType "legacy", Microsoft'ta "msa".
+struct Auth {
+    std::string name, uuid, token, userType = "legacy", xuid, clientId;
+};
+Auth offline_auth(const std::string& name);
+
+struct Json;
+bool        rules_allow(const Json& rules);           // Mojang kütüphane/argüman kuralları
+std::string maven_path(const std::string& name);      // "grup:ad:sürüm[:sınıf]" -> göreli jar yolu
 
 fs::path config_path();  // <exe klasörü>/launcher.json
 bool     config_load(Config& c, std::string& err);  // dosya yoksa varsayılanlar + false
@@ -31,7 +56,9 @@ bool     valid_username(const std::string& n);  // 3-16, [A-Za-z0-9_]
 
 std::string offline_uuid(const std::string& name);  // UUID v3("OfflinePlayer:" + ad), tiresiz
 
-// argv[0] = java. Eksik kütüphaneler 'warn'a eklenir (başlatmayı engellemez).
-bool build_command(const Config& c, std::vector<std::string>& argv, std::string& err, std::string& warn);
+// argv[0] = java. Eksik kütüphaneler 'warn'a eklenir (başlatmayı engellemez). inheritsFrom'lu profiller (Fabric/Quilt)
+// üst sürümle birleştirilir.
+bool build_command(const Config& c, const LaunchTarget& t, const Auth& auth, std::vector<std::string>& argv,
+                   std::string& err, std::string& warn);
 
 } // namespace hl

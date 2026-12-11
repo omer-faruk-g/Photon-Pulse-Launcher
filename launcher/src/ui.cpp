@@ -13,7 +13,9 @@ Fonts g_font;
 
 namespace {
 ImFont* add_font(std::initializer_list<const char*> paths, float size) {
-    static const ImWchar ranges[] = {0x0020, 0x00FF, 0x0100, 0x017F, 0x2014, 0x2014, 0};  // Latin + Türkçe + —
+    // Latin (Türkçe, Latin Genişletilmiş A/B, Vietnamca) + Yunan + Kiril + noktalama (arayüz dilleri: i18n.cpp kLangs).
+    static const ImWchar ranges[] = {0x0020, 0x00FF, 0x0100, 0x024F, 0x0300, 0x036F, 0x0370, 0x03FF, 0x0400, 0x052F,
+                                     0x1E00, 0x1EFF, 0x2010, 0x205E, 0x20AC, 0x20AC, 0};
     for (const char* f : paths) {
         std::error_code ec;
         if (fs::exists(f, ec))

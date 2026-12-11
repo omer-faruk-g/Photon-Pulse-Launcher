@@ -2,7 +2,7 @@
 
 Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft 1.21.7 (Fabric).
 
-Core version: **v2.0.0**
+Core version: **v3.0.0**
 
 [English](#english) | [Türkçe](#türkçe)
 
@@ -44,7 +44,16 @@ If you find this project useful, you can support its development on **[Buy Me a 
 - **Star rendering toggle** (disable stars)
 - **Ultra Benchmark mode** (sky-only scene, skips terrain updates and non-player ticking). The screen still receives display-rate frames (60 on a 60 Hz panel); on the other loop frames the GUI, the final screen copy, the main/world target clears and the whole world pass (camera, lighting, fog, sky and the world upscale) are skipped. Those frames send no draw calls to the GPU (empty frames), so its loop FPS is not comparable to normal play
 - **Multi-version support via ViaFabricPlus**: connect to servers from 1.8.x to 1.21.7
-- **Offline login** (offline UUID)
+- **Minecraft versions after 1.21.7** (up to the latest release) with Fabric or Quilt. HybridEngine itself runs only on the 1.21.7 profile; other versions start without it. Game files and the matching Java runtime are downloaded on the first PLAY
+- **Mod folder**: drop Fabric/Quilt mod jars into `<.minecraft>/photonpulse/mods`. On PLAY the launcher scans them, can switch to the newest version that fits all of them, downloads missing dependencies from Modrinth and syncs them into the profile. Forge and NeoForge mods are not supported
+- **Accounts** stored encrypted in `<.minecraft>/photonpulse/accounts.bin` (Windows DPAPI, Linux ChaCha20-Poly1305), five types:
+  - *Offline* (name only)
+  - *Password* (name + local password, stored as a PBKDF2-HMAC-SHA256 hash)
+  - *Mail* (e-mail + name + local password; no mail is sent)
+  - *Microsoft* (device code login through Xbox Live and Minecraft services; needs an Azure app client ID in `launcher.json` as `msClientId`)
+  - *PhotonChat* (links the launcher to a PhotonChat account: send a request to `CODE@https://server`, approve it in the app, then enter the code the app shows)
+- **In-game account switch** on the title screen (1.21.7 HybridEngine profile)
+- **Launcher language**: Turkish is the source language; other Latin, Cyrillic and Greek script languages are translated once with Google Translate when selected and cached in `<gameDir>/hybridengine/language/<code>.bin`
 - Windows and Linux builds for the launcher and the native engine
 
 ### Benchmark results
@@ -152,7 +161,16 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
 - **Yıldız çizimini kapatma**
 - **Ultra Benchmark modu** (yalnızca gökyüzü sahnesi; arazi güncellemesi ve oyuncu dışı tick atlanır). Ekrana yine ekran Hz kadar kare gider (60 Hz panelde 60); döngünün diğer karelerinde GUI, ekrana son kopya, ana/dünya hedefi temizlikleri ve dünya geçişinin tamamı (kamera, ışık, sis, gökyüzü ve dünya büyütmesi) atlanır. Bu kareler GPU'ya çizim göndermez (boş karelerdir), yani döngü FPS'i normal oyunla karşılaştırılamaz
 - **ViaFabricPlus ile çoklu sürüm desteği**: 1.8.x ile 1.21.7 arası sunuculara bağlanma
-- **Çevrimdışı giriş** (offline UUID)
+- **1.21.7 sonrası Minecraft sürümleri** (en son sürüme kadar), Fabric ya da Quilt ile. HybridEngine yalnızca 1.21.7 profilinde çalışır; diğer sürümler HybridEngine olmadan açılır. Oyun dosyaları ve uygun Java ilk OYNA'da indirilir
+- **Mod klasörü**: Fabric/Quilt mod jar'larını `<.minecraft>/photonpulse/mods` klasörüne bırak. OYNA'da launcher bunları tarar, hepsine uyan en yeni sürüme geçebilir, eksik bağımlılıkları Modrinth'ten indirir ve profile eşitler. Forge ve NeoForge modları desteklenmez
+- **Hesaplar** `<.minecraft>/photonpulse/accounts.bin` dosyasında şifreli saklanır (Windows DPAPI, Linux ChaCha20-Poly1305), beş tür:
+  - *Şifresiz* (yalnızca ad)
+  - *Şifreli* (ad + yerel şifre, PBKDF2-HMAC-SHA256 özeti olarak)
+  - *Mail* (e-posta + ad + yerel şifre; e-posta gönderilmez)
+  - *Microsoft* (cihaz kodu ile Xbox Live ve Minecraft hizmetleri girişi; `launcher.json` içinde `msClientId` olarak bir Azure uygulama kimliği gerekir)
+  - *PhotonChat* (launcher'ı bir PhotonChat hesabına bağlar: `KOD@https://sunucu` adresine istek gönder, uygulamada onayla, uygulamanın gösterdiği kodu gir)
+- **Oyun içi hesap değiştirme** ana menüde (1.21.7 HybridEngine profili)
+- **Launcher dili**: kaynak dil Türkçe; diğer Latin, Kiril ve Yunan alfabeli diller seçildiğinde Google Çeviri ile bir kez çevrilir ve `<gameDir>/hybridengine/language/<kod>.bin` olarak saklanır
 - Launcher ve native motor için Windows ve Linux derlemeleri
 
 ### Benchmark sonuçları
