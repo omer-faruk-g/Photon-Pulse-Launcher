@@ -23,3 +23,6 @@ bin/
 out/
 mod/.idea/
 *.log
+
+# Gradle wrapper JAR is tracked (validated in CI)
+!mod/gradle/wrapper/gradle-wrapper.jar

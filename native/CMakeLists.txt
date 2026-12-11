@@ -31,6 +31,8 @@ endif()
 if(NOT EXISTS "${LUAJIT_LIB}")
   message(FATAL_ERROR "LuaJIT statik kutuphanesi yok: ${LUAJIT_LIB}")
 endif()
+# luajit.h derleme sırasında üretilir (v2.1 rolling): başlıkları kütüphanenin derlendiği klasörden de al.
+get_filename_component(LUAJIT_LIB_DIR "${LUAJIT_LIB}" DIRECTORY)
 
 # Lua script'lerini C++ ham string literali olarak göm; script değişince yeniden yapılandır.
 function(embed_lua name)
@@ -56,7 +58,7 @@ else()
 endif()
 
 add_library(engine SHARED src/engine.cpp src/lua_bridge.cpp src/controller.cpp src/cull_scalar.cpp src/cull_avx2.cpp ${PLATFORM_SRC})
-target_include_directories(engine PRIVATE ${JNI_INC} "${LUAJIT_SRC}" "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_include_directories(engine PRIVATE ${JNI_INC} "${LUAJIT_LIB_DIR}" "${LUAJIT_SRC}" "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_compile_options(engine PRIVATE ${HYBRID_OPTS})
 target_link_libraries(engine PRIVATE "${LUAJIT_LIB}")
 if(WIN32)
@@ -83,7 +85,7 @@ target_link_options(ring_test PRIVATE ${EXE_STATIC})
 
 # LOD kontrolcüsü: histerezis senaryoları + worker thread'li uçtan uca
 add_executable(controller_test tests/controller_test.cpp src/lua_bridge.cpp src/controller.cpp)
-target_include_directories(controller_test PRIVATE src "${LUAJIT_SRC}" "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_include_directories(controller_test PRIVATE src "${LUAJIT_LIB_DIR}" "${LUAJIT_SRC}" "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_compile_options(controller_test PRIVATE ${HYBRID_OPTS})
 target_link_libraries(controller_test PRIVATE "${LUAJIT_LIB}")
 target_link_options(controller_test PRIVATE ${EXE_STATIC})
