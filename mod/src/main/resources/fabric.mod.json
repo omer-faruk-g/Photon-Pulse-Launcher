@@ -7,7 +7,7 @@
 	"license": "All-Rights-Reserved",
 	"icon": "assets/hybridengine/icon.png",
 	"environment": "client",
-	"mixins": ["hybridengine.mixins.json", "hybridengine.render.mixins.json"],
+	"mixins": ["hybridengine.mixins.json", "hybridengine.render.mixins.json", "hybridengine.hud.mixins.json"],
 	"entrypoints": {
 		"preLaunch": ["com.hybridengine.pack.ModpackLock"],
 		"client": ["com.hybridengine.HybridEngineClient", "com.hybridengine.render.RenderScale"]

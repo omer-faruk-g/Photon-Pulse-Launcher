@@ -298,7 +298,7 @@ int main(int argc, char** argv) {
     app.load_accounts();
     app.load_held();
     app.watch.wake = [] { glfwPostEmptyEvent(); };  // oyun kapanınca çökme doktoru beklemeden çalışsın
-    if (!shot) crash_check_previous(app);  // launcher kapalıyken oluşan çökme raporu
+    crash_check_previous(app);  // launcher kapalıyken oluşan çökme raporu
     const std::string lang = langArg ? langArg : app.cfg.language;
     if (lang != "tr") {  // yalnızca önbellek: açılışta ağ kullanılmaz
         std::map<std::string, std::string> table;

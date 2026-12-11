@@ -111,14 +111,16 @@ void crash_popup(App& a) {
     ImGui::Dummy(ImVec2(0, 6));
 
     bool close = false;
-    if (!d.jar.empty() && accent_button(T("Sorunlu modu devre dışı bırak"), ImVec2(0, 0))) {
-        std::string err;
-        if (crash_disable_jar(a.user_dir(), d.jar, err)) {
-            a.add("Devre dışı bırakıldı (.disabled_by_ppl): " + d.jar + ". Modlar sayfasından geri alınabilir.");
-            a.modsScanned = false;
-            close = true;
-        } else {
-            a.add("Mod taşınamadı: " + err);
+    if (!d.jar.empty()) {
+        if (accent_button(T("Sorunlu modu devre dışı bırak"), ImVec2(0, 0))) {
+            std::string err;
+            if (crash_disable_jar(a.user_dir(), d.jar, err)) {
+                a.add("Devre dışı bırakıldı (.disabled_by_ppl): " + d.jar + ". Modlar sayfasından geri alınabilir.");
+                a.modsScanned = false;
+                close = true;
+            } else {
+                a.add("Mod taşınamadı: " + err);
+            }
         }
         ImGui::SameLine();
     }
@@ -132,17 +134,16 @@ void crash_popup(App& a) {
         ImGui::EndDisabled();
         ImGui::SameLine();
     }
-    if (d.kind == CrashKind::OutOfMemory && a.cfg.xmxMb < 16384 && ImGui::Button(T("Belleği 2 GB artır"))) {
-        a.cfg.xmxMb = std::min(16384, a.cfg.xmxMb + 2048);
-        config_save(a.cfg);
-        a.add("Bellek: " + std::to_string(a.cfg.xmxMb) + " MB");
-        close = true;
-    }
-    if (d.kind == CrashKind::HeapTooBig && a.cfg.xmxMb > 1024 && ImGui::Button(T("Belleği 2 GB düşür"))) {
-        a.cfg.xmxMb = std::max(1024, a.cfg.xmxMb - 2048);
-        config_save(a.cfg);
-        a.add("Bellek: " + std::to_string(a.cfg.xmxMb) + " MB");
-        close = true;
+    const bool more = d.kind == CrashKind::OutOfMemory && a.cfg.xmxMb < 16384;
+    const bool less = d.kind == CrashKind::HeapTooBig && a.cfg.xmxMb > 1024;
+    if (more || less) {
+        if (accent_button(more ? T("Belleği 2 GB artır") : T("Belleği 2 GB düşür"), ImVec2(0, 0))) {
+            a.cfg.xmxMb = more ? std::min(16384, a.cfg.xmxMb + 2048) : std::max(1024, a.cfg.xmxMb - 2048);
+            config_save(a.cfg);
+            a.add("Bellek: " + std::to_string(a.cfg.xmxMb) + " MB");
+            close = true;
+        }
+        ImGui::SameLine();
     }
     if (!d.source.empty()) {
         if (ImGui::Button(T("Rapor klasörünü aç")) && !open_folder(P(d.source).parent_path())) a.add("Klasör açılamadı");

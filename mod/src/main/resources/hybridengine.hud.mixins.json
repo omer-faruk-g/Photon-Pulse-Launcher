@@ -1,0 +1,15 @@
+{
+	"required": true,
+	"package": "com.hybridengine.mixin.hud",
+	"plugin": "com.hybridengine.hud.HudMixinPlugin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"CpsMouseMixin",
+		"PingPongMixin",
+		"ZoomFovMixin",
+		"ZoomMouseMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

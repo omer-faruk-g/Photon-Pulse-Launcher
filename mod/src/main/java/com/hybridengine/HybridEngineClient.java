@@ -9,6 +9,9 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
 
+import com.hybridengine.hud.HudConfig;
+import com.hybridengine.hud.PvpHud;
+import com.hybridengine.hud.SelfTestHud;
 import com.hybridengine.render.RenderScale;
 
 import net.fabricmc.api.ClientModInitializer;
@@ -38,7 +41,7 @@ import org.slf4j.LoggerFactory;
 public final class HybridEngineClient implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("HybridEngine");
     /** Launcher ile ortak sürüm etiketi (launch.h kLauncherName + kLauncherVersion). */
-    public static final String PPL_TAG = "Photon Pulse Launcher (PPL) v3.2.0";
+    public static final String PPL_TAG = "Photon Pulse Launcher (PPL) v3.3.0";
 
     private static final double DEFAULT_TARGET_MS = 0.28;  // 3500 FPS
     private static final int UNLIMITED_FPS = 260;           // vanilla kaydırıcının "Sınırsız" değeri
@@ -70,6 +73,10 @@ public final class HybridEngineClient implements ClientModInitializer {
     private static int hudFps = -2, hudShown = -2;  // son çizilen sade satırın değerleri (değişmezse yeniden kurulmaz)
     // hud.detailed=true: ayrıntılı satırlar F3 kapalıyken de çizilir. Varsayılan false: yalnızca "FPS: N".
     private static boolean hudDetailed;
+    // v3.3: launcher'daki "FPS Sayacı" kutucuğu (hud.fps). Kapalıyken sade "FPS: N" satırı çizilmez (hata metni çizilir).
+    private static boolean hudFpsOn = true;
+    /** v3.3: HybridEngine satırlarının altındaki ilk boş satır (PvpHud CPS/Ping satırlarını buradan çizer). */
+    public static int hudNextY = 4;
     // Kare istatistikleri (native 2 s'lik pencere). Dizi bir kez ayrılır; okuma seqlock, tahsissiz.
     private static final float[] stats = new float[NativeBridge.STAT_COUNT];
     private static final int STATS_LOG_EVERY_SEQ = 10;  // seq pencere başına +2: 5 pencere = 10 s'de bir log
@@ -114,6 +121,11 @@ public final class HybridEngineClient implements ClientModInitializer {
         }
 
         LauncherInstaller.init(dir);  // motor yüklenemese de skin + tek seferlik launcher önerisi çalışır
+        // v3.3 PvP HUD: yalnızca işaretli modüller (hepsi kapalıysa hud paketinden hiçbir sınıf yüklenmez).
+        HudConfig hud = HudConfig.get();
+        hudFpsOn = hud.fps;
+        if (hud.any()) PvpHud.init(hud);
+        if (Boolean.getBoolean("hybridengine.selftest.hud")) SelfTestHud.start(hud);  // SelfTestHud.ON (sınıf yüklenmesin)
         PplAccounts.init();  // ana menü hesap butonu (yalnızca PPL ile açıldıysa)
 
         // 6.2: F8 kare üretimi aç/kapa (config yalnızca açılış değerini verir).
@@ -251,6 +263,12 @@ public final class HybridEngineClient implements ClientModInitializer {
             dirty |= def(p, "bg.gameMode", "false");
             dirty |= def(p, "bg.whitelist", "");
             dirty |= def(p, "hud.detailed", "false");
+            dirty |= def(p, "hud.fps", "true");
+            dirty |= def(p, "hud.cps", "false");
+            dirty |= def(p, "hud.ping", "false");
+            dirty |= def(p, "hud.zoom", "false");
+            dirty |= def(p, "hud.zoomKey", "C");
+            dirty |= def(p, "hud.zoomFactor", "4");
             dirty |= def(p, "gpu.profile", "auto");
             if (dirty) {
                 AtomicProps.store(cfg, p, "HybridEngine | targetFrameMs: LOD hedefi (ms; 0.28 = 3500 FPS, 6.94 = 144, 16.67 = 60)"
@@ -261,6 +279,8 @@ public final class HybridEngineClient implements ClientModInitializer {
                         + " playerParticles.packets: sunucunun oyuncu yanina gonderdigi parcaciklar da)"
                         + " | feature.capeFreeze: pelerin ve elytra sabit pozda"
                         + " | hud.detailed: true = ayrintili istatistikler F3 kapaliyken de cizilir"
+                        + " | hud.fps/cps/ping/zoom: PvP HUD modulleri (launcher Oyna > HUD Modulleri yazar; kapali modul oyuna"
+                        + " hic yuklenmez) | hud.zoomKey: A-Z, 0-9, F1-F12, LEFT_ALT, MOUSE4 ... | hud.zoomFactor: 1.5-50"
                         + " | gpu.profile: auto = ureticiye ozel guvenli varsayilanlar, off = yalnizca algila (GL hata kalkani her zaman acik)");
             }
             hudDetailed = flag(p, "hud.detailed");
@@ -546,13 +566,23 @@ public final class HybridEngineClient implements ClientModInitializer {
         // F3 açıkken ayrıntılar F3'ün sol sütununa eklenir (DebugScreenOverlayMixin); üst üste binmesin.
         if (f3 && !mc.options.hideGui) return;  // F1 açıkken F3 ekranı çizilmez: sade satır görünür kalır
         // 1.21.6+: renk ARGB olmalı, alfa 0 olursa metin görünmez. Motor yüklenemediyse hata metni yine görünür.
-        g.drawString(mc.font, hudText, 4, 4, 0xFF55FF55, true);
-        if (live && hudDetailed) {
-            g.drawString(mc.font, hudStats, 4, 14, 0xFF55FF55, true);
-            g.drawString(mc.font, hudLine2, 4, 24, 0xFF55FF55, true);
-            g.drawString(mc.font, hudBase, 4, 34, 0xFFAAAAAA, true);
-            if (FrameGen.enabled || PresentCap.active()) g.drawString(mc.font, hudLine3, 4, 44, 0xFF55FFFF, true);
+        // v3.3: FPS Sayacı kapalıysa sade satır çizilmez (Ultra Benchmark'ta sayaç her zaman görünür).
+        int y = 4;
+        if (hudFpsOn || !live || RenderScale.skyOnly) {
+            g.drawString(mc.font, hudText, 4, 4, 0xFF55FF55, true);
+            y = 14;
         }
+        if (live && hudDetailed) {
+            g.drawString(mc.font, hudStats, 4, y, 0xFF55FF55, true);
+            g.drawString(mc.font, hudLine2, 4, y + 10, 0xFF55FF55, true);
+            g.drawString(mc.font, hudBase, 4, y + 20, 0xFFAAAAAA, true);
+            y += 30;
+            if (FrameGen.enabled || PresentCap.active()) {
+                g.drawString(mc.font, hudLine3, 4, y, 0xFF55FFFF, true);
+                y += 10;
+            }
+        }
+        hudNextY = y;
     }
 
     /** F3 sol sütununa ayrıntılı satırlar (4 Hz'de kurulmuş hazır String'ler; burada tahsis yok). */
