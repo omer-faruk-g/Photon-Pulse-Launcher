@@ -180,6 +180,7 @@ void page_play(App& a) {
     }
     ImGui::EndGroup();
 
+    held_mods_card(a);
     ImGui::Dummy(ImVec2(0, 8));
     card_begin("##gunluk", T("Günlük"), nullptr, std::max(170.f, ImGui::GetContentRegionAvail().y));
     ImGui::BeginChild("##gunlukic");

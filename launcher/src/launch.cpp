@@ -1,6 +1,7 @@
 // launch.cpp — bkz. launch.h. Sürüm JSON'u hem resmi ("value") hem TLauncher ("values") biçimini destekler.
 #include "launch.h"
 
+#include <cctype>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -223,6 +224,13 @@ bool config_load(Config& c, std::string& err) {
     c.autoVersion = !(j["autoVersion"].type == Json::Bool && !j["autoVersion"].b);
     c.msClientId = j["msClientId"].str();
     c.language   = j["language"].str("tr");
+    const Json& vt = j["askVirusTotal"];
+    c.askVirusTotal = !(vt.type == Json::Bool && !vt.b);  // yalnızca açık false kapatır
+    for (const Json& h : j["approvedMods"].a) {
+        std::string v = h.str();
+        for (auto& ch : v) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        if (v.size() == 64 && v.find_first_not_of("0123456789abcdef") == std::string::npos) c.approvedMods.push_back(v);
+    }
     return true;
 }
 
@@ -242,7 +250,12 @@ bool config_save(const Config& c) {
     s += "  \"selLoader\": \"" + json_escape(c.selLoader) + "\",\n";
     s += std::string("  \"autoVersion\": ") + (c.autoVersion ? "true" : "false") + ",\n";
     s += "  \"msClientId\": \"" + json_escape(c.msClientId) + "\",\n";
-    s += "  \"language\": \"" + json_escape(c.language) + "\"\n}\n";
+    s += "  \"language\": \"" + json_escape(c.language) + "\",\n";
+    s += std::string("  \"askVirusTotal\": ") + (c.askVirusTotal ? "true" : "false") + ",\n";
+    s += "  \"approvedMods\": [";
+    for (std::size_t i = 0; i < c.approvedMods.size(); ++i)
+        s += std::string(i ? ", " : "") + "\"" + json_escape(c.approvedMods[i]) + "\"";
+    s += "]\n}\n";
     return write_text(config_path(), s);
 }
 

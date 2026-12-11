@@ -236,6 +236,30 @@ void page_settings(App& a) {
     }
     muted_wrapped((Ts("Çeviri dosyası: ") + U(i18n_path(a.cfg.gameDir, a.cfg.language))).c_str());
     card_end();
+
+    card_begin("##modguvenlik", T("Mod güvenliği"),
+               T("OYNA'dan önce mod klasöründeki jar'lar Modrinth'te SHA-512 ile aranır. Bulunamayan mod için VirusTotal kendi tarayıcında açılır. API anahtarı ya da ara sunucu kullanılmaz."));
+    bool ask = a.cfg.askVirusTotal;
+    row(T("VirusTotal sorusu"));
+    if (ImGui::Checkbox("##vtsor", &ask)) {
+        a.cfg.askVirusTotal = ask;
+        if (ask) a.vtSkipSession = false;
+        a.add(config_save(a.cfg) ? std::string("VirusTotal sorusu: ") + (ask ? "açık" : "kapalı")
+                                 : std::string("launcher.json yazılamadı"));
+    }
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", ask ? T("Açık") : T("Kapalı"));
+    row(T("Onaylı modlar"));
+    ImGui::Text("%d", static_cast<int>(a.cfg.approvedMods.size()));
+    ImGui::SameLine(0, 16);
+    ImGui::BeginDisabled(a.cfg.approvedMods.empty());
+    if (ImGui::Button(T("Onayları temizle"))) {
+        a.cfg.approvedMods.clear();
+        a.add(config_save(a.cfg) ? "Onaylı mod listesi temizlendi. Bir sonraki OYNA'da yeniden sorulur."
+                                 : "launcher.json yazılamadı");
+    }
+    ImGui::EndDisabled();
+    card_end();
 }
 
 } // namespace hl

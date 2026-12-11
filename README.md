@@ -2,7 +2,7 @@
 
 Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft 1.21.7 (Fabric).
 
-Core version: **v3.0.0**
+Core version: **v3.2.0**
 
 [English](#english) | [Türkçe](#türkçe)
 
@@ -49,6 +49,7 @@ If you find this project useful, you can support its development on **[Buy Me a 
 - **Multi-version support via ViaFabricPlus**: connect to servers from 1.8.x to 1.21.7
 - **Minecraft versions after 1.21.7** (up to the latest release) with Fabric or Quilt. HybridEngine itself runs only on the 1.21.7 profile; other versions start without it. Game files and the matching Java runtime are downloaded on the first PLAY
 - **Mod folder**: drop Fabric/Quilt mod jars into `<.minecraft>/photonpulse/mods`. On PLAY the launcher scans them, can switch to the newest version that fits all of them, downloads missing dependencies from Modrinth and syncs them into the profile. Forge and NeoForge mods are not supported
+- **VirusTotal bridge in the mod scanner** (no API key, no launcher server): on PLAY, jars in the mod folder are looked up on Modrinth by SHA-512 before they are synced. For a jar Modrinth does not know, the launcher asks whether to check it on VirusTotal in your own browser. **Yes** computes its SHA-256 locally, opens `https://www.virustotal.com/gui/file/<sha256>` and holds the mod (`photonpulse/mods/.hold/`, not added to the game) until you pick **Approve mod** or **Disable**; **No** is saved to `launcher.json` (`askVirusTotal`); **Not now** skips the question for this session only
 - **Accounts** stored encrypted in `<.minecraft>/photonpulse/accounts.bin` (Windows DPAPI, Linux ChaCha20-Poly1305), five types:
   - *Offline* (name only)
   - *Password* (name + local password, stored as a PBKDF2-HMAC-SHA256 hash)
@@ -169,6 +170,7 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
 - **ViaFabricPlus ile çoklu sürüm desteği**: 1.8.x ile 1.21.7 arası sunuculara bağlanma
 - **1.21.7 sonrası Minecraft sürümleri** (en son sürüme kadar), Fabric ya da Quilt ile. HybridEngine yalnızca 1.21.7 profilinde çalışır; diğer sürümler HybridEngine olmadan açılır. Oyun dosyaları ve uygun Java ilk OYNA'da indirilir
 - **Mod klasörü**: Fabric/Quilt mod jar'larını `<.minecraft>/photonpulse/mods` klasörüne bırak. OYNA'da launcher bunları tarar, hepsine uyan en yeni sürüme geçebilir, eksik bağımlılıkları Modrinth'ten indirir ve profile eşitler. Forge ve NeoForge modları desteklenmez
+- **Mod tarayıcısında VirusTotal köprüsü** (API anahtarı ve launcher sunucusu yok): OYNA'da mod klasöründeki jar'lar, profile eşitlenmeden önce Modrinth'te SHA-512 ile aranır. Modrinth'in tanımadığı jar için kendi tarayıcınızda VirusTotal ile kontrol edilip edilmeyeceği sorulur. **Evet** SHA-256'yı yerelde hesaplar, `https://www.virustotal.com/gui/file/<sha256>` adresini açar ve **Modu Onayla** ya da **Devre Dışı Bırak** seçilene kadar modu bekletir (`photonpulse/mods/.hold/`, oyuna eklenmez); **Hayır** `launcher.json`'a kaydedilir (`askVirusTotal`); **Şimdi Değil** yalnızca bu oturumda soruyu atlar
 - **Hesaplar** `<.minecraft>/photonpulse/accounts.bin` dosyasında şifreli saklanır (Windows DPAPI, Linux ChaCha20-Poly1305), beş tür:
   - *Şifresiz* (yalnızca ad)
   - *Şifreli* (ad + yerel şifre, PBKDF2-HMAC-SHA256 özeti olarak)

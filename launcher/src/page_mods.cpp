@@ -59,6 +59,60 @@ void page_mods(App& a) {
     }
     for (const auto& n : p.notes) muted_wrapped(n.c_str());
     card_end();
+    held_mods_card(a);
+}
+
+void held_mods_card(App& a) {
+    if (a.held.empty()) return;
+    ImGui::Dummy(ImVec2(0, 8));
+    card_begin("##bekleyen", T("Kararını bekleyen modlar"),
+               T("Modrinth'te doğrulanmadı. VirusTotal sonucuna bakıp karar ver. O zamana kadar mod oyuna eklenmez."));
+    for (std::size_t i = 0; i < a.held.size(); ++i) {
+        const VtJar& m = a.held[i];
+        ImGui::PushID(static_cast<int>(i));
+        ImGui::TextUnformatted(m.name.c_str());
+        ImGui::TextDisabled("SHA-256 %s", m.sha256.c_str());
+        if (ImGui::Button(T("VirusTotal'da aç"))) a.open_vt(m);
+        ImGui::SameLine();
+        const bool approve = accent_button(T("Modu Onayla"), ImVec2(0, 0));
+        ImGui::SameLine();
+        const bool disable = ImGui::Button(T("Devre Dışı Bırak"));
+        ImGui::PopID();
+        if (approve || disable) {
+            if (approve) a.approve_held(i);
+            else a.disable_held(i);
+            break;  // liste değişti
+        }
+        if (i + 1 < a.held.size()) ImGui::Separator();
+    }
+    card_end();
+}
+
+void vt_popup(App& a) {
+    const char* title = T("Doğrulanmamış mod##vt");
+    if (a.vtAskOpen && !ImGui::IsPopupOpen(title)) ImGui::OpenPopup(title);
+    ImGui::SetNextWindowSize(ImVec2(560, 0));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22, 18));
+    const bool open = ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_AlwaysAutoResize);
+    ImGui::PopStyleVar();
+    if (!open) return;
+    ImGui::TextWrapped("%s", T("Modrinth'te doğrulanmamış mod tespit edildi. Kendi tarayıcınız üzerinden VirusTotal ile kontrol edilsin mi?"));
+    ImGui::Dummy(ImVec2(0, 2));
+    for (const auto& m : a.vtAsk) ImGui::BulletText("%s", m.name.c_str());
+    ImGui::Dummy(ImVec2(0, 4));
+    int choice = -1;
+    if (accent_button(T("Evet##vt"), ImVec2(150, 0))) choice = 0;
+    ImGui::SameLine();
+    if (ImGui::Button(T("Hayır##vt"), ImVec2(150, 0))) choice = 1;
+    ImGui::SameLine();
+    if (ImGui::Button(T("Şimdi Değil##vt"), ImVec2(150, 0))) choice = 2;
+    if (choice >= 0) {
+        ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+        a.answer_vt(choice);
+        return;
+    }
+    ImGui::EndPopup();
 }
 
 } // namespace hl

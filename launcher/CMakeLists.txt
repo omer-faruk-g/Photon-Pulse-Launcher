@@ -36,7 +36,7 @@ endif()
 set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cpp src/props.cpp src/sha256.cpp src/skin.cpp
   src/bgwatch.cpp src/viaproto.cpp src/ui.cpp src/net.cpp src/vault.cpp
   src/app.cpp src/page_play.cpp src/page_perf.cpp src/versions.cpp src/modscan.cpp src/page_mods.cpp
-  src/accounts.cpp src/page_accounts.cpp src/i18n.cpp)
+  src/accounts.cpp src/page_accounts.cpp src/i18n.cpp src/sha512.cpp src/vtscan.cpp)
 if(WIN32)
   list(APPEND SRC src/launcher.rc)
 endif()
@@ -86,4 +86,15 @@ if(WIN32)
   target_link_libraries(modscan_test PRIVATE shell32 winhttp)
 else()
   target_link_libraries(modscan_test PRIVATE dl)
+endif()
+
+# Birim testi (ağ yok): v3.2 VirusTotal köprüsü — SHA-512 vektörleri, Modrinth istek/yanıtı, tarama, bekletme/onay/devre dışı.
+add_executable(vtscan_test tests/vtscan_test.cpp src/vtscan.cpp src/sha512.cpp src/sha256.cpp src/json.cpp src/net.cpp
+  src/platform.cpp)
+target_include_directories(vtscan_test PRIVATE src)
+target_compile_options(vtscan_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(vtscan_test PRIVATE shell32 winhttp)
+else()
+  target_link_libraries(vtscan_test PRIVATE dl)
 endif()

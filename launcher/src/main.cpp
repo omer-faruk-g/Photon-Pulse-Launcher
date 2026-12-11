@@ -140,6 +140,7 @@ void draw_frame(App& a, int& page, double& pageAt, bool instant) {
     ImGui::EndChild();
     ImGui::PopStyleVar();
     unlock_popup(a);  // OYNA: kilitli hesap şifresi (hangi sayfada olursa olsun)
+    vt_popup(a);      // OYNA: Modrinth'te doğrulanmamış mod sorusu
     ImGui::End();
 }
 
@@ -294,6 +295,7 @@ int main(int argc, char** argv) {
         app.add("Oyun Modu: bg_state.txt var ama engine.dll yüklenemedi; oyunu açınca mod geri alır");
     app.check_pack();
     app.load_accounts();
+    app.load_held();
     const std::string lang = langArg ? langArg : app.cfg.language;
     if (lang != "tr") {  // yalnızca önbellek: açılışta ağ kullanılmaz
         std::map<std::string, std::string> table;

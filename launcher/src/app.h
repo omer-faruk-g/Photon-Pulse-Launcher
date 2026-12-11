@@ -7,6 +7,7 @@
 #include <ctime>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -23,6 +24,7 @@
 #include "ui.h"
 #include "versions.h"
 #include "viaproto.h"
+#include "vtscan.h"
 
 namespace hl {
 
@@ -62,6 +64,113 @@ struct App {
     std::map<std::string, std::string> langTable;  // seçili dilin çevirileri (önbellek dosyasından)
 
     int langMissing = 0;  // seçili dilde çevirisi olmayan metin sayısı
+
+    // ---- v3.2 VirusTotal köprüsü (bkz. vtscan.h) ----
+    bool vtChecked = false;               // bu OYNA için Modrinth doğrulaması bitti
+    bool vtSkipSession = false;           // "Şimdi Değil": yalnızca bu oturum
+    bool vtAskOpen = false;               // soru penceresi
+    std::vector<VtJar> vtAsk;             // sorudaki jar'lar
+    std::vector<VtJar> held;              // <mod klasörü>/.hold — kullanıcı kararı bekleniyor
+    std::set<std::string> knownSha512;    // bu oturumda Modrinth'te bulunanlar
+    VtHashCache vtCache;
+
+    fs::path user_dir() const { return user_mods_dir(P(cfg.mcDir)); }
+    std::set<std::string> approved() const { return {cfg.approvedMods.begin(), cfg.approvedMods.end()}; }
+
+    // OYNA'nın ilk adımı: mod klasöründeki jar'lar Modrinth'te SHA-512 ile aranır (eşitlemeden önce).
+    // Soru kapalıysa ya da bu oturumda atlandıysa ağa hiç çıkılmaz.
+    void start_vt_check() {
+        if (!cfg.askVirusTotal || vtSkipSession) {
+            vtChecked = true;
+            return play();
+        }
+        auto res = std::make_shared<VtScanResult>();
+        job.start(T("Modlar doğrulanıyor (Modrinth)"),
+                  [res, jb = VtScanJob{user_dir(), approved(), knownSha512, vtCache}](Job&) {
+                      *res = vt_scan(jb);
+                      return true;
+                  },
+                  [this, res](bool) {
+                      knownSha512 = res->knownSha512;
+                      vtCache = res->hashCache;
+                      if (res->lookupFailed) {
+                          add("Mod doğrulaması: Modrinth'e ulaşılamadı (" + res->err + "). Mod klasörü doğrulanmadı.");
+                      } else if (!res->unverified.empty()) {
+                          std::string names;
+                          for (const auto& m : res->unverified) names += (names.empty() ? "" : ", ") + m.name;
+                          add("Modrinth'te doğrulanmamış mod: " + names);
+                          vtAsk = res->unverified;
+                          vtAskOpen = true;
+                          return;  // OYNA, soru yanıtlanınca sürer
+                      } else if (res->checked > 0) {
+                          add("Mod doğrulaması: " + std::to_string(res->checked) + " mod Modrinth'te bulundu (SHA-512).");
+                      }
+                      vtChecked = true;
+                      play();
+                  });
+    }
+
+    void open_vt(const VtJar& m) {
+        std::string err;
+        const std::string url = virustotal_url(m.sha256);
+        if (open_in_browser(url, err)) add("VirusTotal tarayıcıda açıldı: " + m.name);
+        else add("VirusTotal açılamadı (" + m.name + "): " + err + " — adres: " + url);
+    }
+
+    // Soru yanıtı: 0 Evet, 1 Hayır, 2 Şimdi Değil
+    void answer_vt(int choice) {
+        vtAskOpen = false;
+        std::vector<VtJar> jars;
+        jars.swap(vtAsk);
+        if (choice == 0) {
+            for (auto& m : jars) {
+                std::string err;
+                if (!vt_hold(user_dir(), m, err)) {
+                    add("Mod bekletilemedi: " + err);
+                    continue;
+                }
+                add("Mod bekletiliyor, oyuna eklenmeyecek: " + m.name + " (SHA-256 " + m.sha256 + ")");
+                open_vt(m);
+                held.push_back(m);
+            }
+            add("VirusTotal sonucuna bakıp Oyna sayfasında 'Modu Onayla' ya da 'Devre Dışı Bırak' seç.");
+            return;
+        }
+        if (choice == 1) {
+            cfg.askVirusTotal = false;
+            add(config_save(cfg) ? "VirusTotal sorusu kapatıldı (launcher.json; Ayarlar'dan geri açılır)."
+                                 : "launcher.json yazılamadı");
+        } else {
+            vtSkipSession = true;
+            add("VirusTotal sorusu bu oturum için atlandı.");
+        }
+        vtChecked = true;
+        play();
+    }
+
+    void approve_held(std::size_t i) {
+        VtJar m = held[i];
+        std::string err;
+        if (!vt_release(user_dir(), m, err)) return add("Mod onaylanamadı: " + err);
+        if (!approved().count(m.sha256)) cfg.approvedMods.push_back(m.sha256);
+        add(config_save(cfg) ? "Mod onaylandı, bir sonraki OYNA'da eklenir: " + m.name
+                             : "Mod geri taşındı ama launcher.json yazılamadı");
+        held.erase(held.begin() + static_cast<long>(i));
+        modsScanned = false;
+    }
+
+    void disable_held(std::size_t i) {
+        VtJar m = held[i];
+        std::string err;
+        if (!vt_disable(user_dir(), m, err)) return add("Mod devre dışı bırakılamadı: " + err);
+        add("Mod devre dışı bırakıldı: " + U(m.path));
+        held.erase(held.begin() + static_cast<long>(i));
+    }
+
+    void load_held() {
+        held = vt_list_held(user_dir());
+        if (!held.empty()) add(std::to_string(held.size()) + " mod VirusTotal kararını bekliyor (Oyna sayfası).");
+    }
 
     // Dil: önbellek dosyası varsa ağsız yüklenir. Eksik metin varsa ve update (ya da hiç önbellek yoksa) Job ile çevrilir.
     void set_language(const std::string& code, bool update) {
@@ -274,6 +383,10 @@ struct App {
             askUnlock = true;
             return;
         }
+        if (vtAskOpen) return;
+        if (!vtChecked) return start_vt_check();
+        vtChecked = false;  // bir sonraki OYNA yeniden doğrular (önbellekten; yalnızca yeni jar'lar sorulur)
+        if (!held.empty()) add(std::to_string(held.size()) + " mod VirusTotal kararı beklediği için oyuna eklenmeyecek.");
         auto r = std::make_shared<ModPrep>();
         auto acc = std::make_shared<Account>(*cur);
         auto aerr = std::make_shared<std::string>();
@@ -370,6 +483,8 @@ void        commit_prop(App& a, Props& p, const fs::path& path, const std::strin
 void page_play(App& a);
 void page_accounts(App& a);
 void unlock_popup(App& a);  // OYNA'da kilitli hesap şifresi (her karede çağrılır)
+void vt_popup(App& a);      // "Modrinth'te doğrulanmamış mod" sorusu (her karede çağrılır)
+void held_mods_card(App& a);  // kararını bekleyen modlar (Oyna ve Modlar sayfası)
 void page_mods(App& a);
 void page_perf(App& a);
 void page_skin(App& a);

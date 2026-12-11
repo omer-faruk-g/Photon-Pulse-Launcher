@@ -38,7 +38,7 @@ import org.slf4j.LoggerFactory;
 public final class HybridEngineClient implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("HybridEngine");
     /** Launcher ile ortak sürüm etiketi (launch.h kLauncherName + kLauncherVersion). */
-    public static final String PPL_TAG = "Photon Pulse Launcher (PPL) v3.0.0";
+    public static final String PPL_TAG = "Photon Pulse Launcher (PPL) v3.2.0";
 
     private static final double DEFAULT_TARGET_MS = 0.28;  // 3500 FPS
     private static final int UNLIMITED_FPS = 260;           // vanilla kaydırıcının "Sınırsız" değeri
