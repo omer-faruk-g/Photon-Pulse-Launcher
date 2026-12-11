@@ -1,6 +1,9 @@
 // ui.cpp — PPL tema ve yerleşim yardımcıları (ui.h).
 #include "ui.h"
 
+#include "imgui_internal.h"  // GetCurrentWindowRead (kart kimliği)
+#include "ui_fx.h"
+
 #include <filesystem>
 #include <initializer_list>
 #include <system_error>
@@ -41,45 +44,6 @@ void load_fonts() {
         if (!*f) *f = g_font.body;
 }
 
-void style() {
-    ImGui::StyleColorsDark();
-    ImGuiStyle& s = ImGui::GetStyle();
-    s.WindowPadding = ImVec2(0, 0);
-    s.WindowRounding = 0, s.ChildRounding = 10, s.FrameRounding = 6, s.PopupRounding = 8;
-    s.GrabRounding = 6, s.ScrollbarRounding = 6, s.TabRounding = 6;
-    s.WindowBorderSize = 0, s.ChildBorderSize = 1, s.FrameBorderSize = 0, s.PopupBorderSize = 1;
-    s.FramePadding = ImVec2(12, 7), s.ItemSpacing = ImVec2(10, 10), s.ItemInnerSpacing = ImVec2(8, 6);
-    s.GrabMinSize = 12, s.ScrollbarSize = 10;
-    s.SeparatorTextBorderSize = 1, s.SeparatorTextPadding = ImVec2(0, 6);
-    ImVec4* c = s.Colors;
-    c[ImGuiCol_Text] = kText;
-    c[ImGuiCol_TextDisabled] = kMuted;
-    c[ImGuiCol_WindowBg] = kBg;
-    c[ImGuiCol_ChildBg] = kCard;
-    c[ImGuiCol_PopupBg] = kCard;
-    c[ImGuiCol_Border] = kBorder;
-    c[ImGuiCol_BorderShadow] = ImVec4(0, 0, 0, 0);
-    c[ImGuiCol_FrameBg] = kFrame;
-    c[ImGuiCol_FrameBgHovered] = lighten(kFrame, 0.03f);
-    c[ImGuiCol_FrameBgActive] = lighten(kFrame, 0.05f);
-    c[ImGuiCol_SliderGrab] = kAccent;
-    c[ImGuiCol_SliderGrabActive] = kAccentHi;
-    c[ImGuiCol_CheckMark] = kAccentHi;
-    c[ImGuiCol_Button] = lighten(kFrame, 0.02f);
-    c[ImGuiCol_ButtonHovered] = lighten(kFrame, 0.06f);
-    c[ImGuiCol_ButtonActive] = kFrame;
-    c[ImGuiCol_Header] = lighten(kFrame, 0.02f);
-    c[ImGuiCol_HeaderHovered] = lighten(kFrame, 0.05f);
-    c[ImGuiCol_HeaderActive] = lighten(kFrame, 0.07f);
-    c[ImGuiCol_Separator] = kBorder;
-    c[ImGuiCol_ScrollbarBg] = ImVec4(0, 0, 0, 0);
-    c[ImGuiCol_ScrollbarGrab] = lighten(kFrame, 0.04f);
-    c[ImGuiCol_ScrollbarGrabHovered] = lighten(kFrame, 0.08f);
-    c[ImGuiCol_ScrollbarGrabActive] = lighten(kFrame, 0.10f);
-    c[ImGuiCol_TextSelectedBg] = ImVec4(kAccent.x, kAccent.y, kAccent.z, 0.35f);
-    c[ImGuiCol_ResizeGrip] = ImVec4(0, 0, 0, 0);
-}
-
 void muted_wrapped(const char* text) {
     ImGui::PushStyleColor(ImGuiCol_Text, kMuted);
     ImGui::TextWrapped("%s", text);
@@ -94,11 +58,11 @@ void page_header(const char* title, const char* sub) {
     ImGui::Dummy(ImVec2(0, 8));
 }
 
+// Kart: cam panel + yumuşak gölge (v3.6). Çocuk pencerenin kendi zemini saydamdır; dolgu, kenarlık ve gölge card_end'de
+// üst pencerenin çizim listesine yazılır ve ImGui çocuk pencereleri üst pencereden sonra çizdiği için içeriğin altında kalır.
 void card_begin(const char* id, const char* title, const char* sub, float h) {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(kCardPadX, 18));
-    ImGui::BeginChild(id, ImVec2(0, h),
-                      ImGuiChildFlags_Borders | ImGuiChildFlags_AlwaysUseWindowPadding |
-                          (h > 0 ? 0 : ImGuiChildFlags_AutoResizeY));
+    ImGui::BeginChild(id, ImVec2(0, h), ImGuiChildFlags_AlwaysUseWindowPadding | (h > 0 ? 0 : ImGuiChildFlags_AutoResizeY));
     ImGui::PopStyleVar();
     if (title) {
         ImGui::PushFont(g_font.semi);
@@ -109,7 +73,16 @@ void card_begin(const char* id, const char* title, const char* sub, float h) {
     if (title || sub) ImGui::Dummy(ImVec2(0, 2));
 }
 void card_end() {
+    const ImGuiID id = ImGui::GetCurrentWindowRead() ? ImGui::GetID("##kart") : 0;
     ImGui::EndChild();
+    const ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+    const bool hov = ImGui::IsMouseHoveringRect(a, b) &&
+                     ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+    const float h = fx::tween(id, hov ? 1.f : 0.f, 10.f);
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const float rr = ImGui::GetStyle().ChildRounding;
+    fx::shadow(dl, a, b, rr, h * 0.6f);
+    fx::glass(dl, a, b, rr, h * 0.45f);
     ImGui::Dummy(ImVec2(0, 4));
 }
 
@@ -124,15 +97,7 @@ void hint(const char* text) {
     ImGui::Unindent(kLabelW - kCardPadX);
 }
 
-bool accent_button(const char* label, const ImVec2& size) {
-    ImGui::PushStyleColor(ImGuiCol_Button, kAccent);
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, kAccentHi);
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, kAccentLo);
-    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1, 1, 1, 1));
-    const bool pressed = ImGui::Button(label, size);
-    ImGui::PopStyleColor(4);
-    return pressed;
-}
+bool accent_button(const char* label, const ImVec2& size) { return fx::button(label, size, true); }
 
 bool slider_int_step(const char* id, int* v, int lo, int hi, const char* fmt, bool& commit) {
     ImGui::PushID(id);

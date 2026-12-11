@@ -39,7 +39,8 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cp
   src/accounts.cpp src/page_accounts.cpp src/i18n.cpp src/sha512.cpp src/vtscan.cpp
   src/modstore.cpp src/crashdoc.cpp src/page_store.cpp src/page_crash.cpp src/page_hud.cpp
   src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp src/lanshare.cpp src/friends.cpp src/page_friends.cpp
-  src/skinlib.cpp src/skinnet.cpp src/page_look.cpp)
+  src/skinlib.cpp src/skinnet.cpp src/page_look.cpp
+  src/ui_theme.cpp src/ui_icons.cpp src/ui_fx.cpp src/ui_shell.cpp)
 if(WIN32)
   list(APPEND SRC src/launcher.rc)
 endif()
@@ -153,5 +154,6 @@ add_executable(skinlib_test tests/skinlib_test.cpp src/skinlib.cpp src/sha256.cp
 target_include_directories(skinlib_test PRIVATE src)
 target_compile_options(skinlib_test PRIVATE -O2 -Wall -Wextra)
 if(WIN32)
-  target_link_libraries(skinlib_test PRIVATE shell32)
+  target_link_libraries(skinlib_test PRIVATE shell32
+  src/ui_theme.cpp src/ui_icons.cpp src/ui_fx.cpp src/ui_shell.cpp)
 endif()

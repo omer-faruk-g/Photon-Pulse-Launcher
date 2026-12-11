@@ -1,0 +1,40 @@
+// ui_fx.h — v3.6 görsel efektler: obsidyen zemin, çok katmanlı yumuşak gölgeler, cam paneller, ease-out mikro
+// animasyonlar ve OYNA butonunun ışık geçişi. Hepsi ImDrawList ile; ek shader ya da doku yok.
+//
+// Boşta sıfır maliyet: animasyonlar yalnızca bir değer hedefine yaklaşırken kare ister (animating()). Zamanlı efektler
+// (OYNA ışığı) bir sonraki başlangıç anını wake_in() ile bildirir; ana döngü o ana kadar uyur. Oyun açıkken
+// set_paused(true): tüm geçişler anında biter, zamanlı efektler hiç kare istemez.
+#pragma once
+#include "imgui.h"
+#include "ui_icons.h"
+
+namespace hl::ui::fx {
+
+void   begin_frame();          // her karenin başında (NewFrame'den sonra)
+bool   animating();            // bu karede süren bir geçiş var: bir sonraki kare beklenmeden çizilmeli
+double wake_in();              // bir sonraki zamanlı efekte kalan saniye (yoksa çok büyük)
+void   wake_at(double t);      // glfw/ImGui zamanında t anında bir kare iste
+void   set_paused(bool p);     // oyun açık / pencere gizli: animasyon yok
+bool   paused();
+void   set_focused(bool f);    // pencere odakta değilse zamanlı efektler (OYNA ışığı) hiç kare istemez
+
+float ease_out(float t);  // kübik ease-out, t 0..1
+// Kimliğe bağlı yumuşak değer: hedefe üstel olarak yaklaşır (ease-out). speed: saniyede ~yakınsama hızı.
+float tween(ImGuiID id, float target, float speed = 14.f);
+float tween(const char* key, float target, float speed = 14.f);
+
+// Arka plan: mat obsidyen + vurgu renginde çok hafif iki radyal parıltı (cam panellerin arkasında derinlik).
+void backdrop(ImDrawList* dl, ImVec2 a, ImVec2 b);
+// Çok katmanlı yumuşak gölge (a-b kutusunun altına, aşağı kaydırılmış). lift 0..1: hover'da biraz büyür.
+void shadow(ImDrawList* dl, ImVec2 a, ImVec2 b, float rounding, float lift = 0.f);
+// Cam panel: yarı saydam dolgu + üst kenarda ince ışık çizgisi + 1 px kenarlık. glow 0..1: kenarlık vurguya döner.
+void glass(ImDrawList* dl, ImVec2 a, ImVec2 b, float rounding, float glow = 0.f, ImVec4 fill = ImVec4(0, 0, 0, -1));
+
+// Hover'da hafif büyüyen ve parlayan buton. accent: dolgu vurgu rengi; icon: metnin solunda vektör ikon.
+bool button(const char* label, ImVec2 size, bool accent = false, Icon icon = Icon::None);
+// Ana OYNA butonu: vurgu degradesi + ışık geçişi (pencere odaktayken 6 s'de bir, hover'da 2 s) + basınca küçülme.
+bool play_button(const char* label, ImVec2 size);
+// Vurgu rengi örneği (yuvarlak). selected: halka + onay işareti.
+bool swatch(const char* id, ImVec4 color, bool selected, float diameter = 34.f);
+
+} // namespace hl::ui::fx

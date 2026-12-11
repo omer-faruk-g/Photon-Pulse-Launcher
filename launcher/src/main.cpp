@@ -1,5 +1,5 @@
-// main.cpp — Photon Pulse Launcher (PPL): GLFW + Dear ImGui (OpenGL 3.3). Sol menü: Oyna, Hesaplar, Modlar, Skin, Performans,
-// Ayarlar.
+// main.cpp — Photon Pulse Launcher (PPL): GLFW + Dear ImGui (OpenGL 3.3): pencere, olay döngüsü ve test komutları.
+// Çerçeve ve sol menü ui_shell.cpp'de (Ana Ekran, Modlar, Görünüm, Ayarlar > Genel / Hesaplar / Performans).
 // Ayarlar exe yanındaki launcher.json'da (mod kurulumda yazar). Skin: <gameDir>/hybridengine/skin.png + skin_model.txt.
 // Performans: <gameDir>/hybridengine/render.properties (6.4) + kilitli modpack (oyun başlamadan doğrulanır/onarılır).
 #ifndef GLFW_INCLUDE_NONE
@@ -20,6 +20,8 @@
 #include "imgui_impl_opengl3.h"
 #include "imgui_impl_opengl3_loader.h"
 #include "app.h"
+#include "ui_fx.h"
+#include "ui_shell.h"
 #include "stb_image_write.h"
 
 using namespace hl;
@@ -38,122 +40,10 @@ void on_drop(GLFWwindow*, int count, const char** paths) {
     if (err.empty()) std::snprintf(g_app->look.label, sizeof(g_app->look.label), "%s", hl::U(hl::P(paths[0]).stem()).c_str());
 }
 
-bool g_animating = false;  // sayfa geçişi sürerken olay beklenmez (akıcı çizim)
-
-// ---- Çerçeve: sol menü + içerik ----
-bool nav_item(const char* label, bool selected) {
-    ImDrawList* dl = ImGui::GetWindowDrawList();
-    const ImVec2 p = ImGui::GetCursorScreenPos();
-    const float w = ImGui::GetContentRegionAvail().x, h = 40.f;
-    const bool pressed = ImGui::InvisibleButton(label, ImVec2(w, h));
-    const bool hov = ImGui::IsItemHovered();
-    if (selected || hov)
-        dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), ImGui::GetColorU32(selected ? kCard : lighten(kSide, 0.025f)), 8.f);
-    if (selected)
-        dl->AddRectFilled(ImVec2(p.x, p.y + 11), ImVec2(p.x + 3, p.y + h - 11), ImGui::GetColorU32(kAccent), 2.f);
-    const ImVec2 ts = ImGui::CalcTextSize(label);
-    dl->AddText(ImVec2(p.x + 18, p.y + (h - ts.y) * 0.5f), ImGui::GetColorU32(selected || hov ? kText : kMuted), label);
-    if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-    return pressed;
-}
-
-constexpr int kPageCount = 7;
-const char* page_name(int i) {
-    switch (i) {
-    case 0: return T("Oyna");
-    case 1: return T("Hesaplar");
-    case 2: return T("Modlar");
-    case 3: return T("Arkadaşlar");
-    case 4: return T("Görünüm");
-    case 5: return T("Performans");
-    default: return T("Ayarlar");
-    }
-}
-
-void sidebar(App& a, int& page, double& pageAt) {
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, kSide);
-    ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 0);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16, 26));
-    ImGui::BeginChild("##yan", ImVec2(kSideW, 0), ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiWindowFlags_NoScrollbar);
-    ImGui::PopStyleVar(2);
-    ImGui::PopStyleColor();
-
-    ImGui::Indent(6);
-    ImGui::PushFont(g_font.large);
-    ImGui::TextUnformatted("Photon Pulse");
-    ImGui::PopFont();
-    ImGui::TextDisabled("Launcher (PPL)  %s", hl::kLauncherVersion);
-    ImGui::Unindent(6);
-    ImGui::Dummy(ImVec2(0, 18));
-
-    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 4));
-    for (int i = 0; i < kPageCount; ++i)
-        if (nav_item(page_name(i), page == i) && page != i) page = i, pageAt = glfwGetTime();
-    ImGui::PopStyleVar();
-
-    // Alt bilgi: oyuncu ve modpack durumu
-    const float lh = ImGui::GetTextLineHeightWithSpacing();
-    ImGui::SetCursorPosY(ImGui::GetWindowHeight() - 26 - lh * 3);
-    ImGui::Indent(6);
-    ImGui::TextDisabled("%s", T("Oyuncu"));
-    ImGui::TextUnformatted(a.cfg.username.c_str());
-    if (const Account* acc = a.accs.active_account(); acc && acc->type != AccType::Offline) {
-        ImGui::SameLine();
-        ImGui::TextDisabled("(%s)", T(acc_type_label(acc->type)));
-    }
-    const PackStatus& st = a.pack;
-    if (!st.hasManifest && st.err.empty()) ImGui::TextDisabled("%s", T("Modpack kilidi kurulu değil"));
-    else if (st.clean()) ImGui::TextColored(kOk, "%s", T("Modpack doğrulandı"));
-    else ImGui::TextColored(kWarn, "%s", T("Modpack onarım gerekiyor"));
-    ImGui::Unindent(6);
-    ImGui::EndChild();
-    // Menü ile içerik arasında ince ayraç
-    const ImVec2 mn = ImGui::GetItemRectMin(), mx = ImGui::GetItemRectMax();
-    ImGui::GetWindowDrawList()->AddLine(ImVec2(mx.x - 1, mn.y), ImVec2(mx.x - 1, mx.y), ImGui::GetColorU32(kBorder));
-}
-
-void draw_frame(App& a, int& page, double& pageAt, bool instant) {
-    social_tick(a);  // v3.4: arkadaş sunucusu sonuçları ve LAN paylaşım durumu
-    const ImGuiViewport* vp = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(vp->WorkPos);
-    ImGui::SetNextWindowSize(vp->WorkSize);
-    ImGui::Begin("##ana", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
-                                     ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoScrollWithMouse);
-    sidebar(a, page, pageAt);
-    ImGui::SameLine(0, 0);
-
-    // Sayfa geçişi: 160 ms yumuşak belirme + hafif kayma
-    const float t = instant ? 1.f : std::clamp(static_cast<float>((glfwGetTime() - pageAt) / 0.16), 0.f, 1.f);
-    const float ease = 1.f - (1.f - t) * (1.f - t) * (1.f - t);
-    g_animating = t < 1.f;
-    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, ease);
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, kBg);
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(36, 30));
-    ImGui::BeginChild("##icerik", ImVec2(0, 0), ImGuiChildFlags_AlwaysUseWindowPadding);
-    ImGui::PopStyleVar();
-    ImGui::PopStyleColor();
-    ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 8.f * (1.f - ease));
-    switch (page) {
-    case 0: page_play(a); break;
-    case 1: page_accounts(a); break;
-    case 2: page_mods(a); break;
-    case 3: page_friends(a); break;
-    case 4: page_look(a); break;
-    case 5: page_perf(a); break;
-    default: page_settings(a); break;
-    }
-    ImGui::EndChild();
-    ImGui::PopStyleVar();
-    unlock_popup(a);  // OYNA: kilitli hesap şifresi (hangi sayfada olursa olsun)
-    vt_popup(a);      // OYNA: Modrinth'te doğrulanmamış mod sorusu
-    crash_popup(a);   // v3.3: oyun çöktüyse çökme doktoru
-    ImGui::End();
-}
-
 } // namespace
 
 // Test modları: --dry-run (oyun komutunu launcher_dryrun.txt'ye yazar, başlatmaz),
-// --shot <png> <sekme 0-5> (3 = Performans, 4 = Modlar, 5 = Hesaplar) (birkaç kare çizip ekran görüntüsünü kaydeder ve çıkar).
+// --shot <png> <sekme 0-5> [--accent photon|emerald|ruby|violet] (3 = Performans, 4 = Modlar, 5 = Hesaplar) (birkaç kare çizip ekran görüntüsünü kaydeder ve çıkar).
 static int dry_run() {
     Config c;
     std::string err, warn;
@@ -241,6 +131,7 @@ static int pack_cli(const char* game, bool repair) {
 int main(int argc, char** argv) {
     const char* shot = nullptr;
     const char* langArg = nullptr;
+    const char* accentArg = nullptr;
     int shotTab = 0;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--dry-run") == 0) return dry_run();
@@ -253,6 +144,7 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--pack-check") == 0 && i + 1 < argc) return pack_cli(argv[i + 1], false);
         if (std::strcmp(argv[i], "--pack-repair") == 0 && i + 1 < argc) return pack_cli(argv[i + 1], true);
         if (std::strcmp(argv[i], "--shot") == 0 && i + 2 < argc) shot = argv[i + 1], shotTab = std::atoi(argv[i + 2]);
+        if (std::strcmp(argv[i], "--accent") == 0 && i + 1 < argc) accentArg = argv[i + 1];  // --shot ile: vurgu rengi
     }
     if (!glfwInit()) return 1;
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -302,7 +194,7 @@ int main(int argc, char** argv) {
     app.check_pack();
     app.load_accounts();
     app.load_held();
-    app.watch.wake = [] { glfwPostEmptyEvent(); };  // oyun kapanınca çökme doktoru beklemeden çalışsın
+    app.watch.wake = [] { glfwPostEmptyEvent(); };  // oyun kapanınca döngü uyansın (çökme doktoru + çizimi sürdür)
     crash_check_previous(app);  // launcher kapalıyken oluşan çökme raporu
     const std::string lang = langArg ? langArg : app.cfg.language;
     if (lang != "tr") {  // yalnızca önbellek: açılışta ağ kullanılmaz
@@ -315,20 +207,53 @@ int main(int argc, char** argv) {
         }
     }
 
-    // --shot sekme numaraları eski sırayla: 0 Oyna, 1 Skin, 2 Ayarlar, 3 Performans, 4 Modlar, 5 Hesaplar, 6 Arkadaşlar
-    static const int kShotPage[] = {0, 4, 6, 5, 2, 1, 3};
-    int frame = 0, page = 0;
-    double pageAt = -1.0;
+    set_accent(accentArg ? accentArg : app.cfg.accent.c_str());
+
+    // v3.6 oyun içi sıfır etki: oyun başlayınca pencere simge durumuna küçülür (isteğe bağlı) ve döngü tamamen uyur.
+    // Oyun kapanınca izleyici iş parçacığı boş bir olayla döngüyü uyandırır.
+    static GLFWwindow* s_win = win;
+    static bool s_minimizedByUs = false;
+    app.onGameStart = [] {
+        if (g_app->cfg.minimizeOnPlay) glfwIconifyWindow(s_win), s_minimizedByUs = true;
+    };
+
+    Shell shell;
+    if (shot) shell_select_shot(shell, shotTab);
+    int frame = 0, settle = 3;
     while (!glfwWindowShouldClose(win)) {
-        glfwWaitEventsTimeout(shot || g_animating ? 0.0 : 0.05);  // boşta CPU yakmasın; geçişte akıcı
+        const bool gameUp = app.watch.running() > 0;
+        const bool hidden = glfwGetWindowAttrib(win, GLFW_ICONIFIED) || !glfwGetWindowAttrib(win, GLFW_VISIBLE);
+        fx::set_paused(gameUp || hidden);
+        fx::set_focused(glfwGetWindowAttrib(win, GLFW_FOCUSED) != 0);
+        if (shot) {
+            glfwPollEvents();
+        } else if (settle > 0) {  // bir olaydan sonra ImGui'nin hover/düzen durumu oturana kadar birkaç kare
+            --settle;
+            glfwPollEvents();
+        } else {
+            double wait = fx::animating() ? 0.0 : fx::wake_in();
+            if (app.job.busy() || app.store.job.busy()) wait = std::min(wait, 0.25);  // iş günlüğü/ilerleme
+            if (social_active(app)) wait = std::min(wait, 1.0);  // arkadaş yoklaması / LAN duyurusu (çizimsiz de çalışır)
+            if (!gameUp && ImGui::GetIO().WantTextInput) wait = std::min(wait, 0.53);  // yazı imleci yanıp söner
+            if (wait <= 0) glfwPollEvents();
+            else if (wait > 1e6) glfwWaitEvents();  // olay gelene kadar uyku: CPU/GPU 0
+            else glfwWaitEventsTimeout(wait);
+            if (wait > 0) settle = 2;
+        }
         app.job.poll([](const std::string& line) { g_app->add(line); });
         store_poll(app);
-        crash_poll(app);
+        social_tick(app);  // v3.4: arkadaş sunucusu sonuçları ve LAN paylaşımı (oyun açıkken de, çizim olmadan)
+        crash_poll(app);  // biten oyun: "Oyun kapandı." + gerekiyorsa çökme doktoru
+        if (s_minimizedByUs && app.watch.running() == 0) {
+            glfwRestoreWindow(win), s_minimizedByUs = false;  // oyun kapandı: launcher geri gelir
+            settle = 3;
+        }
+        if (glfwGetWindowAttrib(win, GLFW_ICONIFIED)) continue;  // simge durumunda hiç çizilmez
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
-        if (shot && frame < 2) page = kShotPage[std::clamp(shotTab, 0, 6)];
-        draw_frame(app, page, pageAt, shot != nullptr);
+        fx::begin_frame();
+        shell_draw(app, shell, shot != nullptr);
         ImGui::Render();
         int w, h;
         glfwGetFramebufferSize(win, &w, &h);
@@ -336,7 +261,7 @@ int main(int argc, char** argv) {
         glClearColor(kBg.x, kBg.y, kBg.z, 1);
         glClear(GL_COLOR_BUFFER_BIT);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-        if (shot && ++frame == 6) {
+        if (shot && ++frame == 8) {
             std::vector<unsigned char> img(static_cast<std::size_t>(w) * h * 4);
             glPixelStorei(GL_PACK_ALIGNMENT, 1);
             glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, img.data());

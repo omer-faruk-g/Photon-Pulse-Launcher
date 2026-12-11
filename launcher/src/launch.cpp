@@ -227,6 +227,9 @@ bool config_load(Config& c, std::string& err) {
     c.language   = j["language"].str("tr");
     const Json& vt = j["askVirusTotal"];
     c.askVirusTotal = !(vt.type == Json::Bool && !vt.b);  // yalnızca açık false kapatır
+    c.accent = j["accent"].str("photon");
+    if (c.accent != "photon" && c.accent != "emerald" && c.accent != "ruby" && c.accent != "violet") c.accent = "photon";
+    c.minimizeOnPlay = !(j["minimizeOnPlay"].type == Json::Bool && !j["minimizeOnPlay"].b);
     for (const Json& h : j["approvedMods"].a) {
         std::string v = h.str();
         for (auto& ch : v) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
@@ -275,6 +278,8 @@ bool config_save(const Config& c) {
     s += "  \"msClientId\": \"" + json_escape(c.msClientId) + "\",\n";
     s += "  \"language\": \"" + json_escape(c.language) + "\",\n";
     s += std::string("  \"askVirusTotal\": ") + (c.askVirusTotal ? "true" : "false") + ",\n";
+    s += "  \"accent\": \"" + json_escape(c.accent) + "\",\n";
+    s += std::string("  \"minimizeOnPlay\": ") + (c.minimizeOnPlay ? "true" : "false") + ",\n";
     s += "  \"approvedMods\": [";
     for (std::size_t i = 0; i < c.approvedMods.size(); ++i)
         s += std::string(i ? ", " : "") + "\"" + json_escape(c.approvedMods[i]) + "\"";

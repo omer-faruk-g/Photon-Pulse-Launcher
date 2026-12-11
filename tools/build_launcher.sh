@@ -24,6 +24,7 @@ cp "$WORK/HybridLauncher" "$OUT/"
 "$WORK/crashdoc_test" | tail -n 1
 "$WORK/social_test" | tail -n 1
 "$WORK/skinlib_test" | tail -n 1
+"$WORK/ui_test" | tail -n 1
 echo "--- bagimliliklar ---"
 objdump -p "$OUT/HybridLauncher" | grep NEEDED
 echo "en yeni glibc surumu: $(objdump -T "$OUT/HybridLauncher" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)"

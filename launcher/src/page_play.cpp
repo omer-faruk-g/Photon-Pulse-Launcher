@@ -1,5 +1,6 @@
 // page_play.cpp — Oyna sayfası: hesap, sürüm, bellek, sunucu sürümü, OYNA ve günlük.
 #include "app.h"
+#include "ui_fx.h"
 
 namespace hl {
 using namespace hl::ui;
@@ -115,7 +116,7 @@ void job_status(App& a) {
 
 // ---- Sayfalar ----
 void page_play(App& a) {
-    page_header(T("Oyna"), T("Hesabı, sürümü ve belleği seç, ardından oyunu başlat."));
+    page_header(T("Ana Ekran"), T("Hesabı, sürümü ve belleği seç, ardından oyunu başlat."));
 
     card_begin("##profil", T("Profil"));
     row(T("Hesap"));
@@ -163,17 +164,18 @@ void page_play(App& a) {
 
     ImGui::Dummy(ImVec2(0, 4));
     ImGui::PushFont(g_font.large);
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 8);
-    ImGui::BeginDisabled(a.job.busy());
-    const bool play = accent_button(T("OYNA"), ImVec2(260, 56));
+    ImGui::BeginDisabled(a.job.busy() || (a.watch.running() > 0));
+    const bool play = fx::play_button(T("OYNA"), ImVec2(260, 58));
     ImGui::EndDisabled();
-    ImGui::PopStyleVar();
     ImGui::PopFont();
     if (play) a.play();
     ImGui::SameLine(0, 22);
     ImGui::BeginGroup();
     ImGui::Dummy(ImVec2(0, 2));
-    if (a.lastPid) {
+    if ((a.watch.running() > 0)) {
+        ImGui::TextColored(kAccentHi, "%s", T("Oyun açık"));
+        ImGui::TextDisabled("PID %ld  ·  %s", a.lastPid, T("launcher duraklatıldı"));
+    } else if (a.lastPid) {
         ImGui::TextUnformatted(T("Oyun başlatıldı"));
         ImGui::TextDisabled("PID %ld", a.lastPid);
     } else {
@@ -191,7 +193,7 @@ void page_play(App& a) {
     ImGui::PopStyleColor();
     if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) ImGui::SetScrollHereY(1.0f);
     ImGui::EndChild();
-    ImGui::EndChild();
+    card_end();
 }
 
 } // namespace hl

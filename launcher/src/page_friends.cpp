@@ -1,5 +1,7 @@
 // page_friends.cpp — v3.4 Arkadaşlar sekmesi: 18 haneli davet kodu, PhotonChat isteği, arkadaş listesi ve "Katıl",
 // modsuz LAN dünyası paylaşımı (UPnP / NAT-PMP). Sunucu çağrıları Social::q (sıralı arka plan kuyruğu) içinde.
+#include <chrono>
+
 #include "app.h"
 
 #include "invite.h"
@@ -9,6 +11,11 @@ using namespace hl::ui;
 namespace {
 
 constexpr int    kInviteTtl = 24 * 3600;  // davet kodu ömrü
+// v3.6: launcher oyun sırasında çizim yapmadan uyanıp social_tick'i çalıştırır; ImGui::GetTime yalnızca çizilen
+// karelerde ilerlediği için yoklama zamanı tekdüze saatle ölçülür.
+double social_now() {
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 constexpr double kPollEvery = 30.0;       // arkadaş sunucusu yoklaması (sn); yalnızca sunucu ayarlıysa
 
 char g_code[64], g_pcAddr[256], g_manual[64], g_hub[256], g_join[96];
@@ -56,7 +63,7 @@ void add_friends(App& a, const std::vector<Friend>& list) {
 
 void poll_now(App& a) {
     Social& s = a.social;
-    s.lastPoll = ImGui::GetTime();
+    s.lastPoll = social_now();
     auto h = hub(a);
     if (!h->configured()) return;
     s.q.post([h, &a]() -> BgQueue::Done {
@@ -400,6 +407,11 @@ void card_hub(App& a) {
 
 std::shared_ptr<FriendHub> social_hub(App& a) { return hub(a); }
 
+bool social_active(App& a) {
+    const ShareState st = a.social.share.status().state;
+    return !a.cfg.friendHub.empty() || a.social.q.busy() || st == ShareState::Opening || st == ShareState::Shared;
+}
+
 void social_tick(App& a) {
     Social& s = a.social;
     if (!s.inited) {
@@ -433,7 +445,7 @@ void social_tick(App& a) {
             });
         }
     }
-    if (!a.cfg.friendHub.empty() && !s.q.busy() && ImGui::GetTime() - s.lastPoll > kPollEvery) poll_now(a);
+    if (!a.cfg.friendHub.empty() && !s.q.busy() && social_now() - s.lastPoll > kPollEvery) poll_now(a);
 }
 
 void social_stop(App& a) {

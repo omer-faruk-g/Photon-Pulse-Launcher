@@ -1,0 +1,44 @@
+// ui_icons.h — v3.6 vektör ikonlar: emoji, yazı tipi ya da resim dosyası yerine ImDrawList çizgi/yay/çokgenleriyle
+// çizilir; her boyutta keskindir ve vurgu rengini alır. Çizim 24x24'lük bir ızgarada tanımlıdır.
+#pragma once
+#include "imgui.h"
+
+namespace hl::ui {
+
+enum class Icon {
+    None,
+    Home,
+    Play,
+    Mods,
+    Appearance,
+    Friends,
+    Settings,
+    Account,
+    Performance,
+    Search,
+    Download,
+    Refresh,
+    Copy,
+    Paste,
+    Check,
+    Close,
+    Warning,
+    Shield,
+    Lock,
+    Folder,
+    Link,
+    Globe,
+    Plus,
+    Minus,
+    ChevronDown,
+    ChevronRight,
+    Count
+};
+
+// center: ikonun ortası, size: kenar uzunluğu (px), thick: 24'lük ızgaradaki çizgi kalınlığı (boyutla ölçeklenir).
+void draw_icon(ImDrawList* dl, Icon icon, ImVec2 center, float size, ImU32 col, float thick = 1.7f);
+
+// Satır içi ikon: geçerli imleç konumunda metin yüksekliğinde bir ikon yer kaplar (SameLine ile metinle birlikte).
+void icon_inline(Icon icon, ImU32 col = 0, float size = 0);
+
+} // namespace hl::ui

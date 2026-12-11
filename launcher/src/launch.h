@@ -48,6 +48,9 @@ struct Config {
     std::string mineskinKey;     // isteğe bağlı MineSkin API anahtarı (boşsa anahtarsız, yavaş kuyruk)
     bool        srBridge = true; // SkinsRestorer sunucularında imzalı skin otomatik uygulansın (mod: /skin url)
     bool        lookPublish = true;  // görünüm arkadaş sunucusunda yayınlansın (PPL oyuncuları birbirini görsün)
+    // v3.6 arayüz: vurgu rengi (photon | emerald | ruby | violet) ve oyun başlayınca launcher'ı simge durumuna küçültme.
+    std::string accent = "photon";
+    bool        minimizeOnPlay = true;
 };
 
 // zoomKey için kabul edilen adlar (mod tarafı HudConfig.keyCode ile aynı).

@@ -1,5 +1,6 @@
 // page_perf.cpp — Performans, Skin ve Ayarlar sayfaları.
 #include "app.h"
+#include "ui_fx.h"
 
 namespace hl {
 using namespace hl::ui;
@@ -181,9 +182,50 @@ void page_perf(App& a) {
     card_end();
 }
 
+// v3.6: vurgu rengi ve oyun açılınca launcher'ı küçültme (launcher.json "accent", "minimizeOnPlay").
+static const char* accent_name(int i) {
+    switch (i) {  // T("...") düz metin olmalı (tools/gen_i18n.cmake)
+    case 0: return T("Photon Mavi");
+    case 1: return T("Zümrüt");
+    case 2: return T("Yakut");
+    default: return T("Mor");
+    }
+}
+
+static void theme_card(App& a) {
+    card_begin("##tema", T("Arayüz"), T("Koyu temada vurgu rengi. Seçim hemen uygulanır ve launcher.json'a kaydedilir."));
+    row(T("Vurgu rengi"));
+    const int cur = accent_index(a.cfg.accent.c_str());
+    const float y = ImGui::GetCursorPosY();
+    for (int i = 0; i < kAccentCount; ++i) {
+        if (i) ImGui::SameLine(0, 6);
+        ImGui::SetCursorPosY(y - 10);
+        ImGui::PushID(i);
+        if (fx::swatch("##renk", kAccents[i].color, i == cur, 30.f) && i != cur) {
+            a.cfg.accent = kAccents[i].key;
+            set_accent(kAccents[i].key);
+            a.add(config_save(a.cfg) ? Ts("Vurgu rengi: ") + accent_name(i) : std::string("launcher.json yazılamadı"));
+        }
+        ImGui::PopID();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", accent_name(i));
+    }
+    ImGui::SameLine(0, 14);
+    ImGui::SetCursorPosY(y);
+    ImGui::TextDisabled("%s", accent_name(cur));
+    row(T("Oyun açılınca"));
+    bool mini = a.cfg.minimizeOnPlay;
+    if (ImGui::Checkbox(T("Launcher'ı simge durumuna küçült"), &mini)) {
+        a.cfg.minimizeOnPlay = mini;
+        if (!config_save(a.cfg)) a.add("launcher.json yazılamadı");
+    }
+    hint(T("Oyun açıkken launcher hiç çizim yapmaz ve animasyonları durur, böylece oyun içi FPS etkilenmez. Oyun kapanınca pencere geri gelir."));
+    card_end();
+}
+
 void page_settings(App& a) {
-    page_header(T("Ayarlar"), T("Java ve oyun yolları. Değerler kurulumda otomatik yazılır. Yalnızca gerekirse değiştir."));
-    card_begin("##yollar", T("Yollar"));
+    page_header(T("Ayarlar"), T("Arayüz, dil, oyun yolları ve mod güvenliği."));
+    theme_card(a);
+    card_begin("##yollar", T("Yollar"), T("Java ve oyun yolları. Değerler kurulumda otomatik yazılır. Yalnızca gerekirse değiştir."));
     auto path_row = [](const char* label, const char* id, char* buf, std::size_t n) {
         row(label);
         ImGui::SetNextItemWidth(-1);

@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -61,6 +62,7 @@ struct App {
     char gameDir[1024] = {0};
     char version[128] = {0};
     long lastPid = 0;
+    std::function<void()> onGameStart; // main.cpp: pencereyi simge durumuna küçültür (cfg.minimizeOnPlay)
     PackStatus pack;
     Props render;  // render.properties
     Props eng;     // hybridengine.properties (mod HybridEngineClient okur; satırlar ve yorumlar korunur)
@@ -495,6 +497,7 @@ struct App {
         }
         lastPid = pid;
         watch_game(*this, proc, pid, t.gameDir, startAt, sec ? 0 : static_cast<long long>(outSize));
+        if (onGameStart) onGameStart();
         // Oyun sert çökerse askıdaki süreçleri bekçi çözer (launcher kapansa da sürer).
         if (is_windows() && eng.get("bg.enabled", "true") != "false") {
             std::string werr;
@@ -536,6 +539,7 @@ void page_look(App& a);  // v3.5 Görünüm: Stüdyo + Editör
 void page_settings(App& a);
 void page_friends(App& a);
 void social_tick(App& a);
+bool social_active(App& a);  // v3.6: arkadaş sunucusu/LAN paylaşımı çalışıyor: döngü en az 1 Hz uyanmalı
 std::shared_ptr<FriendHub> social_hub(App& a);  // arkadaş sunucusu (adres/ad değişince yeniden kurulur); yalnızca social.q içinde kullan  // her karede: arkadaş sunucusu sonuçları, LAN paylaşım durumu, periyodik yoklama
 void social_stop(App& a);  // kapanışta: paylaşım eşlemesini sil, duyuruyu kaldır
 
