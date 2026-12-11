@@ -6,6 +6,7 @@
 #include <memory>
 
 #include "app.h"
+#include "ui_fx.h"
 #include "sha256.h"
 #include "skinnet.h"
 
@@ -417,22 +418,21 @@ void look_save(App& a) {
 void page_look(App& a) {
     init(a);
     page_header(T("Görünüm"), T("Skin ve pelerin stüdyosu: PNG yükle, kullanıcı adıyla ara, PPL pelerini seç ve 3B önizle."));
-    if (ImGui::BeginTabBar("##gorunum")) {
-        if (ImGui::BeginTabItem(T("Stüdyo"))) {
-            studio(a);
-            ImGui::EndTabItem();
-        }
-        if (ImGui::BeginTabItem(T("Editör"))) {
-            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16, 14));
-            ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8, 7));
-            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 5));
-            bool save = false;
-            a.skin.draw_ui(a.cfg.gameDir, save);
-            ImGui::PopStyleVar(3);
-            if (save) look_save(a);
-            ImGui::EndTabItem();
-        }
-        ImGui::EndTabBar();
+    // v3.6: ImGui sekme çubuğu yerine kayan vurgulu bölmeli seçici.
+    static int tab = 0;
+    const char* names[] = {T("Stüdyo"), T("Editör")};
+    static const Icon icons[] = {Icon::Appearance, Icon::Settings};
+    fx::segmented("##gorunum", names, icons, 2, tab);
+    if (tab == 0) {
+        studio(a);
+    } else {
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(16, 14));
+        ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8, 7));
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 5));
+        bool save = false;
+        a.skin.draw_ui(a.cfg.gameDir, save);
+        ImGui::PopStyleVar(3);
+        if (save) look_save(a);
     }
 }
 
