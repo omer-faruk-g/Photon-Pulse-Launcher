@@ -6,10 +6,14 @@ $build = if ($env:HYBRID_LAUNCHER_BUILD) { $env:HYBRID_LAUNCHER_BUILD } else { J
 & cmake -S (Join-Path $root 'launcher') -B $build -G 'MinGW Makefiles' `
     -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_RC_COMPILER=llvm-windres -DCMAKE_BUILD_TYPE=Release | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "cmake yapilandirma basarisiz" }
-& cmake --build $build -j 8 2>&1 | Where-Object { $_ -notmatch '^\[ *\d+%\] (Building|Linking|Built)' }
+# PS 5.1'de derleyici uyarisi (stderr) ErrorActionPreference=Stop ile istisnaya donusur: bu cagri icin Continue.
+$ErrorActionPreference = 'Continue'
+& cmake --build $build -j 8 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -notmatch '^\[ *\d+%\] (Building|Linking|Built)' }
+$ErrorActionPreference = 'Stop'
 if ($LASTEXITCODE -ne 0) { throw "HybridLauncher derlemesi basarisiz" }
 
-foreach ($t in 'viaproto_test', 'crypto_test', 'modscan_test', 'vtscan_test', 'modstore_test', 'crashdoc_test', 'social_test', 'skinlib_test', 'ui_test') {
+foreach ($t in 'viaproto_test', 'crypto_test', 'modscan_test', 'vtscan_test', 'modstore_test', 'crashdoc_test', 'social_test', 'skinlib_test', 'ui_test',
+              'category_test', 'benchcard_test', 'mrpack_test') {
     $test = Join-Path $build "$t.exe"
     if (Test-Path $test) { & $test | Select-Object -Last 1; if ($LASTEXITCODE -ne 0) { throw "$t basarisiz" } }
 }

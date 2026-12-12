@@ -83,6 +83,12 @@ int main() {
     check(pack_version_info(root / "mc", id, v, err) && v.mc == "1.21.4" && v.loaderKey == "fabric-loader" &&
               v.loaderVer == "0.16.10",
           "surum profili: minecraft + fabric-loader");
+    // TLauncher kurulum profili ("sj"): inheritsFrom yok, kimlik Minecraft sürümü değil.
+    put(root / "mc" / "versions" / "sj" / "sj.json",
+        "{\"id\":\"sj\",\"libraries\":[{\"name\":\"net.fabricmc:intermediary:1.21.7\"},"
+        "{\"name\":\"net.fabricmc:fabric-loader:0.19.3\"}]}");
+    check(pack_version_info(root / "mc", "sj", v, err) && v.mc == "1.21.7" && v.loaderVer == "0.19.3",
+          "duzlestirilmis profil: minecraft surumu intermediary'den");
 
     // ---- dışa aktarma: biri Modrinth'te, biri değil ----
     const fs::path game = P(c.gameDir), userDir = root / "mc" / "photonpulse" / "categories" / "survival" / "mods";

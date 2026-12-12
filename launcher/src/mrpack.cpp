@@ -103,6 +103,9 @@ bool pack_version_info(const fs::path& mcDir, const std::string& versionId, Pack
     out.mc = j["inheritsFrom"].str(j["id"].str(versionId));
     for (const auto& lib : j["libraries"].a) {
         const std::string n = lib["name"].str();
+        // Düzleştirilmiş profil (TLauncher "sj"): inheritsFrom yok, kimlik sürüm değildir; gerçek sürüm intermediary'de.
+        const std::string inter = "net.fabricmc:intermediary:";
+        if (j["inheritsFrom"].str().empty() && n.rfind(inter, 0) == 0) out.mc = n.substr(inter.size());
         for (const auto& [prefix, key] : {std::pair<std::string, std::string>{"net.fabricmc:fabric-loader:", "fabric-loader"},
                                           {"org.quiltmc:quilt-loader:", "quilt-loader"}})
             if (n.rfind(prefix, 0) == 0) out.loaderKey = key, out.loaderVer = n.substr(prefix.size());
