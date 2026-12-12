@@ -42,7 +42,7 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cp
   src/skinlib.cpp src/skinnet.cpp src/page_look.cpp
   src/ui_theme.cpp src/ui_icons.cpp src/ui_fx.cpp src/ui_shell.cpp
   src/category.cpp src/engine_inst.cpp src/ui_catbar.cpp src/quickplay.cpp src/page_quick.cpp
-  src/benchcard.cpp src/benchwatch.cpp src/page_analysis.cpp)
+  src/benchcard.cpp src/benchwatch.cpp src/page_analysis.cpp src/mrpack.cpp)
 if(WIN32)
   list(APPEND SRC src/launcher.rc)
 endif()
@@ -193,4 +193,15 @@ if(WIN32)
   target_link_libraries(benchcard_test PRIVATE shell32 winhttp advapi32)
 else()
   target_link_libraries(benchcard_test PRIVATE dl)
+endif()
+
+# Birim testi (ağ yok, sahte Modrinth): v4.0 .mrpack dışa aktarma — zip yazıcı, sürüm profili, index, overrides.
+add_executable(mrpack_test tests/mrpack_test.cpp src/mrpack.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/versions.cpp
+  src/sha256.cpp src/sha512.cpp src/json.cpp src/net.cpp src/platform.cpp src/props.cpp)
+target_include_directories(mrpack_test PRIVATE src)
+target_compile_options(mrpack_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(mrpack_test PRIVATE shell32 winhttp)
+else()
+  target_link_libraries(mrpack_test PRIVATE dl)
 endif()

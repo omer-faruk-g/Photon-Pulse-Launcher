@@ -53,7 +53,7 @@ void analysis_card(App& a) {
     if (ImGui::Checkbox(T("Mod FPS Analizi"), &a.cfg.analysis)) config_save(a.cfg);
     ImGui::EndDisabled();
     ImGui::SameLine(0, 18);
-    ImGui::TextDisabled("%s", T("Kart tuşu oyunda: F8 (benchmark kartını hemen kaydeder)"));
+    ImGui::TextDisabled("%s", T("Kart tuşu oyunda: F9 (benchmark kartını hemen kaydeder)"));
     const BenchResult& r = a.analysis;
     if (r.mods.empty()) {
         ImGui::TextDisabled("%s", T("Henüz analiz sonucu yok."));
@@ -99,8 +99,7 @@ void analysis_card(App& a) {
         const fs::path dir = P(a.cfg.gameDir) / "screenshots";
         std::error_code ec;
         fs::create_directories(dir, ec);
-        std::string err;
-        if (!open_in_browser(U(dir), err)) a.add("Klasör açılamadı: " + err);
+        if (!open_folder(dir)) a.add("Klasör açılamadı: " + U(dir));
     }
     if (!a.lastCard.empty()) muted_wrapped((Ts("Son kart: ") + a.lastCard).c_str());
     card_end();

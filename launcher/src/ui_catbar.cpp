@@ -2,6 +2,7 @@
 // Geçiş yalnızca launcher.json'daki etkin kategoriyi değiştirir (dosya taşınmaz). Oyun açıkken çubuk kilitlidir.
 #include "app.h"
 #include "engine_inst.h"
+#include "mrpack.h"
 #include "ui_fx.h"
 #include "ui_icons.h"
 
@@ -121,6 +122,26 @@ void remove_popup(App& a) {
     ImGui::EndPopup();
 }
 
+// v4.0 ".mrpack Dışa Aktar": etkin kategori Zalith/PojavLauncher (Android) ve Prism/Modrinth App için paketlenir.
+void export_mrpack(App& a) {
+    if (a.job.busy()) return;
+    auto r = std::make_shared<PackResult>();
+    const PackPost post = [](const std::string& url, const std::string& body, std::string& resp) {
+        const HttpResult h = http_post(url, body, "application/json");
+        if (!h.ok()) return false;
+        resp = h.body;
+        return true;
+    };
+    a.job.start(T("Kategori .mrpack olarak dışa aktarılıyor"),
+                [c = a.cfg, dir = category_mods_dir(a.cfg), post, r](Job& j) { return mrpack_export(c, dir, post, j, *r); },
+                [&a, r](bool ok) {
+                    if (!ok) return a.add("Dışa aktarma başarısız: " + r->err);
+                    a.add("Paket hazır: " + U(r->out) + " (" + std::to_string(r->remote) + " mod Modrinth'ten indirilecek, " +
+                          std::to_string(r->local) + " mod ve " + std::to_string(r->overrides) + " ayar dosyası pakette)");
+                    if (!open_folder(r->out.parent_path())) a.add("Klasör açılamadı: " + U(r->out.parent_path()));
+                });
+}
+
 } // namespace
 
 void category_bar(App& a) {
@@ -151,6 +172,10 @@ void category_bar(App& a) {
     }
     ImGui::EndDisabled();
     if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Kategori ekle"));
+    ImGui::SameLine();
+    if (fx::button("##katmrpack", ImVec2(34, 34), false, Icon::Download)) export_mrpack(a);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", T(".mrpack Dışa Aktar: seçili kategoriyi Zalith ya da PojavLauncher (Android) için paketler"));
     ImGui::PopStyleVar();
 
     static std::string ctxId;
@@ -165,6 +190,10 @@ void category_bar(App& a) {
             }
             if (ImGui::MenuItem(T("Sola taşı")) && category_move(a.cfg, ctxId, -1)) config_save(a.cfg);
             if (ImGui::MenuItem(T("Sağa taşı")) && category_move(a.cfg, ctxId, +1)) config_save(a.cfg);
+            if (ImGui::MenuItem(T(".mrpack Dışa Aktar"))) {
+                if (ctxId != a.cfg.activeCategory) category_switch(a, ctxId);
+                export_mrpack(a);
+            }
             if (ImGui::MenuItem(T("Sil"), nullptr, false, a.cfg.categories.size() > 1)) g_cat.removeId = ctxId, g_cat.openRemove = true;
         }
         ImGui::EndPopup();

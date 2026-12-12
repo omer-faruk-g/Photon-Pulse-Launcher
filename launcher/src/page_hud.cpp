@@ -22,6 +22,8 @@ void write_hud_props(App& a) {
         if (a.eng.get(k, "") != v) a.eng.set(k, v), dirty = true;
     for (const auto& [k, v] : quick_props(a.cfg.quick, a.cfg.analysis))  // v4.0 kısa komutlar + Mod FPS Analizi
         if (a.eng.get(k, "") != v) a.eng.set(k, v), dirty = true;
+    if (const Category* c = category_active(a.cfg); c && a.eng.get("ppl.category", "") != c->name)  // benchmark kartı
+        a.eng.set("ppl.category", c->name), dirty = true;
     if (!dirty) return;
     if (!a.eng.save(path)) return a.add("hybridengine.properties yazılamadı; HUD ayarı oyuna aktarılmadı");
     std::string on;

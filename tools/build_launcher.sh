@@ -26,6 +26,7 @@ cp "$WORK/HybridLauncher" "$OUT/"
 "$WORK/skinlib_test" | tail -n 1
 "$WORK/ui_test" | tail -n 1
 "$WORK/category_test" | tail -n 1
+"$WORK/mrpack_test" | tail -n 1
 "$WORK/benchcard_test" | tail -n 1
 echo "--- bagimliliklar ---"
 objdump -p "$OUT/HybridLauncher" | grep NEEDED
