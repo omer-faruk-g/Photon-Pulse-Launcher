@@ -18,7 +18,7 @@ int main(int argc, char** argv) {
         "Java_com_hybridengine_NativeBridge_controllerStop", "Java_com_hybridengine_NativeBridge_hwBoost",
         "Java_com_hybridengine_NativeBridge_renderProbe",  "Java_com_hybridengine_NativeBridge_bgStart",
         "Java_com_hybridengine_NativeBridge_bgStop",       "Java_com_hybridengine_NativeBridge_shutdown",
-        "Java_com_hybridengine_NativeBridge_createShortcut"};
+        "Java_com_hybridengine_NativeBridge_createShortcut", "Java_com_hybridengine_NativeBridge_gfxSelect"};
     int fail = 0;
     for (const char* s : kSyms)
         if (!dlsym(h, s)) {

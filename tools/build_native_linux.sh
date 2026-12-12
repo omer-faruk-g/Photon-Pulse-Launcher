@@ -40,6 +40,7 @@ echo "--- testler ---"
 "$B/cull_test" | tail -n 3
 "$B/ring_test" | tail -n 2
 "$B/controller_test" | tail -n 2
+"$B/gfx_test" | tail -n 2
 "$B/bgthrottle_test"
 "$B/dlopen_test" "$OUT/libengine.so"
 
