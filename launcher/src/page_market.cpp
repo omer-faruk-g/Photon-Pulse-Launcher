@@ -213,9 +213,15 @@ void pending_card(App& a) {
 }
 
 void filters(App& a) {
+    // Dar pencerede (960 px) kutular alt satıra geçer: sığmayan bir sonraki öğe yeni satırda başlar.
+    const float maxX = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+        auto next = [&](float w) {
+        ImGui::SameLine();
+        if (ImGui::GetCursorScreenPos().x + w > maxX) ImGui::NewLine();
+    };
     ImGui::SetNextItemWidth(280);
     ImGui::InputTextWithHint("##katara", T("Paket ya da yapımcı ara"), g_m.query, sizeof(g_m.query));
-    ImGui::SameLine();
+    next(150);
     ImGui::SetNextItemWidth(150);
     if (ImGui::BeginCombo("##katetiket", tag_label(g_m.tag))) {
         for (int i = 0; i <= 5; ++i)
@@ -224,7 +230,7 @@ void filters(App& a) {
     }
     const auto mcs = catalog_mc_list(g_m.idx);
     if (g_m.mc > static_cast<int>(mcs.size())) g_m.mc = 0;
-    ImGui::SameLine();
+    next(160);
     ImGui::SetNextItemWidth(160);
     if (ImGui::BeginCombo("##katsurum", g_m.mc == 0 ? T("Tüm sürümler") : mcs[g_m.mc - 1].c_str())) {
         if (ImGui::Selectable(T("Tüm sürümler"), g_m.mc == 0)) g_m.mc = 0;
@@ -232,14 +238,14 @@ void filters(App& a) {
             if (ImGui::Selectable(mcs[i].c_str(), g_m.mc == static_cast<int>(i) + 1)) g_m.mc = static_cast<int>(i) + 1;
         ImGui::EndCombo();
     }
-    ImGui::SameLine();
+    next(150);
     ImGui::SetNextItemWidth(150);
     if (ImGui::BeginCombo("##katsira", sort_label(g_m.sort))) {
         for (int i = 0; i < 3; ++i)
             if (ImGui::Selectable(sort_label(i), g_m.sort == i)) g_m.sort = i;
         ImGui::EndCombo();
     }
-    ImGui::SameLine();
+    next(34);
     ImGui::BeginDisabled(g_m.job.busy());
     if (fx::button("##katyenile", ImVec2(34, 0), false, Icon::Refresh)) fetch_index(a);
     ImGui::EndDisabled();
@@ -260,6 +266,8 @@ void pack_card(App& a, const CatalogEntry& e, float w) {
     const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + w, p.y + kCardH - 8);
     fx::glass(dl, p, q, 12.f, 0.f);
     ImGui::PushID(e.id.c_str());
+    // Metin, sağdaki düğmenin altına taşmasın (dar pencere): düğme sütununun solunda kırpılır.
+    ImGui::PushClipRect(p, ImVec2(q.x - 156, q.y), true);
     ImGui::SetCursorScreenPos(ImVec2(p.x + 18, p.y + 12));
     ImGui::PushFont(g_font.semi);
     ImGui::TextUnformatted(e.name.c_str());
@@ -275,6 +283,7 @@ void pack_card(App& a, const CatalogEntry& e, float w) {
         ImGui::TextDisabled("%s %.0f FPS  |  %s %.0f FPS  |  %s  (%s)", T("Ortalama"), e.bench.avgFps, T("%1 düşük"), e.bench.low1Fps,
                             e.bench.gpu.c_str(), T("yapımcı ölçümü"));
     else ImGui::TextDisabled("%s", T("Benchmark bilgisi yok"));
+    ImGui::PopClipRect();
 
     const Category* k = installed_from(a, e.id);
     const bool update = k && !k->catalogPending && k->catalogSha256 != e.sha256;
