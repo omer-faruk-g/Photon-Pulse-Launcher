@@ -5,6 +5,7 @@
 #include "mrpack.h"
 #include "ui_fx.h"
 #include "ui_icons.h"
+#include "ui_shell.h"
 
 namespace hl {
 using namespace hl::ui;
@@ -29,10 +30,14 @@ bool pill(const char* label, bool selected, bool& rightClick) {
     const bool hov = ImGui::IsItemHovered();
     if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
     const float t = fx::tween(ImGui::GetItemID(), selected ? 1.f : hov ? 0.45f : 0.f);
-    const ImVec2 q(p.x + size.x, p.y + size.y);
-    fx::glass(dl, p, q, 17.f, t * 0.6f, selected ? with_alpha(kAccent, 0.28f + 0.1f * t) : with_alpha(kCard, 0.9f));
-    if (selected) dl->AddRectFilled(ImVec2(p.x + 14, q.y - 3), ImVec2(q.x - 14, q.y - 1), ImGui::GetColorU32(kAccentHi), 1.f);
-    dl->AddText(ImVec2(p.x + 17, p.y + (size.y - ts.y) * 0.5f), ImGui::GetColorU32(selected ? kText : mix(kMuted, kText, t)), label);
+    const float lift = fx::tween(ImGui::GetItemID() + 1, hov ? 1.f : 0.f, 18.f);  // v5.1: hover'da 1 px yükselme
+    const ImVec2 o(p.x, p.y - lift), q(p.x + size.x, p.y + size.y - lift);
+    if (lift > 0.01f) fx::shadow(dl, o, q, 17.f, lift * 0.5f);
+    fx::glass(dl, o, q, 17.f, t * 0.6f, selected ? with_alpha(kAccent, (kLight ? 0.30f : 0.26f) + 0.1f * t) : with_alpha(kCard, 0.9f));
+    if (selected) dl->AddRectFilled(ImVec2(o.x + 14, q.y - 3), ImVec2(q.x - 14, q.y - 1), ImGui::GetColorU32(kLight ? kAccentInk : kAccentHi), 1.f);
+    fx::focus_ring(dl, o, q, 17.f);
+    const ImVec4 tc = selected ? (kLight ? kAccentInk : kText) : mix(kMuted, kText, t);
+    dl->AddText(ImVec2(o.x + 17, o.y + (size.y - ts.y) * 0.5f), ImGui::GetColorU32(tc), label);
     return pressed;
 }
 
@@ -44,6 +49,7 @@ void category_switch(App& a, const std::string& id) {
     const Category k = *p;
     category_apply(a.cfg, k.id);
     config_save(a.cfg);
+    shell_pulse();  // v5.1: kategori içeriği 150 ms'de solarak gelir
     a.modsScanned = false, a.viaLoaded = false;
     a.render.load(a.render_path());
     a.eng.load(a.eng_path());

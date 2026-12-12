@@ -73,6 +73,12 @@ void restore_mod(App& a, const char* modId) {
 
 } // namespace
 
+bool gfx_probe_ready(GfxProbe& out) {
+    if (!ui_state().probe.done()) return false;
+    out = ui_state().probe.result();
+    return true;
+}
+
 void gfx_start_probe(App& a) { ui_state().probe.start(a.wakeFn ? std::function<void()>(a.wakeFn) : nullptr); }
 
 void gfx_prepare_mods(App& a) {

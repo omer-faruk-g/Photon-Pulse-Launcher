@@ -1,4 +1,5 @@
-// ui_fx.cpp — v3.6 efektleri (ui_fx.h): zemin, gölge, cam, tween'ler, animasyonlu butonlar.
+// ui_fx.cpp — v3.6/v5.1 efektleri (ui_fx.h): gölge, cam, tween'ler, süreli geçişler, odak halkası, animasyonlu butonlar.
+// Zemin ve buzlu cam dokusu ui_backdrop.cpp'de.
 #include "ui_fx.h"
 
 #include <algorithm>
@@ -25,24 +26,6 @@ bool   g_focused = true;
 double g_wake = 1e30;
 
 ImU32 col(const ImVec4& c, float a = 1.f) { return ImGui::GetColorU32(ImVec4(c.x, c.y, c.z, c.w * a)); }
-
-// Merkezden kenara saydamlaşan dolu daire (radyal degrade, tek üçgen yelpazesi).
-void radial(ImDrawList* dl, ImVec2 c, float r, ImU32 inner, ImU32 outer) {
-    constexpr int n = 64;
-    const ImVec2 uv = ImGui::GetFontTexUvWhitePixel();
-    dl->PrimReserve(n * 3, n + 1);
-    const ImDrawIdx base = static_cast<ImDrawIdx>(dl->_VtxCurrentIdx);
-    dl->PrimWriteVtx(c, uv, inner);
-    for (int i = 0; i < n; ++i) {
-        const float a = static_cast<float>(i) * 2.f * 3.14159265f / n;
-        dl->PrimWriteVtx(ImVec2(c.x + std::cos(a) * r, c.y + std::sin(a) * r), uv, outer);
-    }
-    for (int i = 0; i < n; ++i) {
-        dl->PrimWriteIdx(base);
-        dl->PrimWriteIdx(static_cast<ImDrawIdx>(base + 1 + i));
-        dl->PrimWriteIdx(static_cast<ImDrawIdx>(base + 1 + (i + 1) % n));
-    }
-}
 
 const char* label_end(const char* s) {
     const char* e = std::strstr(s, "##");
@@ -90,13 +73,19 @@ float tween(ImGuiID id, float target, float speed) {
 }
 float tween(const char* key, float target, float speed) { return tween(ImGui::GetID(key), target, speed); }
 
-void backdrop(ImDrawList* dl, ImVec2 a, ImVec2 b) {
-    dl->AddRectFilled(a, b, col(kBg));
-    const float w = b.x - a.x, h = b.y - a.y, r = std::max(w, h);
-    // Sağ üstte vurgu parıltısı, sol altta daha soğuk ve sönük ikinci parıltı.
-    radial(dl, ImVec2(a.x + w * 0.86f, a.y - h * 0.08f), r * 0.62f, col(kAccent, 0.13f), col(kAccent, 0.f));
-    const ImVec4 cool = mix(kAccent, ImVec4(0.35f, 0.38f, 0.55f, 1), 0.55f);
-    radial(dl, ImVec2(a.x + w * 0.12f, a.y + h * 1.05f), r * 0.55f, col(cool, 0.08f), col(cool, 0.f));
+float progress(double at, float seconds) {
+    if (g_paused || at < 0) return 1.f;
+    const double now = ImGui::GetTime();
+    const float t = static_cast<float>((now - at) / seconds);
+    if (t >= 1.f) return 1.f;
+    wake_at(now);  // geçiş sürerken her kare çizilir
+    return ease_out(std::max(0.f, t));
+}
+
+void focus_ring(ImDrawList* dl, ImVec2 a, ImVec2 b, float rounding) {
+    ImGuiContext& g = *ImGui::GetCurrentContext();
+    if (!g.NavCursorVisible || g.NavId == 0 || g.NavId != ImGui::GetItemID()) return;
+    dl->AddRect(ImVec2(a.x - 3, a.y - 3), ImVec2(b.x + 3, b.y + 3), col(kAccentInk), rounding + 3, ImDrawFlags_None, 2.f);
 }
 
 void shadow(ImDrawList* dl, ImVec2 a, ImVec2 b, float rounding, float lift) {
@@ -105,17 +94,20 @@ void shadow(ImDrawList* dl, ImVec2 a, ImVec2 b, float rounding, float lift) {
     const float dy = 3.f + 3.f * lift;
     for (int i = 1; i <= kLayers; ++i) {
         const float e = static_cast<float>(i) * (2.2f + 0.8f * lift);
-        const float alpha = 0.20f * (1.f - static_cast<float>(i - 1) / kLayers) * (1.f - 0.5f * static_cast<float>(i) / kLayers);
-        dl->AddRect(ImVec2(a.x - e, a.y - e + dy), ImVec2(b.x + e, b.y + e + dy), IM_COL32(0, 0, 0, static_cast<int>(alpha * 255)),
+        const float alpha = kShadow.w * (1.f - static_cast<float>(i - 1) / kLayers) * (1.f - 0.5f * static_cast<float>(i) / kLayers);
+        dl->AddRect(ImVec2(a.x - e, a.y - e + dy), ImVec2(b.x + e, b.y + e + dy), col(with_alpha(kShadow, alpha)),
                     rounding + e, ImDrawFlags_None, 2.6f + 0.6f * lift);
     }
 }
 
 void glass(ImDrawList* dl, ImVec2 a, ImVec2 b, float rounding, float glow, ImVec4 fill) {
-    if (fill.w < 0) fill = kCard;
+    if (fill.w < 0) {
+        fill = kCard;
+        frost(dl, a, b, rounding);  // v5.1 buzlu cam: kartın altındaki zeminin bulanık kopyası
+    }
     dl->AddRectFilled(a, b, col(fill), rounding);
     // Üst kenarda ışık çizgisi: camın kenarına vuran ışık izlenimi.
-    dl->AddLine(ImVec2(a.x + rounding, a.y + 0.5f), ImVec2(b.x - rounding, a.y + 0.5f), IM_COL32(255, 255, 255, 18), 1.f);
+    dl->AddLine(ImVec2(a.x + rounding, a.y + 0.5f), ImVec2(b.x - rounding, a.y + 0.5f), col(kHighlight), 1.f);
     const ImVec4 border = mix(kBorder, with_alpha(kAccent, 0.55f), glow);
     dl->AddRect(a, b, col(border), rounding, ImDrawFlags_None, 1.f);
 }
@@ -133,22 +125,24 @@ bool button(const char* label, ImVec2 size, bool accent, Icon icon) {
     const bool hov = ImGui::IsItemHovered() && !disabled, held = ImGui::IsItemActive();
     if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
     const ImGuiID id = ImGui::GetItemID();
-    const float h = tween(id, hov ? 1.f : 0.f);
+    const float h = tween(id, hov ? 1.f : 0.f, 18.f);
     const float press = tween(id + 1, held ? 1.f : 0.f, 24.f);
-    const float s = 1.f + 0.025f * h - 0.03f * press;
-    const ImVec2 c(p.x + size.x * 0.5f, p.y + size.y * 0.5f), half(size.x * 0.5f * s, size.y * 0.5f * s);
+    // v5.1 hover yükselmesi: 2 px yukarı + daha geniş gölge; basınca yerine iner ve %2 küçülür.
+    const float s = 1.f - 0.02f * press, lift = 2.f * h * (1.f - press);
+    const ImVec2 c(p.x + size.x * 0.5f, p.y + size.y * 0.5f - lift), half(size.x * 0.5f * s, size.y * 0.5f * s);
     const ImVec2 a(c.x - half.x, c.y - half.y), b(c.x + half.x, c.y + half.y);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const float rr = st.FrameRounding;
+    if (h > 0.01f || accent) shadow(dl, a, b, rr, accent ? 0.3f + 0.7f * h : h * 0.7f);
     if (accent) {
-        if (h > 0.01f) shadow(dl, a, b, rr, h);
         dl->AddRectFilled(a, b, col(mix(kAccent, kAccentHi, h)), rr);
-        dl->AddRect(a, b, IM_COL32(255, 255, 255, static_cast<int>(20 + 30 * h)), rr);
+        dl->AddRect(a, b, col(with_alpha(kHighlight, kHighlight.w * (1.f + 1.5f * h))), rr);
     } else {
         dl->AddRectFilled(a, b, col(lighten(kFrame, 0.02f + 0.04f * h)), rr);
-        dl->AddRect(a, b, col(mix(kBorder, with_alpha(kAccent, 0.6f), h)), rr);
+        dl->AddRect(a, b, col(mix(kBorder, with_alpha(kAccentInk, 0.6f), h)), rr);
     }
-    const ImU32 tc = accent ? col(ImVec4(1, 1, 1, 1)) : col(mix(kText, ImVec4(1, 1, 1, 1), h));
+    focus_ring(dl, a, b, rr);
+    const ImU32 tc = accent ? col(kOnAccent) : col(kText);
     const float contentW = ts.x + iconW;
     float x = c.x - contentW * 0.5f;
     if (icon != Icon::None) {
@@ -212,7 +206,8 @@ bool play_button(const char* label, ImVec2 size) {
     const char* end = label_end(label);
     const ImVec2 ts = ImGui::CalcTextSize(label, end);
     const float iw = ts.y * 0.8f, gap = 10.f, total = iw + gap + ts.x;
-    const ImU32 tc = col(ImVec4(1, 1, 1, 1));
+    const ImU32 tc = col(kOnAccent);
+    focus_ring(dl, a, b, rr);
     draw_icon(dl, Icon::Play, ImVec2(c.x - total * 0.5f + iw * 0.5f, c.y), iw, tc);
     dl->AddText(ImVec2(c.x - total * 0.5f + iw + gap, c.y - ts.y * 0.5f), tc, label, end);
     return pressed;
@@ -226,25 +221,27 @@ bool segmented(const char* id, const char* const* labels, const Icon* icons, int
     std::vector<float> w(static_cast<std::size_t>(n));
     for (int i = 0; i < n; ++i) total += w[i] = lead + ImGui::CalcTextSize(labels[i]).x + 18.f;
     const ImVec2 p = ImGui::GetCursorScreenPos();
-    glass(dl, p, ImVec2(p.x + total, p.y + h), 10.f, 0.f, kSide);
+    glass(dl, p, ImVec2(p.x + total, p.y + h), h * 0.5f, 0.f, kSide);  // v5.1: tam yuvarlak hap
     float x = p.x + pad, selX = x, selW = w[0];
     for (int i = 0; i < n; ++i) {
         if (i == sel) selX = x, selW = w[i];
         x += w[i];
     }
     const float ax = tween(ImGui::GetID("##x"), selX, 16.f), aw = tween(ImGui::GetID("##w"), selW, 16.f);
-    dl->AddRectFilled(ImVec2(ax, p.y + pad), ImVec2(ax + aw, p.y + h - pad), col(kAccent, 0.22f), 7.f);
-    dl->AddRect(ImVec2(ax, p.y + pad), ImVec2(ax + aw, p.y + h - pad), col(kAccent, 0.55f), 7.f);
+    const float pr = (h - pad * 2) * 0.5f;
+    dl->AddRectFilled(ImVec2(ax, p.y + pad), ImVec2(ax + aw, p.y + h - pad), col(kAccent, kLight ? 0.26f : 0.22f), pr);
+    dl->AddRect(ImVec2(ax, p.y + pad), ImVec2(ax + aw, p.y + h - pad), col(kAccent, 0.55f), pr);
     const int before = sel;
     x = p.x + pad;
     for (int i = 0; i < n; ++i) {
         ImGui::SetCursorScreenPos(ImVec2(x, p.y + pad));
         ImGui::PushID(i);
         if (ImGui::InvisibleButton("##s", ImVec2(w[i], h - pad * 2))) sel = i;
+        focus_ring(dl, ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), h * 0.5f - pad);
         ImGui::PopID();
         const bool hov = ImGui::IsItemHovered();
         if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
-        const ImU32 c = col(i == sel ? kText : hov ? mix(kMuted, kText, 0.6f) : kMuted);
+        const ImU32 c = col(i == sel ? (kLight ? kAccentInk : kText) : hov ? mix(kMuted, kText, 0.6f) : kMuted);
         const float cy = p.y + h * 0.5f;
         if (icons) draw_icon(dl, icons[i], ImVec2(x + 18 + icon * 0.5f, cy), icon, c);
         dl->AddText(ImVec2(x + lead, cy - ImGui::GetTextLineHeight() * 0.5f), c, labels[i]);
@@ -270,9 +267,11 @@ bool swatch(const char* id, ImVec4 color, bool selected, float d) {
     for (int i = 1; i <= 3; ++i)
         dl->AddCircle(c, r + static_cast<float>(i) * 2.f, col(color, (0.10f + 0.12f * h) / static_cast<float>(i)), 0, 2.5f);
     dl->AddCircleFilled(c, r, col(color));
+    focus_ring(dl, ImVec2(c.x - r, c.y - r), ImVec2(c.x + r, c.y + r), r);
     if (sel > 0.01f) {
         dl->AddCircle(c, r + 4.f, col(kText, 0.9f * sel), 0, 1.6f);
-        draw_icon(dl, Icon::Check, c, d * 0.55f, col(ImVec4(1, 1, 1, sel)), 2.4f);
+        const ImVec4 on = contrast(ImVec4(1, 1, 1, 1), color) >= contrast(hex_color(0x181A20), color) ? ImVec4(1, 1, 1, 1) : hex_color(0x181A20);
+        draw_icon(dl, Icon::Check, c, d * 0.55f, col(with_alpha(on, sel)), 2.4f);
     }
     return pressed;
 }

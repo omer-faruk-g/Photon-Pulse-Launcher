@@ -2,7 +2,7 @@
 
 Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft (Fabric): one universal jar for 1.21.4, 1.21.7-1.21.8, 1.21.11 and 26.4, on Windows, Linux and Android ARM64.
 
-Core version: **v5.0.0**
+Core version: **v5.1.0**
 
 [English](#english) | [Türkçe](#türkçe)
 
@@ -34,6 +34,15 @@ If you find this project useful, you can support its development on **[Buy Me a 
 | `mobile/` | Bash | Android ARM64 (NDK) engine build and ARM64 tests; guide for Zalith / PojavLauncher |
 | `bundled_modpack/` | config | Configuration and manifest of the bundled performance modpack |
 | `tools/` | PowerShell / Bash | Build and install scripts |
+
+### What's new in v5.1
+
+- **Two signature themes** (Settings > General, live previews): **Calm Obsidian** (default: deep charcoal-navy `#181A20`, sage `#8BA888` and terracotta `#E07A5F` accents, soft off-white text `#F4F1EA`) and **Warm Daylight** (cream `#FAF8F5`, charcoal text `#2D3142`). Sage and terracotta are too light to read as text on cream (2.5:1 and 2.8:1), so in Warm Daylight text, links and focus rings use their darker tones (`#4F6B4D`, `#A84E36`, both above 4.5:1). A unit test checks every theme and accent against WCAG contrast. The v3.6 accents (Photon Blue, Emerald, Ruby, Violet) are still available; the old default Photon Blue becomes Sage on upgrade
+- **Frosted glass cards** with 18 px corners, thin translucent borders and roomier padding. The frosted look comes from a pre-blurred copy of the backdrop (soft organic sage and terracotta shapes) that is rebuilt only when the window size, theme or accent changes, so there is no per-frame blur pass
+- **150 ms transitions** between sidebar sections, settings tabs and categories, 150 ms theme color blending, hover lift on buttons, category pills and Catalog Market cards, and a keyboard focus ring (Tab / arrow keys). "Reduce animations" turns sliding off. While the game runs every animation stops and the launcher loop sleeps (0 FPS cost, unchanged)
+- **First-run welcome wizard** (3 steps): theme, a hardware summary (GPU and Vulkan status from the v5.0 probe, CPU, memory with a one-click recommended `-Xmx`), and a PvP / Survival / SMP starting category. Existing users are not interrupted; they see a one-time "new look" banner instead. It can be reopened from Settings > General
+- **Frame time chart** in Mod FPS Analysis: the mod keeps a per-second average and worst frame time for the last 30 minutes (one add and one compare per frame, only while analysis is on) and writes it to `analysis/last.json`; the launcher draws a smooth curve with 60 / 30 FPS reference lines after the game closes. It is not drawn live while the game runs, because the launcher deliberately does not render then
+- Thin, consistent vector icons (1.5-2 px strokes) with new Sun, Moon, Sword, Tree, Chip, Sparkle and Chart icons, and a clearer type scale (28 / 21 / 19 / 17 px)
 
 ### What's new in v5.0
 
@@ -198,6 +207,15 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
 | `mobile/` | Bash | Android ARM64 (NDK) motor derlemesi ve ARM64 testleri; Zalith / PojavLauncher rehberi |
 | `bundled_modpack/` | config | Paketle gelen performans modpack'inin ayarları ve manifesti |
 | `tools/` | PowerShell / Bash | Derleme ve kurulum betikleri |
+
+### v5.1'deki yenilikler
+
+- **İki imza tema** (Ayarlar > Genel, canlı önizleme): **Sakin Gece** (varsayılan: derin kömür-lacivert `#181A20`, adaçayı `#8BA888` ve terakota `#E07A5F` vurgular, kırık beyaz metin `#F4F1EA`) ve **Sıcak Gün Işığı** (krem `#FAF8F5`, kömür metin `#2D3142`). Adaçayı ve terakota krem zeminde metin olarak okunamayacak kadar açıktır (2,5:1 ve 2,8:1). Bu yüzden Sıcak Gün Işığı'nda metin, bağlantı ve odak halkası bu renklerin koyu tonlarını kullanır (`#4F6B4D`, `#A84E36`, ikisi de 4,5:1 üstü). Bir birim testi her tema ve vurgu için WCAG kontrastını denetler. v3.6 vurguları (Photon Mavi, Zümrüt, Yakut, Mor) seçilebilir kalır, eski varsayılan Photon Mavi güncellemede Adaçayı olur
+- **Buzlu cam kartlar**: 18 px köşe, ince yarı saydam kenarlık, daha ferah iç boşluk. Buzlu görünüm, zeminin (yumuşak organik adaçayı ve terakota lekeleri) önceden bulanıklaştırılmış kopyasından gelir. Bu kopya yalnızca pencere boyutu, tema ya da vurgu değişince yeniden üretilir, kare başına bulanıklık işi yoktur
+- **150 ms geçişler**: sol menü bölümleri, Ayarlar sekmeleri ve kategoriler arasında solma ve kayma, 150 ms tema renk geçişi, butonlarda, kategori haplarında ve Katalog Pazarı kartlarında hover yükselmesi ve klavyeyle gezinirken odak halkası. "Animasyonları azalt" kaymayı kapatır. Oyun açıkken tüm animasyonlar durur ve launcher döngüsü uyur (0 FPS maliyeti, değişmedi)
+- **İlk açılış karşılama sihirbazı** (3 adım): tema, donanım özeti (v5.0 yoklamasından ekran kartı ve Vulkan durumu, işlemci, bellek ve tek tıkla önerilen `-Xmx`) ve PvP / Survival / SMP başlangıç kategorisi. Mevcut kullanıcıların akışı bölünmez, bir kez "yeni görünüm" şeridi görürler. Ayarlar > Genel'den yeniden açılabilir
+- **Kare süresi grafiği** (Mod FPS Analizi): mod, son 30 dakika için saniye başına ortalama ve en kötü kare süresini tutar (kare başına bir toplama ve bir karşılaştırma, yalnızca analiz açıkken) ve `analysis/last.json`'a yazar. Launcher oyun kapanınca 60 / 30 FPS referans çizgili yumuşak bir eğri çizer. Oyun açıkken canlı çizilmez, çünkü launcher o sırada bilerek çizim yapmaz
+- İnce ve tutarlı vektör ikonlar (1,5-2 px çizgi), yeni Güneş, Ay, Kılıç, Ağaç, Çip, Parıltı ve Grafik ikonları, daha belirgin yazı hiyerarşisi (28 / 21 / 19 / 17 px)
 
 ### v5.0'daki yenilikler
 

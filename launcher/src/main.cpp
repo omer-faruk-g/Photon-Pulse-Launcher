@@ -44,7 +44,7 @@ void on_drop(GLFWwindow*, int count, const char** paths) {
 } // namespace
 
 // Test modları: --dry-run (oyun komutunu launcher_dryrun.txt'ye yazar, başlatmaz),
-// --shot <png> <sekme 0-7> [--accent photon|emerald|ruby|violet] (1 = Görünüm, 4 = Modlar, 6 = Arkadaşlar, 7 = Katalog Pazarı) (birkaç kare çizip ekran görüntüsünü kaydeder ve çıkar).
+// --shot <png> <sekme 0-7> [--accent sage|photon|emerald|ruby|violet] [--theme obsidian|daylight] [--welcome 0-2] (1 = Görünüm, 4 = Modlar, 6 = Arkadaşlar, 7 = Katalog Pazarı) (birkaç kare çizip ekran görüntüsünü kaydeder ve çıkar).
 static int dry_run() {
     Config c;
     std::string err, warn;
@@ -133,6 +133,9 @@ int main(int argc, char** argv) {
     const char* shot = nullptr;
     const char* langArg = nullptr;
     const char* accentArg = nullptr;
+    const char* themeArg = nullptr;  // v5.1 --shot: obsidian | daylight
+    int welcomeArg = -1;             // v5.1 --shot: karşılama sihirbazı adımı (0-2)
+    const char* analysisArg = nullptr;  // v5.1 --shot: örnek analysis/last.json (kare süresi grafiği)
     int shotTab = 0;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--dry-run") == 0) return dry_run();
@@ -147,6 +150,9 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--pack-repair") == 0 && i + 1 < argc) return pack_cli(argv[i + 1], true);
         if (std::strcmp(argv[i], "--shot") == 0 && i + 2 < argc) shot = argv[i + 1], shotTab = std::atoi(argv[i + 2]);
         if (std::strcmp(argv[i], "--accent") == 0 && i + 1 < argc) accentArg = argv[i + 1];  // --shot ile: vurgu rengi
+        if (std::strcmp(argv[i], "--theme") == 0 && i + 1 < argc) themeArg = argv[i + 1];    // --shot ile: tema
+        if (std::strcmp(argv[i], "--welcome") == 0 && i + 1 < argc) welcomeArg = std::atoi(argv[i + 1]);
+        if (std::strcmp(argv[i], "--analysis") == 0 && i + 1 < argc) analysisArg = argv[i + 1];
     }
     if (!glfwInit()) return 1;
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -165,6 +171,7 @@ int main(int argc, char** argv) {
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGui::GetIO().IniFilename = nullptr;
+    ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;  // v5.1: Tab/ok tuşlarıyla gezinme + odak halkası
     style();
     load_fonts();
     ImGui_ImplGlfw_InitForOpenGL(win, true);
@@ -211,7 +218,14 @@ int main(int argc, char** argv) {
         }
     }
 
-    set_accent(accentArg ? accentArg : app.cfg.accent.c_str());
+    set_reduce_motion(app.cfg.reduceMotion);
+    theme_apply(themeArg ? themeArg : app.cfg.theme.c_str(), accentArg ? accentArg : app.cfg.accent.c_str(), false);
+    if (shot) {  // ekran görüntüsü: sihirbaz yalnızca --welcome ile (launcher.json'a yazılmaz)
+        if (welcomeArg >= 0) welcome_open(welcomeArg);
+        else app.cfg.onboarded = true;
+        std::string text, err;
+        if (analysisArg && read_text(P(analysisArg), text) && !bench_parse(text, app.analysis, err)) app.add("analiz: " + err);
+    }
 
     // v3.6 oyun içi sıfır etki: oyun başlayınca pencere simge durumuna küçülür (isteğe bağlı) ve döngü tamamen uyur.
     // Oyun kapanınca izleyici iş parçacığı boş bir olayla döngüyü uyandırır.

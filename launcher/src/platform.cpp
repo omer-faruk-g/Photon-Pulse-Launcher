@@ -307,3 +307,19 @@ bool wait_process_for(ProcHandle h, int timeoutMs, int& exitCode) {
 }
 
 } // namespace hl
+
+namespace hl {
+// v5.1 karşılama sihirbazı: fiziksel bellek (MB); okunamazsa 0.
+long long total_ram_mb() {
+#ifdef _WIN32
+    MEMORYSTATUSEX m;
+    m.dwLength = sizeof(m);
+    if (!GlobalMemoryStatusEx(&m)) return 0;
+    return static_cast<long long>(m.ullTotalPhys / (1024ull * 1024ull));
+#else
+    const long pages = sysconf(_SC_PHYS_PAGES), size = sysconf(_SC_PAGE_SIZE);
+    if (pages <= 0 || size <= 0) return 0;
+    return static_cast<long long>(pages) * size / (1024 * 1024);
+#endif
+}
+} // namespace hl

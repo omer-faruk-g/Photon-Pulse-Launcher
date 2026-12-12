@@ -261,14 +261,20 @@ void tag_pill(ImDrawList* dl, ImVec2 p, const std::string& tag) {
     const ImVec4 c = tag_color(tag);
     dl->AddRectFilled(p, ImVec2(p.x + ts.x + 16, p.y + ts.y + 4), ImGui::GetColorU32(with_alpha(c, 0.18f)), 8.f);
     dl->AddRect(p, ImVec2(p.x + ts.x + 16, p.y + ts.y + 4), ImGui::GetColorU32(with_alpha(c, 0.7f)), 8.f);
-    dl->AddText(ImVec2(p.x + 8, p.y + 2), ImGui::GetColorU32(c), name);
+    dl->AddText(ImVec2(p.x + 8, p.y + 2), ImGui::GetColorU32(readable(c)), name);  // v5.1: açık temada koyulaşır
 }
 
 void pack_card(App& a, const CatalogEntry& e, float w) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + w, p.y + kCardH - 8);
-    fx::glass(dl, p, q, 12.f, 0.f);
     ImGui::PushID(e.id.c_str());
+    // v5.1 hover yükselmesi: kart 3 px yükselir, gölgesi büyür ve kenarlığı vurguya döner (algı kartın asıl yerinden).
+    const ImVec2 base = ImGui::GetCursorScreenPos();
+    const bool hov = ImGui::IsMouseHoveringRect(base, ImVec2(base.x + w, base.y + kCardH - 8)) &&
+                     ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+    const float h = fx::tween(ImGui::GetID("##kalk"), hov ? 1.f : 0.f, 18.f);
+    const ImVec2 p(base.x, base.y - 3.f * h), q(p.x + w, p.y + kCardH - 8);
+    fx::shadow(dl, p, q, 18.f, 0.2f + 0.8f * h);
+    fx::glass(dl, p, q, 18.f, h * 0.5f);
     // Metin, sağdaki düğmenin altına taşmasın (dar pencere): düğme sütununun solunda kırpılır.
     ImGui::PushClipRect(p, ImVec2(q.x - 156, q.y), true);
     ImGui::SetCursorScreenPos(ImVec2(p.x + 18, p.y + 12));
@@ -302,7 +308,7 @@ void pack_card(App& a, const CatalogEntry& e, float w) {
     }
     ImGui::EndDisabled();
     ImGui::PopID();
-    ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + kCardH));
+    ImGui::SetCursorScreenPos(ImVec2(base.x, base.y + kCardH));
 }
 
 } // namespace

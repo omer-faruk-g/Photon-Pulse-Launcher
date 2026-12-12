@@ -32,11 +32,12 @@ struct Rgb {
 Rgb hex(unsigned v) { return {((v >> 16) & 255) / 255.f, ((v >> 8) & 255) / 255.f, (v & 255) / 255.f}; }
 Rgb mixc(Rgb a, Rgb b, float t) { return {a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t}; }
 
-Rgb accent_rgb(const std::string& k) {  // ui_theme.cpp kAccents ile aynı
+Rgb accent_rgb(const std::string& k) {  // ui_palette.cpp kAccents ile aynı
+    if (k == "photon") return hex(0x4C8DEF);
     if (k == "emerald") return hex(0x10B981);
     if (k == "ruby") return hex(0xE0314F);
     if (k == "violet") return hex(0x8B5CF6);
-    return hex(0x4C8DEF);
+    return hex(0x8BA888);  // v5.1 adaçayı (varsayılan)
 }
 
 // ---- Tuval: doğrusal RGB, kaynak-üstü karıştırma ----
@@ -182,7 +183,8 @@ std::string fmt(double v, int dec) {
     return b;
 }
 
-const Rgb kBgC = hex(0x0B0C0F), kCardC = hex(0x16181E), kTextC = hex(0xECEEF2), kMutedC = hex(0x8B93A2), kLine = hex(0x2A2E37);
+// v5.1 Sakin Gece renkleri (kart her temada koyudur: paylaşılan görsel).
+const Rgb kBgC = hex(0x181A20), kCardC = hex(0x22252D), kTextC = hex(0xF4F1EA), kMutedC = hex(0x9A9EAA), kLine = hex(0x30333D);
 
 } // namespace
 
@@ -208,6 +210,14 @@ bool bench_parse(const std::string& json, BenchResult& r, std::string& err) {
         r.mods.push_back(c);
     }
     std::stable_sort(r.mods.begin(), r.mods.end(), [](const ModCost& a, const ModCost& b) { return a.ms > b.ms; });
+    // v5.1 kare süresi serisi: [ortalama, en kötü] çiftleri. Bozuk nokta atlanır, en çok 1800 (son 30 dakika).
+    for (const Json& p : j["frametimes"].a) {
+        if (p.a.size() < 2) continue;
+        const double av = p.a[0].num(-1), wo = p.a[1].num(-1);
+        if (!std::isfinite(av) || !std::isfinite(wo) || av <= 0 || av > 5000 || wo < 0 || wo > 5000) continue;
+        r.frametimes.push_back(FramePoint{static_cast<float>(av), static_cast<float>(std::max(av, wo))});
+    }
+    if (r.frametimes.size() > 1800) r.frametimes.erase(r.frametimes.begin(), r.frametimes.end() - 1800);
     return true;
 }
 

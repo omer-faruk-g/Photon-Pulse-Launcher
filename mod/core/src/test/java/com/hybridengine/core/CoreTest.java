@@ -51,6 +51,20 @@ public final class CoreTest {
         check(s != null && s.frames() == 120, "120 kare");
         check(s.avgFps() > 50 && s.avgFps() < 260 && s.low1Fps() < 30 && s.peakFps() >= s.avgFps(), "ortalama, %1 dusuk (40 ms takilma), zirve");
 
+        FrameClock fs = new FrameClock();  // v5.1 saniye başına seri
+        check(fs.series().length == 0, "v5.1 seri bos");
+        fs.frame();
+        for (int i = 0; i < 230; i++) {
+            Thread.sleep(i == 100 ? 60 : 9);
+            fs.frame();
+        }
+        float[][] ser = fs.series();
+        float worst = 0;
+        for (float[] p : ser) worst = Math.max(worst, p[1]);
+        check(ser.length >= 1 && ser.length <= 3 && ser[0][0] > 5 && ser[0][0] < 40 && ser[0][1] >= ser[0][0], "v5.1 saniye basina ortalama/en kotu");
+        check(worst >= 55, "v5.1 takilma seride gorunur (" + worst + " ms)");
+        check(Json.num2(16.666).equals("16.67"), "v5.1 iki ondalik");
+
         check(Json.q("a\"b\\c\n").equals("\"a\\\"b\\\\c\\n\"") && Json.num(1.5).equals("1.500") && Json.num(Double.NaN).equals("0"), "json");
         check(CoreConfig.validCommand("/hub") && !CoreConfig.validCommand("hub") && !CoreConfig.validCommand("/ x"), "komut dogrulama");
         gfx(dir);

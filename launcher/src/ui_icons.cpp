@@ -1,6 +1,7 @@
 // ui_icons.cpp — vektör ikon çizimleri (ui_icons.h). Koordinatlar 24x24 ızgarada; (12,12) ikonun ortası.
 #include "ui_icons.h"
 
+#include <algorithm>
 #include <cmath>
 #include <initializer_list>
 
@@ -69,11 +70,44 @@ void refresh(const Pen& g) {
            false);
 }
 
+float stroke_px(float size, float thick) {
+    float w = size >= 20.f ? 1.5f : size <= 14.f ? 2.f : 2.f - (size - 14.f) / 6.f * 0.5f;
+    if (size > 32.f) w = 1.5f * size / 32.f;  // büyük çizimler (karşılama) orantılı
+    return w * thick / 1.7f;
+}
+
+void crescent(const Pen& g) {
+    // Dış daire (12,12) r8 eksi iç daire (16,8.5) r6.4: dış yay iç dairenin uzağından dolaşır, iç yay geri döner.
+    const float cx = 12, cy = 12, R = 8, ix = 16, iy = 8.5f, r = 6.4f;
+    const float dx = ix - cx, dy = iy - cy, d = std::sqrt(dx * dx + dy * dy);
+    const float tc = std::atan2(dy, dx);                                     // iç dairenin yönü
+    const float al = std::acos(std::clamp((R * R + d * d - r * r) / (2 * R * d), -1.f, 1.f));  // kesişimin dış açısı
+    const float o1 = tc + al, o2 = tc + 2 * kPi - al;                        // dış yay: uzun taraf
+    const ImVec2 p2(cx + std::cos(o2) * R, cy + std::sin(o2) * R), p1(cx + std::cos(o1) * R, cy + std::sin(o1) * R);
+    const float mid = tc + kPi;  // iç yay dış merkeze bakan taraftan geçer
+    auto norm = [&](float v) {
+        while (v < mid - kPi) v += 2 * kPi;
+        while (v > mid + kPi) v -= 2 * kPi;
+        return v;
+    };
+    const float i2 = norm(std::atan2(p2.y - iy, p2.x - ix)), i1 = norm(std::atan2(p1.y - iy, p1.x - ix));
+    g.dl->PathArcTo(g.p(cx, cy), R * g.k, o1, o2);
+    g.dl->PathArcTo(g.p(ix, iy), r * g.k, i2, i1);
+    g.dl->PathStroke(g.col, ImDrawFlags_Closed, g.w);
+}
+
+void star4(const Pen& g, float x, float y, float r) {
+    const float q = r * 0.28f;
+    g.poly({ImVec2(x, y - r), ImVec2(x + q, y - q), ImVec2(x + r, y), ImVec2(x + q, y + q), ImVec2(x, y + r), ImVec2(x - q, y + q),
+            ImVec2(x - r, y), ImVec2(x - q, y - q)},
+           true);
+}
+
 } // namespace
 
 void draw_icon(ImDrawList* dl, Icon icon, ImVec2 center, float size, ImU32 col, float thick) {
     const float k = size / 24.f;
-    const Pen g{dl, ImVec2(center.x - size * 0.5f, center.y - size * 0.5f), k, col, std::fmax(1.f, thick * k)};
+    const Pen g{dl, ImVec2(center.x - size * 0.5f, center.y - size * 0.5f), k, col, stroke_px(size, thick)};
     switch (icon) {
     case Icon::Home:
         g.poly({ImVec2(3, 11.2f), ImVec2(12, 3.6f), ImVec2(21, 11.2f)}, false);
@@ -182,6 +216,45 @@ void draw_icon(ImDrawList* dl, Icon icon, ImVec2 center, float size, ImU32 col, 
         g.poly({ImVec2(5.6f, 9.6f), ImVec2(5.6f, 6.6f), ImVec2(18.4f, 6.6f), ImVec2(18.4f, 9.6f)}, false);
         g.poly({ImVec2(7.6f, 6.6f), ImVec2(7.6f, 3.6f), ImVec2(16.4f, 3.6f), ImVec2(16.4f, 6.6f)}, false);
         g.line(7.6f, 15, 16.4f, 15);
+        break;
+    case Icon::Sun:
+        g.circle(12, 12, 4.2f);
+        for (int i = 0; i < 8; ++i) {
+            const float a = static_cast<float>(i) * kPi / 4, c = std::cos(a), s = std::sin(a);
+            g.line(12 + c * 7, 12 + s * 7, 12 + c * 9.6f, 12 + s * 9.6f);
+        }
+        break;
+    case Icon::Moon: crescent(g); break;
+    case Icon::Sword:
+        g.poly({ImVec2(8.6f, 15.4f), ImVec2(18.6f, 5.4f), ImVec2(20.4f, 3.6f), ImVec2(19.6f, 6.4f), ImVec2(9.8f, 16.6f)}, false);
+        g.line(6.2f, 13.6f, 11.6f, 19);  // kabza siperi
+        g.line(8.4f, 17.2f, 4.6f, 21);   // sap
+        g.dot(4.2f, 21.4f, 1.2f);
+        break;
+    case Icon::Tree:
+        g.cubic(12, 3.2f, 6.2f, 3.4f, 4.4f, 9.8f, 7.6f, 13.2f);
+        g.cubic(7.6f, 13.2f, 9.2f, 15, 14.8f, 15, 16.4f, 13.2f);
+        g.cubic(16.4f, 13.2f, 19.6f, 9.8f, 17.8f, 3.4f, 12, 3.2f);
+        g.line(12, 15, 12, 21);
+        g.line(12, 17.6f, 14.6f, 15.6f);
+        g.line(7, 21, 17, 21);
+        break;
+    case Icon::Chip:
+        g.rect(6.4f, 6.4f, 17.6f, 17.6f, 2.2f);
+        g.rect(9.6f, 9.6f, 14.4f, 14.4f, 1.0f);
+        for (int i = 0; i < 3; ++i) {
+            const float v = 9.4f + 2.6f * static_cast<float>(i);
+            g.line(v, 3.4f, v, 6.4f), g.line(v, 17.6f, v, 20.6f), g.line(3.4f, v, 6.4f, v), g.line(17.6f, v, 20.6f, v);
+        }
+        break;
+    case Icon::Sparkle:
+        star4(g, 10, 13, 7.6f);
+        star4(g, 18.4f, 5.6f, 3.2f);
+        break;
+    case Icon::Chart:
+        g.poly({ImVec2(4, 4), ImVec2(4, 20), ImVec2(20.4f, 20)}, false);
+        g.cubic(6.4f, 15.6f, 9.4f, 15.6f, 9.6f, 9.6f, 12.6f, 10.4f);
+        g.cubic(12.6f, 10.4f, 15.4f, 11.2f, 16, 6.4f, 19.6f, 6.2f);
         break;
     case Icon::None:
     case Icon::Count: break;

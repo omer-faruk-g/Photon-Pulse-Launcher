@@ -1,4 +1,4 @@
-// ui_shell.cpp — v3.6 ana çerçeve (ui_shell.h): sol menü, sayfa geçişi, Ayarlar alt sekmeleri.
+// ui_shell.cpp — v3.6/v5.1 ana çerçeve (ui_shell.h): sol menü, 150 ms sayfa geçişi, Ayarlar alt sekmeleri, karşılama.
 #include "ui_shell.h"
 
 #include <cmath>
@@ -42,7 +42,6 @@ const char* section_name(int i) {
 }
 
 Shell* g_shell = nullptr;
-constexpr float kTransition = 0.22f;  // s
 
 // ---- Ayarlar alt sekmeleri: kayan vurgulu bölmeli seçici ----
 const char* sub_name(int i) {
@@ -88,11 +87,12 @@ bool nav_item(int i, bool selected, ImVec2& outMin, ImVec2& outMax) {
     const bool hov = ImGui::IsItemHovered();
     if (hov) ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
     const float t = fx::tween(ImGui::GetItemID(), hov && !selected ? 1.f : 0.f);
-    if (t > 0.01f) dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), ImGui::GetColorU32(ImVec4(1, 1, 1, 0.035f * t)), 10.f);
+    if (t > 0.01f) dl->AddRectFilled(p, ImVec2(p.x + w, p.y + h), ImGui::GetColorU32(with_alpha(kHover, kHover.w * t)), 12.f);
+    fx::focus_ring(dl, p, ImVec2(p.x + w, p.y + h), 12.f);
     const ImVec4 tc = selected ? kText : mix(kMuted, kText, t);
     const float icon = 18.f, dx = 3.f * t;  // hover: içerik hafifçe sağa kayar
     draw_icon(dl, kSections[i].icon, ImVec2(p.x + 20 + icon * 0.5f + dx, p.y + h * 0.5f), icon,
-              ImGui::GetColorU32(selected ? kAccentHi : tc));
+              ImGui::GetColorU32(selected ? (kLight ? kAccentInk : kAccentHi) : tc));
     const char* label = section_name(i);
     const float th = ImGui::GetTextLineHeight();
     dl->AddText(ImVec2(p.x + 20 + icon + 14 + dx, p.y + (h - th) * 0.5f), ImGui::GetColorU32(tc), label);
@@ -136,8 +136,8 @@ void sidebar(App& a, Shell& s) {
     ImGui::PopStyleVar();
     dl->ChannelsSetCurrent(0);
     const float y = fx::tween("##navy", selY, 15.f);
-    fx::glass(dl, ImVec2(x0, y), ImVec2(x1, y + selH), 10.f, 0.25f, with_alpha(kCard, 0.9f));
-    dl->AddRectFilled(ImVec2(x0, y + 12), ImVec2(x0 + 3, y + selH - 12), ImGui::GetColorU32(kAccent), 2.f);
+    fx::glass(dl, ImVec2(x0, y), ImVec2(x1, y + selH), 12.f, 0.25f, with_alpha(kCard, kLight ? 0.95f : 0.9f));
+    dl->AddRectFilled(ImVec2(x0, y + 12), ImVec2(x0 + 3, y + selH - 12), ImGui::GetColorU32(kLight ? kAccentInk : kAccent), 2.f);
     dl->ChannelsMerge();
 
     // Alt bilgi: oyuncu, oyun ve modpack durumu
@@ -181,8 +181,13 @@ void shell_select_shot(Shell& s, int shotTab) {
     s.section = kSec[t], s.sub = kSub[t];
 }
 
+void shell_pulse() {
+    if (g_shell) g_shell->from = g_shell->section, g_shell->at = ImGui::GetTime();
+}
+
 void shell_draw(App& a, Shell& s, bool instant) {
     g_shell = &s;
+    theme_tick();  // v5.1: süren tema/vurgu renk geçişi
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     fx::backdrop(ImGui::GetBackgroundDrawList(), vp->Pos, ImVec2(vp->Pos.x + vp->Size.x, vp->Pos.y + vp->Size.y));
     ImGui::SetNextWindowPos(vp->WorkPos);
@@ -193,14 +198,12 @@ void shell_draw(App& a, Shell& s, bool instant) {
     sidebar(a, s);
     ImGui::SameLine(0, 0);
 
-    // Sayfa geçişi: 220 ms ease-out solma + yönlü kayma (aşağıdaki bölüme geçerken içerik sağdan gelir).
-    const double now = ImGui::GetTime();
-    float t = instant || fx::paused() ? 1.f : static_cast<float>((now - s.at) / kTransition);
-    t = t < 0 ? 0 : t > 1 ? 1 : t;
-    const float ease = fx::ease_out(t);
-    if (t < 1.f) fx::wake_at(now);  // geçiş sürerken her kare çizilir
+    // v5.1 sayfa geçişi: 150 ms ease-out solma + 8 px yönlü kayma (aşağıdaki bölüme geçerken içerik sağdan gelir).
+    // Alt sekme ve kategori değişiminde yön yoktur: içerik 8 px aşağıdan yükselir. "Hareketi azalt": yalnızca solma.
+    const float ease = instant ? 1.f : fx::progress(s.at, fx::kFade);
     const float dir = s.section > s.from ? 1.f : s.section < s.from ? -1.f : 0.f;
-    const float dx = 22.f * dir * (1.f - ease), dy = dir == 0 ? 8.f * (1.f - ease) : 0.f;
+    const float slide = reduce_motion() ? 0.f : 8.f * (1.f - ease);
+    const float dx = slide * dir, dy = dir == 0 ? slide : 0.f;
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.0f + ease);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(40, 32));
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + dx);
@@ -210,6 +213,7 @@ void shell_draw(App& a, Shell& s, bool instant) {
     kSections[s.section].page(a);
     ImGui::EndChild();
     ImGui::PopStyleVar();
+    welcome_draw(a);  // v5.1: ilk açılış karşılama sihirbazı (tam pencere)
     unlock_popup(a);  // OYNA: kilitli hesap şifresi (hangi sayfada olursa olsun)
     vt_popup(a);      // OYNA: Modrinth'te doğrulanmamış mod sorusu
     crash_popup(a);   // v3.3: oyun çöktüyse çökme doktoru

@@ -16,5 +16,7 @@ void shell_draw(App& a, Shell& s, bool instant);
 // --shot <sekme 0-7> eski numaraları: 0 Oyna, 1 Görünüm, 2 Ayarlar, 3 Performans, 4 Modlar, 5 Hesaplar, 6 Arkadaşlar,
 // 7 Katalog Pazarı.
 void shell_select_shot(Shell& s, int shotTab);
+// v5.1: geçerli sayfanın içeriğini yeniden soldurarak getirir (kategori değişimi gibi sayfa içi geçişler için).
+void shell_pulse();
 
 } // namespace hl

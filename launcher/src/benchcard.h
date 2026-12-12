@@ -18,6 +18,11 @@ struct ModCost {
     double      share = 0;  // render thread örneklerindeki payı (0..1)
 };
 
+// v5.1: saniye başına kare süresi (mod FrameClock serisi, analysis/last.json "frametimes").
+struct FramePoint {
+    float avg = 0, worst = 0;  // ms
+};
+
 struct BenchResult {
     std::string time;      // "2026-12-12 10:41"
     std::string mc, gpu, cpu, renderer, category, player, loader;
@@ -25,6 +30,7 @@ struct BenchResult {
     double      avgFps = 0, peakFps = 0, low1Fps = 0, frameMs = 0, seconds = 0;
     long long   samples = 0;  // analiz örnek sayısı (0: analiz kapalıydı)
     std::vector<ModCost> mods;  // en çok süre alandan aza
+    std::vector<FramePoint> frametimes;  // v5.1, eskiden yeniye, en çok 1800 (30 dakika)
 };
 
 // Mod dosyalarını okur (bench/*.json ve analysis/last.json aynı alan adlarını kullanır). Eksik alan boş kalır.

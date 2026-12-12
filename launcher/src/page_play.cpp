@@ -125,6 +125,7 @@ void job_status(App& a) {
 // ---- Sayfalar ----
 void page_play(App& a) {
     page_header(T("Ana Ekran"), T("Kategoriyi, hesabı, sürümü ve belleği seç, ardından oyunu başlat."));
+    theme_hint(a);  // v5.1: eski kullanıcıya bir kez
     category_bar(a);
     ImGui::Dummy(ImVec2(0, 6));
 

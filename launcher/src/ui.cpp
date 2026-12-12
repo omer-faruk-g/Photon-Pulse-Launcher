@@ -39,8 +39,9 @@ void load_fonts() {
     if (!g_font.body) g_font.body = ImGui::GetIO().Fonts->AddFontDefault();
     g_font.semi = add_font(semibold, 17.f);
     g_font.large = add_font(semibold, 21.f);
-    g_font.title = add_font(semibold, 27.f);
-    for (ImFont** f : {&g_font.semi, &g_font.large, &g_font.title})
+    g_font.title = add_font(semibold, 28.f);
+    g_font.h2 = add_font(semibold, 19.f);
+    for (ImFont** f : {&g_font.semi, &g_font.large, &g_font.title, &g_font.h2})
         if (!*f) *f = g_font.body;
 }
 
@@ -54,23 +55,27 @@ void page_header(const char* title, const char* sub) {
     ImGui::PushFont(g_font.title);
     ImGui::TextUnformatted(title);
     ImGui::PopFont();
+    ImGui::SetCursorPosY(ImGui::GetCursorPosY() - 4);  // başlık ile alt başlık bir blok gibi okunsun
     muted_wrapped(sub);
-    ImGui::Dummy(ImVec2(0, 8));
+    ImGui::Dummy(ImVec2(0, 14));
 }
 
 // Kart: cam panel + yumuşak gölge (v3.6). Çocuk pencerenin kendi zemini saydamdır; dolgu, kenarlık ve gölge card_end'de
 // üst pencerenin çizim listesine yazılır ve ImGui çocuk pencereleri üst pencereden sonra çizdiği için içeriğin altında kalır.
 void card_begin(const char* id, const char* title, const char* sub, float h) {
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(kCardPadX, 18));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(kCardPadX, kCardPadY));
     ImGui::BeginChild(id, ImVec2(0, h), ImGuiChildFlags_AlwaysUseWindowPadding | (h > 0 ? 0 : ImGuiChildFlags_AutoResizeY));
     ImGui::PopStyleVar();
     if (title) {
-        ImGui::PushFont(g_font.semi);
+        ImGui::PushFont(g_font.h2);
         ImGui::TextUnformatted(title);
         ImGui::PopFont();
     }
-    if (sub) muted_wrapped(sub);
-    if (title || sub) ImGui::Dummy(ImVec2(0, 2));
+    if (sub) {
+        if (title) ImGui::SetCursorPosY(ImGui::GetCursorPosY() - 4);
+        muted_wrapped(sub);
+    }
+    if (title || sub) ImGui::Dummy(ImVec2(0, 6));
 }
 void card_end() {
     const ImGuiID id = ImGui::GetCurrentWindowRead() ? ImGui::GetID("##kart") : 0;
@@ -83,7 +88,7 @@ void card_end() {
     const float rr = ImGui::GetStyle().ChildRounding;
     fx::shadow(dl, a, b, rr, h * 0.6f);
     fx::glass(dl, a, b, rr, h * 0.45f);
-    ImGui::Dummy(ImVec2(0, 4));
+    ImGui::Dummy(ImVec2(0, 6));  // v5.1: kartlar arası nefes payı
 }
 
 void row(const char* label) {

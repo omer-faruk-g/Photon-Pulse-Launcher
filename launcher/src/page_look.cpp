@@ -223,7 +223,7 @@ void source_card(App& a) {
     LookUi& l = a.look;
     card_begin("##kaynak", T("Skin kaynağı"));
     ImGui::BeginDisabled(a.job.busy());
-    ImGui::TextDisabled("%s", T("Bilgisayardan PNG (ya da pencereye sürükle-bırak)"));
+    muted_wrapped(T("Bilgisayardan PNG (ya da pencereye sürükle-bırak)"));  // v5.1: dar sütunda kırpılmasın
     ImGui::SetNextItemWidth(-90);
     ImGui::InputTextWithHint("##png", T("PNG yolu"), l.pngPath, sizeof(l.pngPath));
     ImGui::SameLine();

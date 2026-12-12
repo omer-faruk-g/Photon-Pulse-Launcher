@@ -41,6 +41,7 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cp
   src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp src/lanshare.cpp src/friends.cpp src/page_friends.cpp
   src/skinlib.cpp src/skinnet.cpp src/page_look.cpp
   src/ui_theme.cpp src/ui_icons.cpp src/ui_fx.cpp src/ui_shell.cpp
+  src/ui_palette.cpp src/ui_backdrop.cpp src/ui_welcome.cpp src/page_theme.cpp src/ui_chart.cpp
   src/category.cpp src/engine_inst.cpp src/ui_catbar.cpp src/quickplay.cpp src/page_quick.cpp
   src/benchcard.cpp src/benchwatch.cpp src/page_analysis.cpp src/mrpack.cpp
   src/catalog.cpp src/catalog_install.cpp src/catalog_pack.cpp src/page_market.cpp src/ui_packwiz.cpp
@@ -177,6 +178,22 @@ if(WIN32)
 else()
   find_package(Threads REQUIRED)
   target_link_libraries(ui_test PRIVATE Threads::Threads)
+endif()
+
+# Birim testi (pencere/GPU yok): v5.1 görsel kimlik — kontrast, launcher.json göçü, zemin pikselleri, kare süresi
+# serisi, duraklatılmışken sıfır kare (ImGui bağlamı, arka uç yok) ve T() metinlerinde ';' yok.
+add_executable(theme_test tests/theme_test.cpp src/ui_palette.cpp src/ui_theme.cpp src/ui_fx.cpp src/ui_icons.cpp
+  src/benchcard.cpp src/i18n.cpp src/quickplay.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/versions.cpp
+  src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/props.cpp)
+add_dependencies(theme_test i18n_gen)
+target_include_directories(theme_test PRIVATE src "${TP}/stb" "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_compile_definitions(theme_test PRIVATE LAUNCHER_SRC="${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_compile_options(theme_test PRIVATE -O2 -Wall -Wextra)
+target_link_libraries(theme_test PRIVATE imgui)
+if(WIN32)
+  target_link_libraries(theme_test PRIVATE shell32 winhttp)
+else()
+  target_link_libraries(theme_test PRIVATE dl)
 endif()
 
 # Birim testi (ağ yok): v4.0 kategoriler — göç, geçiş, launcher.json gidiş-dönüşü, HybridEngine jar eşitlemesi.

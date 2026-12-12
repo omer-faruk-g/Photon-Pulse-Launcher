@@ -195,6 +195,14 @@ bool valid_username(const std::string& n) {
     return true;
 }
 
+int suggested_xmx_mb(long long totalMb) {
+    if (totalMb <= 0) return 4096;
+    if (totalMb < 6 * 1024) return 2048;   // 4 GB'lık sistem: işletim sistemine yer kalsın
+    if (totalMb < 10 * 1024) return 3072;  // 8 GB
+    if (totalMb < 20 * 1024) return 4096;  // 16 GB
+    return 6144;                           // 32 GB ve üstü: daha fazlası çöp toplayıcıyı yavaşlatır
+}
+
 bool config_load(Config& c, std::string& err) {
     c = Config{};
     c.mcDir   = default_mc_dir();
@@ -231,8 +239,16 @@ bool config_load(Config& c, std::string& err) {
     c.language   = j["language"].str("tr");
     const Json& vt = j["askVirusTotal"];
     c.askVirusTotal = !(vt.type == Json::Bool && !vt.b);  // yalnızca açık false kapatır
-    c.accent = j["accent"].str("photon");
-    if (c.accent != "photon" && c.accent != "emerald" && c.accent != "ruby" && c.accent != "violet") c.accent = "photon";
+    // v5.1 göç: "theme" anahtarı yoksa dosya v5.1 öncesidir. Eski varsayılan "photon" adaçayına çevrilir (bilerek seçildiği
+    // ayırt edilemez), Zümrüt/Yakut/Mor korunur. Eski kullanıcı sihirbazı görmez, bir kez "yeni görünüm" şeridi görür.
+    const bool pre51 = j["theme"].type != Json::Str;
+    c.accent = j["accent"].str("sage");
+    if (pre51 && c.accent == "photon") c.accent = "sage";
+    if (c.accent != "sage" && c.accent != "photon" && c.accent != "emerald" && c.accent != "ruby" && c.accent != "violet") c.accent = "sage";
+    c.theme = j["theme"].str("obsidian") == "daylight" ? "daylight" : "obsidian";
+    c.reduceMotion = j["reduceMotion"].type == Json::Bool && j["reduceMotion"].b;
+    c.onboarded = pre51 || (j["onboarded"].type == Json::Bool && j["onboarded"].b);
+    c.themeHintSeen = !pre51 && !(j["themeHintSeen"].type == Json::Bool && !j["themeHintSeen"].b);
     c.minimizeOnPlay = !(j["minimizeOnPlay"].type == Json::Bool && !j["minimizeOnPlay"].b);
     c.graphicsBackend = j["graphicsBackend"].str("auto");
     if (c.graphicsBackend != "vulkan" && c.graphicsBackend != "opengl") c.graphicsBackend = "auto";
@@ -296,6 +312,10 @@ bool config_save(const Config& cur) {
     s += std::string("  \"askVirusTotal\": ") + (c.askVirusTotal ? "true" : "false") + ",\n";
     s += "  \"accent\": \"" + json_escape(c.accent) + "\",\n";
     s += std::string("  \"minimizeOnPlay\": ") + (c.minimizeOnPlay ? "true" : "false") + ",\n";
+    s += "  \"theme\": \"" + json_escape(c.theme) + "\",\n";
+    s += std::string("  \"reduceMotion\": ") + (c.reduceMotion ? "true" : "false") + ",\n";
+    s += std::string("  \"onboarded\": ") + (c.onboarded ? "true" : "false") + ",\n";
+    s += std::string("  \"themeHintSeen\": ") + (c.themeHintSeen ? "true" : "false") + ",\n";
     s += "  \"graphicsBackend\": \"" + json_escape(c.graphicsBackend) + "\",\n";
     s += "  \"gfxVulkanBad\": \"" + json_escape(c.gfxVulkanBad) + "\",\n";
     s += std::string("  \"hudBackend\": ") + (c.hudBackend ? "true" : "false") + ",\n";

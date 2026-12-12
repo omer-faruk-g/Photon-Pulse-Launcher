@@ -153,6 +153,14 @@ public final class ModSampler implements Runnable {
         sb.append(",\"samples\":").append(n).append(",\"intervalMs\":").append(intervalMs);
         sb.append(",\"frameMs\":").append(Json.num(frameMs));
         if (s != null) sb.append(",\"avgFps\":").append(Json.num(s.avgFps()));
+        // v5.1: saniye başına kare süresi serisi (launcher'daki yumuşak eğrili grafik için), [ortalama, en kötü] ms
+        float[][] series = clock.series();
+        sb.append(",\"frametimes\":[");
+        for (int i = 0; i < series.length; i++) {
+            if (i > 0) sb.append(',');
+            sb.append('[').append(Json.num2(series[i][0])).append(',').append(Json.num2(series[i][1])).append(']');
+        }
+        sb.append(']');
         sb.append(",\"mods\":[");
         for (int i = 0; i < l.size(); i++) {
             Cost c = l.get(i);

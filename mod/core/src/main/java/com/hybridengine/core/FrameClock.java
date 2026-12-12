@@ -5,12 +5,20 @@ import java.util.Arrays;
 /**
  * Kare süreleri halkası (son 4096 kare). Her karede yalnızca bir System.nanoTime ve bir dizi yazımı; tahsis yok.
  * Yalnızca benchmark kartı tuşu ya da Mod FPS Analizi açıkken beslenir (Features).
+ * v5.1: saniye başına özet (o saniyenin ortalama ve en kötü kare süresi) son 30 dakika için ayrı bir halkada tutulur.
+ * Kare başına ek iş bir toplama ve bir karşılaştırmadır; saniyede bir kez iki float yazılır. Launcher bu seriyi oyun
+ * kapanınca analysis/last.json'daki "frametimes" alanından okuyup kare süresi grafiği çizer.
  */
 public final class FrameClock {
     static final int N = 4096;
+    static final int SERIES = 1800;  // 30 dakika, saniyede bir nokta
     private final long[] ns = new long[N];
     private int count, head;
     private long last;
+    private final float[] secAvg = new float[SERIES], secMax = new float[SERIES];
+    private int secCount, secHead, secFrames;
+    private long secSum, secWorst;
+    private final Object seriesLock = new Object();
 
     /** Render thread'inde her kare. */
     public void frame() {
@@ -21,9 +29,39 @@ public final class FrameClock {
                 ns[head] = d;
                 head = (head + 1) & (N - 1);
                 if (count < N) count++;
+                secSum += d;
+                secFrames++;
+                if (d > secWorst) secWorst = d;
+                if (secSum >= 1_000_000_000L) pushSecond();
             }
         }
         last = now;
+    }
+
+    private void pushSecond() {
+        synchronized (seriesLock) {
+            secAvg[secHead] = (float) (secSum / 1e6 / secFrames);
+            secMax[secHead] = (float) (secWorst / 1e6);
+            secHead = (secHead + 1) % SERIES;
+            if (secCount < SERIES) secCount++;
+        }
+        secSum = 0;
+        secFrames = 0;
+        secWorst = 0;
+    }
+
+    /** Saniye başına {ortalama ms, en kötü ms}, eskiden yeniye (en çok 1800 nokta). Başka thread'den okunabilir. */
+    public float[][] series() {
+        synchronized (seriesLock) {
+            float[][] out = new float[secCount][2];
+            int start = (secHead - secCount + SERIES) % SERIES;
+            for (int i = 0; i < secCount; i++) {
+                int k = (start + i) % SERIES;
+                out[i][0] = secAvg[k];
+                out[i][1] = secMax[k];
+            }
+            return out;
+        }
     }
 
     public record Stats(double avgFps, double peakFps, double low1Fps, double frameMs, double seconds, int frames) {}

@@ -2,6 +2,7 @@
 // sayfasında en çok FPS yiyen modları raporlar. Ölçüm oyunda modun işidir ve yalnızca kutu tikliyken çalışır.
 #include "app.h"
 #include "benchwatch.h"
+#include "ui_chart.h"
 #include "ui_fx.h"
 
 namespace hl {
@@ -55,6 +56,27 @@ void analysis_card(App& a) {
     ImGui::SameLine(0, 18);
     ImGui::TextDisabled("%s", T("Kart tuşu oyunda: F9 (benchmark kartını hemen kaydeder)"));
     const BenchResult& r = a.analysis;
+    if (!r.frametimes.empty()) {  // v5.1: son oturumun kare süresi eğrisi
+        ImGui::Dummy(ImVec2(0, 2));
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        auto legend = [&](ImVec4 c, const char* label) {
+            const ImVec2 p = ImGui::GetCursorScreenPos();
+            const float y = p.y + ImGui::GetTextLineHeight() * 0.5f;
+            dl->AddLine(ImVec2(p.x, y), ImVec2(p.x + 18, y), ImGui::GetColorU32(c), 2.f);
+            ImGui::Dummy(ImVec2(24, 0));
+            ImGui::SameLine(0, 0);
+            ImGui::TextDisabled("%s", label);
+        };
+        ImGui::PushFont(g_font.semi);
+        ImGui::TextUnformatted(T("Kare süresi"));
+        ImGui::PopFont();
+        ImGui::SameLine(0, 18);
+        legend(kLight ? kAccentInk : kAccentHi, T("Ortalama"));
+        ImGui::SameLine(0, 18);
+        legend(kSecond, T("En kötü kare"));
+        frametime_chart("##karesuresi", r.frametimes, ImVec2(0, 190));
+        muted_wrapped(T("Saniye başına ortalama ve en kötü kare süresi. Düşük ve düz eğri akıcı oyun demektir, terakota tepeler takılmalardır."));
+    }
     if (r.mods.empty()) {
         ImGui::TextDisabled("%s", T("Henüz analiz sonucu yok."));
     } else {

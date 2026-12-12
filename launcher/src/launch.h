@@ -10,7 +10,7 @@ namespace hl {
 
 // Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
 inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
-inline constexpr const char* kLauncherVersion = "v5.0.0";
+inline constexpr const char* kLauncherVersion = "v5.1.0";
 
 struct Config {
     std::string mcDir;            // .minecraft kökü (libraries, assets, versions)
@@ -51,8 +51,14 @@ struct Config {
     bool        srBridge = true; // SkinsRestorer sunucularında imzalı skin otomatik uygulansın (mod: /skin url)
     bool        lookPublish = true;  // görünüm arkadaş sunucusunda yayınlansın (PPL oyuncuları birbirini görsün)
     // v3.6 arayüz: vurgu rengi (photon | emerald | ruby | violet) ve oyun başlayınca launcher'ı simge durumuna küçültme.
-    std::string accent = "photon";
+    std::string accent = "sage";  // v5.1: sage (varsayılan) | photon | emerald | ruby | violet
     bool        minimizeOnPlay = true;
+    // v5.1 görsel kimlik: tema (obsidian = Sakin Gece varsayılan | daylight = Sıcak Gün Işığı), hareketi azalt,
+    // karşılama sihirbazı tamamlandı mı ve eski kullanıcılara bir kez gösterilen "yeni görünüm" şeridi.
+    std::string theme = "obsidian";
+    bool        reduceMotion = false;
+    bool        onboarded = false;      // launcher.json yoksa (ilk açılış) false: sihirbaz açılır
+    bool        themeHintSeen = true;   // v5.1 öncesi launcher.json: false (şerit bir kez görünür)
     // v4.0 kategoriler (category.h). Aşağıdaki çalışma alanları etkin kategorinin kopyasıdır.
     std::vector<Category>  categories;
     std::string            activeCategory;
@@ -67,6 +73,9 @@ struct Config {
     std::string gfxVulkanBad;   // Vulkan'ın açılışta çöktüğü sürücünün anahtarı (Otomatik bu sürücüde OpenGL kullanır)
     std::vector<std::string> gfxDisabled;  // PPL'in grafik seçimi için kenara aldığı jar'lar (Sodium/Iris/VulkanMod)
 };
+
+// v5.1 karşılama sihirbazı: fiziksel belleğe göre önerilen -Xmx (MB). Bilinmiyorsa (0) 4096.
+int suggested_xmx_mb(long long totalMb);
 
 // zoomKey için kabul edilen adlar (mod tarafı HudConfig.keyCode ile aynı).
 bool valid_zoom_key(const std::string& k);

@@ -39,5 +39,7 @@ long spawn_detached(const std::vector<std::string>& argv, const fs::path& cwd, c
 bool wait_process(ProcHandle h, int& exitCode);
 // v5.0: en çok timeoutMs bekler; süre dolarsa süreci öldürür ve false döner (tutamak her durumda kapanır).
 bool wait_process_for(ProcHandle h, int timeoutMs, int& exitCode);
+// v5.1: fiziksel bellek (MB); okunamazsa 0.
+long long total_ram_mb();
 
 } // namespace hl

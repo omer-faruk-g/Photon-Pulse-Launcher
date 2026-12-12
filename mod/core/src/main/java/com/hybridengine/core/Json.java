@@ -34,6 +34,11 @@ final class Json {
         return Double.isFinite(v) ? String.format(Locale.ROOT, "%.3f", v) : "0";
     }
 
+    /** v5.1: iki ondalık (kare süresi serisi; dosya küçük kalsın). */
+    static String num2(double v) {
+        return Double.isFinite(v) ? String.format(Locale.ROOT, "%.2f", v) : "0";
+    }
+
     /** Kendi yazdığımız düz JSON'dan bir dizi alanı okur ("key":"..."); yoksa "". */
     static String field(String json, String key) {
         int i = json.indexOf("\"" + key + "\":\"");

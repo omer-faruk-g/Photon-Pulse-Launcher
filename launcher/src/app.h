@@ -40,6 +40,7 @@ namespace hl {
 // OYNA öncesi mod hazırlığı (Job içinde): mod klasörü taranır, sürüm seçilir; apply ise sürüm kurulur,
 // eksik bağımlılıklar indirilir ve kullanıcı modları profile eşitlenir.
 struct App;
+struct GfxProbe;  // gfx_select.h
 void look_save(App& a);  // page_look.cpp: skin + pelerin + look.properties (OYNA öncesi de çağrılır)
 
 struct ModPrep {
@@ -595,6 +596,17 @@ void gfx_on_exit(App& a, const GameExit& e);          // oyun kapandı: Vulkan a
 void gfx_crash_buttons(App& a);                       // çökme doktoru: "OpenGL ile tekrar dene"
 void gfx_play_status(App& a);                         // Oyna sayfası: grafik motoru satırı
 void gfx_card(App& a);                                // Performans sayfası: Grafik Arka Ucu seçicisi
+bool gfx_probe_ready(GfxProbe& out);                  // v5.1: açılış yoklaması bittiyse sonucu verir
+// v5.1 görsel kimlik (ui_welcome.cpp)
+void welcome_draw(App& a);       // her kare: ilk açılış karşılama sihirbazı (açıksa tam pencere)
+void welcome_open(int step = 0); // Ayarlar'dan yeniden açma (ya da --welcome ekran görüntüsü)
+void theme_card(App& a);         // Ayarlar > Genel: tema, vurgu rengi, hareketi azalt, sihirbaz
+void theme_hint(App& a);         // Ana Ekran: v5.1 öncesi kullanıcıya bir kez "yeni görünüm" şeridi
+const char* theme_name(int i);   // page_theme.cpp
+const char* accent_name(int i);
+void theme_choose(App& a, int theme);  // uygula + kaydet
+bool theme_preview(const char* id, int theme, int accent, bool selected, ImVec2 size);
+void accent_swatches(App& a);
 // v4.1 Katalog Pazarı
 void page_market(App& a);                                // page_market.cpp
 void packwiz_open(App& a, const std::string& catId);    // ui_packwiz.cpp: "Katalog için Paketle"
