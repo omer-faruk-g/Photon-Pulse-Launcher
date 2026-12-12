@@ -194,7 +194,8 @@ int main(int argc, char** argv) {
     app.check_pack();
     app.load_accounts();
     app.load_held();
-    app.watch.wake = [] { glfwPostEmptyEvent(); };  // oyun kapanınca döngü uyansın (çökme doktoru + çizimi sürdür)
+    app.watch.wake = [] { glfwPostEmptyEvent(); };
+    app.wakeFn = [] { glfwPostEmptyEvent(); };  // v4.0 kart izleyicisi  // oyun kapanınca döngü uyansın (çökme doktoru + çizimi sürdür)
     crash_check_previous(app);  // launcher kapalıyken oluşan çökme raporu
     const std::string lang = langArg ? langArg : app.cfg.language;
     if (lang != "tr") {  // yalnızca önbellek: açılışta ağ kullanılmaz
@@ -243,7 +244,8 @@ int main(int argc, char** argv) {
         app.job.poll([](const std::string& line) { g_app->add(line); });
         store_poll(app);
         social_tick(app);  // v3.4: arkadaş sunucusu sonuçları ve LAN paylaşımı (oyun açıkken de, çizim olmadan)
-        crash_poll(app);  // biten oyun: "Oyun kapandı." + gerekiyorsa çökme doktoru
+        crash_poll(app);
+        bench_poll(app);  // v4.0: oyun açıkken kaydedilen benchmark kartları (günlüğe)  // biten oyun: "Oyun kapandı." + gerekiyorsa çökme doktoru
         if (s_minimizedByUs && app.watch.running() == 0) {
             glfwRestoreWindow(win), s_minimizedByUs = false;  // oyun kapandı: launcher geri gelir
             settle = 3;

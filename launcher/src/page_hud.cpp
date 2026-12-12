@@ -2,6 +2,7 @@
 // Seçimler launcher.json'a kaydedilir; OYNA'da (yalnızca HybridEngine profili) hybridengine.properties'e hud.* olarak
 // yazılır. Mod bu anahtarları mixin aşamasında okur: kapalı modülün mixin'i hiç uygulanmaz, sınıfı yüklenmez.
 #include "app.h"
+#include "quickplay.h"
 
 namespace hl {
 using namespace hl::ui;
@@ -18,6 +19,8 @@ void write_hud_props(App& a) {
         {"hud.zoomKey", a.cfg.zoomKey},                 {"hud.zoomFactor", zf}};
     bool dirty = false;
     for (const auto& [k, v] : want)
+        if (a.eng.get(k, "") != v) a.eng.set(k, v), dirty = true;
+    for (const auto& [k, v] : quick_props(a.cfg.quick, a.cfg.analysis))  // v4.0 kısa komutlar + Mod FPS Analizi
         if (a.eng.get(k, "") != v) a.eng.set(k, v), dirty = true;
     if (!dirty) return;
     if (!a.eng.save(path)) return a.add("hybridengine.properties yazılamadı; HUD ayarı oyuna aktarılmadı");
@@ -42,6 +45,8 @@ void hud_card(App& a) {
     changed |= ImGui::Checkbox(T("Ping Göstergesi"), &a.cfg.hudPing);
     ImGui::SameLine(0, 28);
     changed |= ImGui::Checkbox(T("Akıcı Optik Zoom"), &a.cfg.hudZoom);
+    ImGui::SameLine(0, 28);
+    changed |= ImGui::Checkbox(T("Mod FPS Analizi"), &a.cfg.analysis);  // v4.0: sonuç Ayarlar > Performans
     if (a.cfg.hudZoom) {
         row(T("Zoom tuşu"));
         static char key[24] = {0};

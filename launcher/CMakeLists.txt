@@ -41,7 +41,8 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cp
   src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp src/lanshare.cpp src/friends.cpp src/page_friends.cpp
   src/skinlib.cpp src/skinnet.cpp src/page_look.cpp
   src/ui_theme.cpp src/ui_icons.cpp src/ui_fx.cpp src/ui_shell.cpp
-  src/category.cpp src/engine_inst.cpp src/ui_catbar.cpp)
+  src/category.cpp src/engine_inst.cpp src/ui_catbar.cpp src/quickplay.cpp src/page_quick.cpp
+  src/benchcard.cpp src/benchwatch.cpp src/page_analysis.cpp)
 if(WIN32)
   list(APPEND SRC src/launcher.rc)
 endif()
@@ -60,7 +61,7 @@ target_compile_options(HybridLauncher PRIVATE -O2 -Wall -Wextra)
 target_link_libraries(HybridLauncher PRIVATE imgui)
 if(WIN32)
   target_link_options(HybridLauncher PRIVATE -static -s)
-  target_link_libraries(HybridLauncher PRIVATE shell32 winhttp crypt32 bcrypt ws2_32 iphlpapi)  # bekçi, HTTPS, DPAPI, RNG, LAN
+  target_link_libraries(HybridLauncher PRIVATE shell32 winhttp crypt32 bcrypt ws2_32 iphlpapi advapi32)  # bekçi, HTTPS, DPAPI, RNG, LAN
 else()
   target_link_options(HybridLauncher PRIVATE -static-libstdc++ -static-libgcc -s)
 endif()
@@ -172,7 +173,7 @@ else()
 endif()
 
 # Birim testi (ağ yok): v4.0 kategoriler — göç, geçiş, launcher.json gidiş-dönüşü, HybridEngine jar eşitlemesi.
-add_executable(category_test tests/category_test.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/versions.cpp
+add_executable(category_test tests/category_test.cpp src/quickplay.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/versions.cpp
   src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/props.cpp)
 target_include_directories(category_test PRIVATE src)
 target_compile_options(category_test PRIVATE -O2 -Wall -Wextra)
@@ -180,4 +181,16 @@ if(WIN32)
   target_link_libraries(category_test PRIVATE shell32 winhttp)
 else()
   target_link_libraries(category_test PRIVATE dl)
+endif()
+
+# Birim testi (ağ/GPU yok): v4.0 benchmark kartı — mod JSON'u, yazılımsal PNG kart, dosya taraması.
+add_executable(benchcard_test tests/benchcard_test.cpp src/benchcard.cpp src/i18n.cpp src/json.cpp src/net.cpp src/platform.cpp
+  src/sha256.cpp)
+add_dependencies(benchcard_test i18n_gen)
+target_include_directories(benchcard_test PRIVATE src "${TP}/stb" "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_compile_options(benchcard_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(benchcard_test PRIVATE shell32 winhttp advapi32)
+else()
+  target_link_libraries(benchcard_test PRIVATE dl)
 endif()

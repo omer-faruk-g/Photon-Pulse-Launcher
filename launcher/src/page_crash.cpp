@@ -71,7 +71,10 @@ void watch_game(App& a, ProcHandle proc, long pid, const std::string& gameDir, l
 }
 
 void crash_poll(App& a) {
-    for (const GameExit& e : a.watch.poll()) analyze(a, e);
+    for (const GameExit& e : a.watch.poll()) {
+        analysis_on_exit(a, e);  // v4.0
+        analyze(a, e);
+    }
 }
 
 void crash_check_previous(App& a) {

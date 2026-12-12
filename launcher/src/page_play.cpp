@@ -169,6 +169,8 @@ void page_play(App& a) {
     card_end();
     ImGui::Dummy(ImVec2(0, 8));
     hud_card(a);
+    ImGui::Dummy(ImVec2(0, 8));
+    quick_cmds_card(a);
     job_status(a);
 
     ImGui::Dummy(ImVec2(0, 4));
@@ -194,6 +196,8 @@ void page_play(App& a) {
     ImGui::EndGroup();
 
     held_mods_card(a);
+    ImGui::Dummy(ImVec2(0, 8));
+    quick_servers_card(a);
     ImGui::Dummy(ImVec2(0, 8));
     card_begin("##gunluk", T("Günlük"), nullptr, std::max(170.f, ImGui::GetContentRegionAvail().y));
     ImGui::BeginChild("##gunlukic");

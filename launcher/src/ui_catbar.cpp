@@ -35,8 +35,12 @@ bool pill(const char* label, bool selected, bool& rightClick) {
     return pressed;
 }
 
-void switch_to(App& a, const Category& k) {
-    if (k.id == a.cfg.activeCategory) return;
+} // namespace
+
+void category_switch(App& a, const std::string& id) {
+    const Category* p = category_find(a.cfg, id);
+    if (!p || id == a.cfg.activeCategory) return;
+    const Category k = *p;
     category_apply(a.cfg, k.id);
     config_save(a.cfg);
     a.modsScanned = false, a.viaLoaded = false;
@@ -45,6 +49,9 @@ void switch_to(App& a, const Category& k) {
     a.add("Kategori: " + k.name + " (" + (a.cfg.selMc.empty() ? std::string(kHomeMc) : a.cfg.selMc) + ", " +
           std::to_string(a.cfg.xmxMb) + " MB)");
 }
+
+namespace {
+void switch_to(App& a, const Category& k) { category_switch(a, k.id); }
 
 void edit_popup(App& a) {
     const char* title = T("Kategori adı##katad");

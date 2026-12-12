@@ -5,6 +5,7 @@
 
 #include "engine_inst.h"
 #include "launch.h"
+#include "quickplay.h"
 #include "sha256.h"
 
 using namespace hl;
@@ -126,6 +127,19 @@ int main() {
     engine_share_look(root / "home", root / "cat");
     check(read_text(root / "cat" / "hybridengine" / "skin.png", j) && j == "png", "skin kategoriye kopyalandi");
     check(!fs::exists(root / "cat" / "hybridengine" / "look.properties"), "kurulumda olmayan dosya kategoriden kalkti");
+
+    // ---- hızlı giriş ve kısa komutlar ----
+    check(normalize_server_addr("  Play.Example.NET:25565 ") == "play.example.net:25565" && normalize_server_addr("a b").empty(),
+          "adres normallestirme");
+    auto props = quick_props({{"H", "/hub"}, {"", "/spawn"}, {"F13", "/x"}, {"J", "lobby"}, {"MOUSE4", "/warp pvp"}}, true);
+    auto get = [&](const std::string& k) {
+        for (const auto& [key, v] : props)
+            if (key == k) return v;
+        return std::string("?");
+    };
+    check(get("quick.count") == "2" && get("quick.1.key") == "H" && get("quick.2.cmd") == "/warp pvp" && get("quick.3.key") == "?",
+          "yalnizca gecerli ve tusu olan komutlar");
+    check(get("analysis.enabled") == "true" && quick_props({}, false)[0].second == "0", "analiz anahtari ve bos liste");
 
     fs::remove_all(root, ec);
     std::printf("category: %s (%d hata)\n", g_fail ? "BASARISIZ" : "tum testler gecti", g_fail);

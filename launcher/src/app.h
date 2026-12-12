@@ -32,6 +32,8 @@
 #include "gamewatch.h"
 #include "modstore.h"
 #include "engine_inst.h"
+#include "benchcard.h"
+#include "benchwatch.h"
 
 namespace hl {
 
@@ -51,6 +53,7 @@ bool prepare_mods(const Config& c, std::vector<std::string> candidates, bool app
 struct App;
 // v3.3 (App'in satır içi yöntemlerinden çağrılır)
 void write_hud_props(App& a);  // launcher.json HUD seçimleri -> hybridengine.properties (OYNA, HybridEngine profili)
+void bench_watch_start(App& a, const std::string& gameDir);  // v4.0 page_analysis.cpp
 void watch_game(App& a, ProcHandle proc, long pid, const std::string& gameDir, long long startAt, long long outOffset);
 
 struct App {
@@ -99,6 +102,12 @@ struct App {
     StoreUi store;                        // Modrinth mağaza durumu (arama kendi Job'unda)
     // ---- v3.4 arkadaşlar ve LAN paylaşımı (bkz. social.h, page_friends.cpp) ----
     Social social;
+    // ---- v4.0 Mod FPS Analizi ve benchmark kartı (page_analysis.cpp) ----
+    BenchWatch  benchWatch;      // oyun açıkken bench klasörü (işletim sistemi bildirimi, 0 CPU)
+    BenchResult analysis;        // son analiz (oyun kapanınca okunur)
+    std::string analysisDir;     // analizin oyun klasörü
+    std::string lastCard;        // son kaydedilen kart
+    void (*wakeFn)() = nullptr;  // main.cpp: glfwPostEmptyEvent
     std::string joinAddr;  // bir sonraki başlatmada doğrudan bağlanılacak sunucu (host:port); başlatınca silinir
 
     fs::path user_dir() const { return category_mods_dir(cfg); }
@@ -515,6 +524,7 @@ struct App {
             return;
         }
         lastPid = pid;
+        if (t.home || !cfg.catLegacy) bench_watch_start(*this, t.gameDir);  // v4.0 kart tuşu / Ultra Benchmark sonucu
         watch_game(*this, proc, pid, t.gameDir, startAt, sec ? 0 : static_cast<long long>(outSize));
         if (onGameStart) onGameStart();
         // Oyun sert çökerse askıdaki süreçleri bekçi çözer (launcher kapansa da sürer).
@@ -540,6 +550,12 @@ void        commit_prop(App& a, Props& p, const fs::path& path, const std::strin
 
 void page_play(App& a);
 void category_bar(App& a);  // v4.0 ui_catbar.cpp: Ana Ekran kategori çubuğu
+void category_switch(App& a, const std::string& id);
+void quick_servers_card(App& a);  // v4.0 page_quick.cpp: favori sunucular (Direct Launch)
+void quick_cmds_card(App& a);     // v4.0 page_quick.cpp: tek tuşlu sunucu komutları
+void bench_poll(App& a);          // v4.0 page_analysis.cpp: her kare, oyun açıkken üretilen kartlar
+void analysis_on_exit(App& a, const GameExit& e);  // oyun kapandı: son kartlar + analiz sonucu
+void analysis_card(App& a);       // Performans sayfası: Mod FPS Analizi
 void page_accounts(App& a);
 void unlock_popup(App& a);  // OYNA'da kilitli hesap şifresi (her karede çağrılır)
 void vt_popup(App& a);      // "Modrinth'te doğrulanmamış mod" sorusu (her karede çağrılır)

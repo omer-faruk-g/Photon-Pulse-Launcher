@@ -45,6 +45,8 @@ void res_combo(App& a) {
 // Değer sürüklenirken bellekte tutulur, bırakılınca (ya da -/+ ile) dosyaya yazılır.
 void page_perf(App& a) {
     page_header(T("Performans"), T("Değerler serbestçe ayarlanır ve hemen kaydedilir. Etkisi sahneye ve donanıma bağlıdır. Oyundaki FPS göstergesiyle ölçerek karar ver."));
+    analysis_card(a);  // v4.0
+    ImGui::Dummy(ImVec2(0, 8));
     Props& r = a.render;
     Props& e = a.eng;
     bool commit = false;
