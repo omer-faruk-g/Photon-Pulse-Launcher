@@ -1,8 +1,8 @@
 # Photon Pulse Launcher (PPL)
 
-Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft 1.21.7 (Fabric).
+Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft (Fabric): one universal jar for 1.21.4, 1.21.7-1.21.8, 1.21.11 and 26.4, on Windows, Linux and Android ARM64.
 
-Core version: **v3.6.0**
+Core version: **v4.0.0**
 
 [English](#english) | [Türkçe](#türkçe)
 
@@ -29,10 +29,21 @@ If you find this project useful, you can support its development on **[Buy Me a 
 | Component | Language | Description |
 |-----------|----------|-------------|
 | `launcher/` | C++ (Win32 / Linux, GLFW + Dear ImGui) | Native launcher: settings UI, modpack install and sync, game start |
-| `mod/` | Java (Fabric, Mixin) | HybridEngine Fabric mod for Minecraft 1.21.7 |
-| `native/` | C++ (JNI) + LuaJIT | Native engine (`engine.dll` / `libengine.so`): frame statistics, AVX2 culling, background process control, Lua controller |
+| `mod/` | Java (Fabric, Mixin) | Universal HybridEngine Fabric mod: `core/` (version independent) + adapters per Minecraft version (`adapters/`) |
+| `native/` | C++ (JNI) + LuaJIT | Native engine (`engine.dll` / `libengine.so`): frame statistics, AVX2 / NEON culling, background process control, Lua controller |
+| `mobile/` | Bash | Android ARM64 (NDK) engine build and ARM64 tests; guide for Zalith / PojavLauncher |
 | `bundled_modpack/` | config | Configuration and manifest of the bundled performance modpack |
 | `tools/` | PowerShell / Bash | Build and install scripts |
+
+### What's new in v4.0
+
+- **Smart categories** on the Home screen: PvP, Survival and SMP by default, plus **+** for unlimited custom categories (right-click to rename, move or delete). Each category keeps its own Minecraft version, loader, mod folder, game folder (worlds and options), HUD boxes, quick commands and memory in `launcher.json` (`categories`, `activeCategory`), and switches with one click. The existing setup becomes the PvP category unchanged
+- **Universal HybridEngine jar** (`hybridengine-4.0.0.jar`): one file for 1.21.4, 1.21.7-1.21.8, 1.21.11 and 26.4. Only the adapter for the running version is loaded. The full render feature set (render scale, CAS, frame generation, Hi-Z, player culling, zoom) stays on 1.21.7-1.21.8; on 1.21.4, 1.21.11 and 26.4 the engine, HUD, quick commands and Mod FPS Analysis run. On **26.4** (Vulkan by default) nothing touches OpenGL, so the mod is safe on both renderers; the launcher shows a short note when Vulkan is active
+- **Mod FPS Analysis** (`[ ] Mod FPS Analizi`, Performance page and HUD card): zero cost when off. When on, a background sampler (default every 10 ms) attributes render-thread time to mods (Mixin handlers included) and reports each mod's ms per frame and the worst one. **F9** in game saves a benchmark; the launcher turns it into a shareable vector **PNG card** (GPU, CPU, version, category, average / peak / 1% low FPS, top mods) in `screenshots/`
+- **Quick-Play**: favorite servers with a one-click **Connect** (Direct Launch via `--quickPlayMultiplayer`, the category switches first) and single-key in-game commands (`/hub`, `/spawn`, `/lobby` or your own, up to 9, not while chat or a menu is open)
+- **.mrpack Export** (download icon on the category bar, or right-click a category): the selected category becomes one Modrinth modpack file in `<.minecraft>/photonpulse/exports/`. Mods that are on Modrinth are linked, everything else (HybridEngine included), configs and HUD settings go inside. Import it in **Zalith Launcher or PojavLauncher** on Android, or in Prism / Modrinth App
+- **Android ARM64**: the universal jar can carry the ARM64 engine (`natives/android-arm64/libengine.so`, NEON culling, LuaJIT ARM64) built with `mobile/build_android.sh`. See [mobile/README.md](mobile/README.md) for what works on phones
+- The launcher installs Minecraft **1.21.4 and later**
 
 ### Features
 
@@ -47,7 +58,7 @@ If you find this project useful, you can support its development on **[Buy Me a 
 - **Player particle cutter** (`feature.playerParticles`, `playerParticles.self`, `playerParticles.packets`): particles caused by other players (sprint dust, potion swirls, crits, totems, server particles right next to a player) are never created
 - **Cape / elytra freeze** (`feature.capeFreeze`): capes and elytra wings stay in a fixed pose
 - **Multi-version support via ViaFabricPlus**: connect to servers from 1.8.x to 1.21.7
-- **Minecraft versions after 1.21.7** (up to the latest release) with Fabric or Quilt. HybridEngine itself runs only on the 1.21.7 profile; other versions start without it. Game files and the matching Java runtime are downloaded on the first PLAY
+- **Minecraft 1.21.4 and later** (up to the latest release) with Fabric or Quilt. HybridEngine runs on 1.21.4, 1.21.7-1.21.8, 1.21.11 and 26.4 (v4.0 universal jar); other versions start without it. Game files and the matching Java runtime are downloaded on the first PLAY
 - **Mod folder**: drop Fabric/Quilt mod jars into `<.minecraft>/photonpulse/mods`. On PLAY the launcher scans them, can switch to the newest version that fits all of them, downloads missing dependencies from Modrinth and syncs them into the profile. Forge and NeoForge mods are not supported
 - **VirusTotal bridge in the mod scanner** (no API key, no launcher server): on PLAY, jars in the mod folder are looked up on Modrinth by SHA-512 before they are synced. For a jar Modrinth does not know, the launcher asks whether to check it on VirusTotal in your own browser. **Yes** computes its SHA-256 locally, opens `https://www.virustotal.com/gui/file/<sha256>` and holds the mod (`photonpulse/mods/.hold/`, not added to the game) until you pick **Approve mod** or **Disable**; **No** is saved to `launcher.json` (`askVirusTotal`); **Not now** skips the question for this session only
 - **PvP HUD modules** (1.21.7 HybridEngine profile): four checkboxes on the Play page: **FPS counter**, **CPS counter** (left / right click), **Ping** (real in-game ping/pong round trip once per second, falls back to the tab-list value) and **Smooth optical zoom** (hold `C` by default, `zoomKey` / `zoomFactor` in `launcher.json`; the mouse wheel changes the zoom and mouse sensitivity drops with it). Choices are saved to `launcher.json` and written to `hybridengine.properties` (`hud.*`) on PLAY. An unticked module's mixin is never applied and its classes are never loaded, so it costs nothing in game
@@ -121,7 +132,14 @@ bash tools/build_native_linux.sh
 bash tools/build_launcher.sh
 ```
 
-The mod JAR is written to `mod/build/libs/`.
+Optional Android ARM64 engine (Android NDK r26+, Linux or WSL; must run before the mod build to be embedded):
+
+```
+ANDROID_NDK_HOME=<ndk> bash mobile/build_android.sh
+bash mobile/test_arm64.sh   # ARM64 tests without NDK or phone (aarch64 cross compiler + qemu-user)
+```
+
+The universal mod JAR is `mod/build/libs/hybridengine-<version>.jar` (the `-mc1.21.8` file is an intermediate). The mod build needs network access to `maven.fabricmc.net` for Minecraft 1.21.4, 1.21.7, 1.21.11 and 26.4. `tools/build_mod.ps1` also copies the jar to `%APPDATA%\.minecraft\photonpulse\engine`, where the launcher picks it up for every category.
 
 ### License
 
@@ -158,10 +176,21 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
 | Bileşen | Dil | Açıklama |
 |---------|-----|----------|
 | `launcher/` | C++ (Win32 / Linux, GLFW + Dear ImGui) | Native launcher: ayar arayüzü, modpack kurulumu ve eşitleme, oyunu başlatma |
-| `mod/` | Java (Fabric, Mixin) | Minecraft 1.21.7 için HybridEngine Fabric modu |
-| `native/` | C++ (JNI) + LuaJIT | Native motor (`engine.dll` / `libengine.so`): kare istatistikleri, AVX2 budama, arka plan süreç kontrolü, Lua denetleyici |
+| `mod/` | Java (Fabric, Mixin) | Evrensel HybridEngine Fabric modu: `core/` (sürümden bağımsız) + Minecraft sürümü başına adaptörler (`adapters/`) |
+| `native/` | C++ (JNI) + LuaJIT | Native motor (`engine.dll` / `libengine.so`): kare istatistikleri, AVX2 / NEON budama, arka plan süreç kontrolü, Lua denetleyici |
+| `mobile/` | Bash | Android ARM64 (NDK) motor derlemesi ve ARM64 testleri; Zalith / PojavLauncher rehberi |
 | `bundled_modpack/` | config | Paketle gelen performans modpack'inin ayarları ve manifesti |
 | `tools/` | PowerShell / Bash | Derleme ve kurulum betikleri |
+
+### v4.0'daki yenilikler
+
+- **Akıllı kategoriler** Ana Ekran'da: varsayılan PvP, Survival ve SMP, ayrıca **+** ile sınırsız özel kategori (sağ tık: ad değiştir, taşı, sil). Her kategori kendi Minecraft sürümünü, yükleyicisini, mod klasörünü, oyun klasörünü (dünyalar ve ayarlar), HUD kutularını, kısa komutlarını ve belleğini `launcher.json` içinde (`categories`, `activeCategory`) saklar ve tek tıkla geçer. Mevcut kurulum olduğu gibi PvP kategorisi olur
+- **Evrensel HybridEngine jar** (`hybridengine-4.0.0.jar`): 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4 için tek dosya. Yalnızca çalışan sürümün adaptörü yüklenir. Tam çizim özellikleri (render ölçeği, CAS, kare üretimi, Hi-Z, oyuncu culling, zoom) 1.21.7-1.21.8'de kalır; 1.21.4, 1.21.11 ve 26.4'te motor, HUD, kısa komutlar ve Mod FPS Analizi çalışır. **26.4**'te (varsayılan Vulkan) hiçbir şey OpenGL'e dokunmaz, mod iki çizicide de güvenlidir; Vulkan etkinken launcher kısa bir not gösterir
+- **Mod FPS Analizi** (`[ ] Mod FPS Analizi`, Performans sayfası ve HUD kartı): kapalıyken maliyeti sıfır. Açıkken arka plandaki örnekleyici (varsayılan 10 ms) çizim iş parçacığının süresini modlara (Mixin işleyicileri dahil) dağıtır, her modun kare başına ms etkisini ve en kötüsünü raporlar. Oyunda **F9** benchmark kaydeder; launcher bunu `screenshots/` içine paylaşılabilir vektör **PNG kart** (GPU, CPU, sürüm, kategori, ortalama / zirve / %1 düşük FPS, en ağır modlar) olarak çizer
+- **Hızlı Oyna**: favori sunuculara tek tıkla **Bağlan** (`--quickPlayMultiplayer` ile doğrudan giriş, önce kategori geçer) ve oyun içi tek tuşlu komutlar (`/hub`, `/spawn`, `/lobby` ya da kendi komutların, en çok 9, sohbet ya da menü açıkken çalışmaz)
+- **.mrpack Dışa Aktar** (kategori çubuğundaki indirme simgesi ya da kategoriye sağ tık): seçili kategori `<.minecraft>/photonpulse/exports/` içinde tek bir Modrinth modpack dosyası olur. Modrinth'teki modlar bağlantıyla, diğerleri (HybridEngine dahil), ayarlar ve HUD seçimleri paketin içinde gider. Android'de **Zalith Launcher ya da PojavLauncher** ile, masaüstünde Prism / Modrinth App ile içe aktarılır
+- **Android ARM64**: evrensel jar, `mobile/build_android.sh` ile derlenen ARM64 motorunu (`natives/android-arm64/libengine.so`, NEON culling, LuaJIT ARM64) taşıyabilir. Telefonda nelerin çalıştığı için [mobile/README.md](mobile/README.md)
+- Launcher Minecraft **1.21.4 ve sonrasını** kurar
 
 ### Özellikler
 
@@ -176,7 +205,7 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
 - **Oyuncu parçacık kesici** (`feature.playerParticles`, `playerParticles.self`, `playerParticles.packets`): diğer oyuncuların ürettiği parçacıklar (koşu tozu, iksir girdabı, kritik, totem, sunucunun oyuncunun hemen yanına gönderdiği parçacıklar) hiç oluşturulmaz
 - **Pelerin / elytra dondurma** (`feature.capeFreeze`): pelerin ve elytra kanatları sabit pozda kalır
 - **ViaFabricPlus ile çoklu sürüm desteği**: 1.8.x ile 1.21.7 arası sunuculara bağlanma
-- **1.21.7 sonrası Minecraft sürümleri** (en son sürüme kadar), Fabric ya da Quilt ile. HybridEngine yalnızca 1.21.7 profilinde çalışır; diğer sürümler HybridEngine olmadan açılır. Oyun dosyaları ve uygun Java ilk OYNA'da indirilir
+- **Minecraft 1.21.4 ve sonrası** (en son sürüme kadar), Fabric ya da Quilt ile. HybridEngine 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4'te çalışır (v4.0 evrensel jar); diğer sürümler HybridEngine olmadan açılır. Oyun dosyaları ve uygun Java ilk OYNA'da indirilir
 - **Mod klasörü**: Fabric/Quilt mod jar'larını `<.minecraft>/photonpulse/mods` klasörüne bırak. OYNA'da launcher bunları tarar, hepsine uyan en yeni sürüme geçebilir, eksik bağımlılıkları Modrinth'ten indirir ve profile eşitler. Forge ve NeoForge modları desteklenmez
 - **Mod tarayıcısında VirusTotal köprüsü** (API anahtarı ve launcher sunucusu yok): OYNA'da mod klasöründeki jar'lar, profile eşitlenmeden önce Modrinth'te SHA-512 ile aranır. Modrinth'in tanımadığı jar için kendi tarayıcınızda VirusTotal ile kontrol edilip edilmeyeceği sorulur. **Evet** SHA-256'yı yerelde hesaplar, `https://www.virustotal.com/gui/file/<sha256>` adresini açar ve **Modu Onayla** ya da **Devre Dışı Bırak** seçilene kadar modu bekletir (`photonpulse/mods/.hold/`, oyuna eklenmez); **Hayır** `launcher.json`'a kaydedilir (`askVirusTotal`); **Şimdi Değil** yalnızca bu oturumda soruyu atlar
 - **PvP HUD modülleri** (1.21.7 HybridEngine profili): Oyna sayfasında dört kutucuk: **FPS Sayacı**, **CPS Sayacı** (sol / sağ tık), **Ping Göstergesi** (saniyede bir gerçek oyun içi ping/pong gidiş-dönüş süresi, yanıt yoksa tab listesindeki değer) ve **Akıcı Optik Zoom** (varsayılan `C` tuşuna basılı tut; `launcher.json` içinde `zoomKey` / `zoomFactor`; fare tekerleği yakınlığı değiştirir, fare hassasiyeti yakınlığa göre düşer). Seçimler `launcher.json`'a kaydedilir ve OYNA'da `hybridengine.properties` dosyasına (`hud.*`) yazılır. İşaretsiz modülün mixin'i hiç uygulanmaz, sınıfları yüklenmez: oyunda maliyeti sıfırdır
