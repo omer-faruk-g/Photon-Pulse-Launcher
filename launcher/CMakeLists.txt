@@ -40,7 +40,8 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cp
   src/modstore.cpp src/crashdoc.cpp src/page_store.cpp src/page_crash.cpp src/page_hud.cpp
   src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp src/lanshare.cpp src/friends.cpp src/page_friends.cpp
   src/skinlib.cpp src/skinnet.cpp src/page_look.cpp
-  src/ui_theme.cpp src/ui_icons.cpp src/ui_fx.cpp src/ui_shell.cpp)
+  src/ui_theme.cpp src/ui_icons.cpp src/ui_fx.cpp src/ui_shell.cpp
+  src/category.cpp src/engine_inst.cpp src/ui_catbar.cpp)
 if(WIN32)
   list(APPEND SRC src/launcher.rc)
 endif()
@@ -71,7 +72,7 @@ target_compile_options(viaproto_test PRIVATE -O2 -Wall -Wextra)
 
 # Birim testi: kripto test vektörleri (RFC 8439, SHA-1, PBKDF2) + vault gidiş-dönüş + hesap deposu + dil önbelleği.
 add_executable(crypto_test tests/crypto_test.cpp src/sha256.cpp src/vault.cpp src/platform.cpp src/accounts.cpp
-  src/json.cpp src/net.cpp src/launch.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
+  src/json.cpp src/net.cpp src/launch.cpp src/category.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
 add_dependencies(crypto_test i18n_gen)
 target_include_directories(crypto_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_compile_options(crypto_test PRIVATE -O2 -Wall -Wextra)
@@ -83,7 +84,7 @@ endif()
 
 # Birim testi: mod tarayıcısı (Fabric sürüm koşulları, sürüm seçimi, bağımlılık değerlendirmesi).
 add_executable(modscan_test tests/modscan_test.cpp src/modscan.cpp src/versions.cpp src/json.cpp src/net.cpp
-  src/sha256.cpp src/platform.cpp src/launch.cpp src/props.cpp)
+  src/sha256.cpp src/platform.cpp src/launch.cpp src/category.cpp src/props.cpp)
 target_include_directories(modscan_test PRIVATE src "${TP}/stb")
 target_compile_options(modscan_test PRIVATE -O2 -Wall -Wextra)
 if(WIN32)
@@ -106,14 +107,14 @@ endif()
 # Birim testi (ağ yok): v3.3 Modrinth mağaza — arama/sürüm URL'leri, sürüm seçimi, SHA-512 doğrulamalı kurulum,
 # bağımlılık zinciri (döngü dahil), güncelleme eşlemesi (sahte Modrinth).
 add_executable(modstore_test tests/modstore_test.cpp src/modstore.cpp src/modscan.cpp src/versions.cpp src/sha512.cpp
-  src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/props.cpp)
+  src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/category.cpp src/props.cpp)
 target_include_directories(modstore_test PRIVATE src "${TP}/stb")
 target_compile_options(modstore_test PRIVATE -O2 -Wall -Wextra)
 
 # Birim testi (ağ yok): v3.3 çökme doktoru — gerçek biçimli Fabric/Minecraft/JVM çıktılarında imza tanıma,
 # kaynak seçimi ve .disabled_by_ppl taşımaları; launcher.json HUD alanları gidiş-dönüş.
 add_executable(crashdoc_test tests/crashdoc_test.cpp src/crashdoc.cpp src/modscan.cpp src/versions.cpp src/sha256.cpp
-  src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/props.cpp)
+  src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/category.cpp src/props.cpp)
 target_include_directories(crashdoc_test PRIVATE src "${TP}/stb")
 target_compile_options(crashdoc_test PRIVATE -O2 -Wall -Wextra)
 foreach(t modstore_test crashdoc_test)
@@ -127,7 +128,7 @@ endforeach()
 # arkadaş deposu (accounts.bin gidiş-dönüş, eski dosya uyumu) ve sunucu yanıtı ayrıştırma.
 add_executable(social_test tests/social_test.cpp src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp
   src/lanshare.cpp src/friends.cpp src/skinlib.cpp src/accounts.cpp src/vault.cpp src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp
-  src/launch.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
+  src/launch.cpp src/category.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
 add_dependencies(social_test i18n_gen)
 target_include_directories(social_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_compile_options(social_test PRIVATE -O2 -Wall -Wextra)
@@ -139,7 +140,7 @@ endif()
 
 # Uçtan uca test (ağ: yalnızca yerel PPL Hub, server/): tools/test_hub.sh çalıştırır.
 add_executable(hub_e2e tests/hub_e2e.cpp src/friends.cpp src/skinlib.cpp src/invite.cpp src/accounts.cpp src/vault.cpp src/sha256.cpp
-  src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
+  src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/category.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
 add_dependencies(hub_e2e i18n_gen)
 target_include_directories(hub_e2e PRIVATE src "${TP}/stb" "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_compile_options(hub_e2e PRIVATE -O2 -Wall -Wextra)
@@ -168,4 +169,15 @@ if(WIN32)
 else()
   find_package(Threads REQUIRED)
   target_link_libraries(ui_test PRIVATE Threads::Threads)
+endif()
+
+# Birim testi (ağ yok): v4.0 kategoriler — göç, geçiş, launcher.json gidiş-dönüşü, HybridEngine jar eşitlemesi.
+add_executable(category_test tests/category_test.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/versions.cpp
+  src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/props.cpp)
+target_include_directories(category_test PRIVATE src)
+target_compile_options(category_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(category_test PRIVATE shell32 winhttp)
+else()
+  target_link_libraries(category_test PRIVATE dl)
 endif()

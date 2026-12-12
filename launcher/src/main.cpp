@@ -103,7 +103,7 @@ static int translate_cli(const char* lang) {
     config_load(c, err);
     err.clear();
     std::map<std::string, std::string> table;
-    const fs::path file = i18n_path(c.gameDir, lang);
+    const fs::path file = i18n_path(c.homeGameDir, lang);
     i18n_load(file, table);
     Job job;
     bool ok = false;
@@ -199,7 +199,7 @@ int main(int argc, char** argv) {
     const std::string lang = langArg ? langArg : app.cfg.language;
     if (lang != "tr") {  // yalnızca önbellek: açılışta ağ kullanılmaz
         std::map<std::string, std::string> table;
-        if (i18n_load(i18n_path(app.cfg.gameDir, lang), table)) {
+        if (i18n_load(i18n_path(app.cfg.homeGameDir, lang), table)) {
             if (langArg) i18n_set(lang, std::move(table));  // test görüntüsü: launcher.json'a yazılmaz
             else app.apply_language(lang, std::move(table));
         } else {

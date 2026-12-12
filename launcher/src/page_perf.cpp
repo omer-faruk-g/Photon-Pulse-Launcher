@@ -237,7 +237,8 @@ void page_settings(App& a) {
     ImGui::Dummy(ImVec2(0, 2));
     if (accent_button(T("Kaydet"), ImVec2(120, 0))) {
         const bool mcChanged = a.cfg.mcDir != a.mcDir;
-        a.cfg.java = a.java, a.cfg.mcDir = a.mcDir, a.cfg.gameDir = a.gameDir;
+        a.cfg.java = a.java, a.cfg.mcDir = a.mcDir, a.cfg.homeGameDir = a.gameDir;
+        category_apply(a.cfg, a.cfg.activeCategory);  // kategori klasörleri .minecraft'a göre yeniden hesaplanır
         a.add(config_save(a.cfg) ? "Ayarlar kaydedildi: " + U(config_path()) : "Ayarlar yazılamadı");
         if (mcChanged) a.load_accounts();  // hesap dosyası .minecraft altında
     }
@@ -265,7 +266,7 @@ void page_settings(App& a) {
         if (ImGui::Button(T("Çeviriyi güncelle"), ImVec2(200, 0))) a.set_language(a.cfg.language, true);
         ImGui::EndDisabled();
     }
-    muted_wrapped((Ts("Çeviri dosyası: ") + U(i18n_path(a.cfg.gameDir, a.cfg.language))).c_str());
+    muted_wrapped((Ts("Çeviri dosyası: ") + U(i18n_path(a.cfg.homeGameDir, a.cfg.language))).c_str());
     card_end();
 
     card_begin("##modguvenlik", T("Mod güvenliği"),

@@ -199,16 +199,20 @@ bool config_load(Config& c, std::string& err) {
     c = Config{};
     c.mcDir   = default_mc_dir();
     c.gameDir = U(P(c.mcDir) / "versions" / c.versionId);
+    c.homeGameDir = c.gameDir;
     std::string text;
     if (!read_text(config_path(), text)) {
         err = "launcher.json yok, varsayilanlar kullaniliyor";
+        category_migrate(c);
+        category_apply(c, c.activeCategory, false);  // kayıtlı kategori değerleri geçerli
         return false;
     }
     Json j;
     if (!json_parse(text, j, &err)) return false;
     c.mcDir     = j["mcDir"].str(c.mcDir);
     c.versionId = j["versionId"].str(c.versionId);
-    c.gameDir   = j["gameDir"].str(U(P(c.mcDir) / "versions" / c.versionId));
+    c.homeGameDir = j["gameDir"].str(U(P(c.mcDir) / "versions" / c.versionId));
+    c.gameDir     = c.homeGameDir;
     c.java      = j["java"].str();
     c.username  = j["username"].str(c.username);
     c.skinModel = j["skinModel"].str("classic") == "slim" ? "slim" : "classic";
@@ -257,14 +261,20 @@ bool config_load(Config& c, std::string& err) {
     c.mineskinKey = j["mineskinKey"].str();
     c.srBridge    = !(j["srBridge"].type == Json::Bool && !j["srBridge"].b);
     c.lookPublish = !(j["lookPublish"].type == Json::Bool && !j["lookPublish"].b);
+    // v4.0: kategoriler. İlk açılışta yukarıdaki v3 ayarları varsayılan kategorilere kopyalanır.
+    categories_read(j, c);
+    category_migrate(c);
+    category_apply(c, c.activeCategory, false);  // kayıtlı kategori değerleri geçerli
     return true;
 }
 
-bool config_save(const Config& c) {
+bool config_save(const Config& cur) {
+    Config c = cur;
+    category_capture(c);  // sayfaların değiştirdiği çalışma alanları etkin kategoriye
     std::string s = "{\n";
     s += "  \"mcDir\": \"" + json_escape(c.mcDir) + "\",\n";
     s += "  \"versionId\": \"" + json_escape(c.versionId) + "\",\n";
-    s += "  \"gameDir\": \"" + json_escape(c.gameDir) + "\",\n";
+    s += "  \"gameDir\": \"" + json_escape(c.homeGameDir) + "\",\n";
     s += "  \"java\": \"" + json_escape(c.java) + "\",\n";
     s += "  \"username\": \"" + json_escape(c.username) + "\",\n";
     s += "  \"skinModel\": \"" + json_escape(c.skinModel) + "\",\n";
@@ -299,6 +309,7 @@ bool config_save(const Config& c) {
     s += "  \"friendHub\": \"" + json_escape(c.friendHub) + "\",\n";
     s += "  \"capeId\": \"" + json_escape(c.capeId) + "\",\n";
     s += "  \"mineskinKey\": \"" + json_escape(c.mineskinKey) + "\",\n";
+    s += categories_json(c);
     s += std::string("  \"srBridge\": ") + (c.srBridge ? "true" : "false") + ",\n";
     s += std::string("  \"lookPublish\": ") + (c.lookPublish ? "true" : "false") + "\n}\n";
     return write_text(config_path(), s);
@@ -331,7 +342,8 @@ std::string offline_uuid(const std::string& name) {
 LaunchTarget active_target(const Config& c) {
     if (c.selMc.empty()) return {c.versionId, c.gameDir, true};
     const std::string id = profile_id(c.selLoader, c.selMc);
-    return {id, U(P(c.mcDir) / "versions" / id), false};
+    // v4.0: legacy olmayan kategori her sürümde kendi oyun klasörünü kullanır (modlar ve dünyalar ayrı kalır).
+    return {id, c.catLegacy ? U(P(c.mcDir) / "versions" / id) : c.gameDir, false};
 }
 
 Auth offline_auth(const std::string& name) {

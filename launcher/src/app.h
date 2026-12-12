@@ -31,6 +31,7 @@
 #include "crashdoc.h"
 #include "gamewatch.h"
 #include "modstore.h"
+#include "engine_inst.h"
 
 namespace hl {
 
@@ -44,6 +45,7 @@ struct ModPrep {
     LaunchTarget target;
     std::string  selMc, selLoader, err;
 };
+fs::path category_mods_dir(const Config& c);  // v4.0: etkin kategorinin mod bırakma klasörü (yoksa oluşturulur)
 bool prepare_mods(const Config& c, std::vector<std::string> candidates, bool apply, ModPrep& r, Job& job);
 
 struct App;
@@ -99,7 +101,7 @@ struct App {
     Social social;
     std::string joinAddr;  // bir sonraki başlatmada doğrudan bağlanılacak sunucu (host:port); başlatınca silinir
 
-    fs::path user_dir() const { return user_mods_dir(P(cfg.mcDir)); }
+    fs::path user_dir() const { return category_mods_dir(cfg); }
     std::set<std::string> approved() const { return {cfg.approvedMods.begin(), cfg.approvedMods.end()}; }
 
     // OYNA'nın ilk adımı: mod klasöründeki jar'lar Modrinth'te SHA-512 ile aranır (eşitlemeden önce).
@@ -207,7 +209,7 @@ struct App {
             return;
         }
         std::map<std::string, std::string> table;
-        const fs::path file = i18n_path(cfg.gameDir, code);
+        const fs::path file = i18n_path(cfg.homeGameDir, code);
         const bool cached = i18n_load(file, table);
         const int missing = i18n_missing(table);
         if (cached && (missing == 0 || !update)) {
@@ -332,11 +334,11 @@ struct App {
         std::snprintf(name, sizeof(name), "%s", cfg.username.c_str());
         std::snprintf(java, sizeof(java), "%s", cfg.java.c_str());
         std::snprintf(mcDir, sizeof(mcDir), "%s", cfg.mcDir.c_str());
-        std::snprintf(gameDir, sizeof(gameDir), "%s", cfg.gameDir.c_str());
+        std::snprintf(gameDir, sizeof(gameDir), "%s", cfg.homeGameDir.c_str());
         std::snprintf(version, sizeof(version), "%s", cfg.versionId.c_str());
         skin.slim = cfg.skinModel == "slim";
     }
-    fs::path skin_path() const { return P(cfg.gameDir) / "hybridengine" / "skin.png"; }
+    fs::path skin_path() const { return P(cfg.homeGameDir) / "hybridengine" / "skin.png"; }  // skin tüm kategorilerde ortak
 
     void save_skin() {
         std::string err;
@@ -345,7 +347,7 @@ struct App {
             return;
         }
         cfg.skinModel = skin.slim ? "slim" : "classic";
-        write_text(P(cfg.gameDir) / "hybridengine" / "skin_model.txt", cfg.skinModel + "\n");
+        write_text(P(cfg.homeGameDir) / "hybridengine" / "skin_model.txt", cfg.skinModel + "\n");
         config_save(cfg);
         skin.changed = false;
         add("Skin kaydedildi (" + cfg.skinModel + "): " + U(skin_path()) + " — oyunda otomatik uygulanır.");
@@ -400,8 +402,23 @@ struct App {
 
     // OYNA: mod klasörü taranır, gerekirse sürüm seçilip kurulur, modlar eşitlenir; bitince oyun başlatılır.
     // Kilitli hesapta önce şifre sorulur (askUnlock); Microsoft belirteci gerekiyorsa hazırlık işinde yenilenir.
+    // v4.0: legacy olmayan kategoride oyun klasörü hazırlanır, ortak görünüm dosyaları ve HybridEngine jar'ı eşitlenir.
+    void prepare_category() {
+        if (cfg.catLegacy) return;
+        category_seed_game_dir(P(cfg.homeGameDir), P(cfg.gameDir));
+        engine_share_look(P(cfg.homeGameDir), P(cfg.gameDir));
+        const EngineSync s = engine_sync(cfg, user_dir());
+        if (!s.err.empty()) return add(s.err + ". Kategori HybridEngine olmadan açılır.");
+        if (s.copied) add("HybridEngine kategoriye kuruldu: " + U(user_dir()));
+        if (!s.sha256.empty() && !approved().count(s.sha256)) {
+            cfg.approvedMods.push_back(s.sha256);  // kendi derlediğin jar: VirusTotal sorusu sorulmaz
+            config_save(cfg);
+        }
+    }
+
     void play() {
         if (job.busy()) return;
+        if (!vtChecked && !vtAskOpen) prepare_category();
         const Account* cur = accs.active_account();
         if (!cur) return add("Başlatılamadı: hesap yok (Hesaplar sayfası)");
         if (cur->locked() && !is_unlocked(cur->id)) {
@@ -450,7 +467,9 @@ struct App {
         }
         if (t.home && !enforce_pack()) return;
         if (skin.changed) look_save(*this);
-        if (t.home) write_hud_props(*this);  // v3.3 PvP HUD seçimleri (page_hud.cpp)
+        if (t.home || !cfg.catLegacy) write_hud_props(*this);  // HUD, analiz ve kısa komut seçimleri (page_hud.cpp)
+        if (!t.home && engine_vulkan_default(cfg.selMc))
+            add("Bilgi: " + cfg.selMc + " varsayılan olarak Vulkan ile çizer. HybridEngine çizim özellikleri yalnızca oyunda OpenGL seçiliyse çalışır, Vulkan'da pasif kalır.");
         // launcher.json'daki Ultra benchmark seçimi mod ayarına aktarılır (dosya elle değiştirilmiş olabilir).
         // Var olup okunamayan render.properties'e yazılmaz; dosya yoksa ve seçim kapalıysa mod varsayılanı zaten kapalı.
         {
@@ -520,6 +539,7 @@ std::string fmt2(float v);
 void        commit_prop(App& a, Props& p, const fs::path& path, const std::string& key, const std::string& val);
 
 void page_play(App& a);
+void category_bar(App& a);  // v4.0 ui_catbar.cpp: Ana Ekran kategori çubuğu
 void page_accounts(App& a);
 void unlock_popup(App& a);  // OYNA'da kilitli hesap şifresi (her karede çağrılır)
 void vt_popup(App& a);      // "Modrinth'te doğrulanmamış mod" sorusu (her karede çağrılır)

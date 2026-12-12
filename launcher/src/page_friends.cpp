@@ -238,9 +238,9 @@ const SharedWorld* world_of(const App& a, const std::string& friendId) {
 
 void join(App& a, const std::string& address, const std::string& mc) {
     if (!valid_join_address(address)) return set_err(a, "Geçersiz sunucu adresi: " + address);
-    if (!mc.empty() && version_cmp(mc, kHomeMc) < 0) {
+    if (!mc.empty() && version_cmp(mc, kMinMc) < 0) {
         ImGui::SetClipboardText(address.c_str());
-        return set_err(a, "Bu dünya " + mc + " sürümünde; PPL henüz 1.21.7 öncesini kuramıyor. Adres panoya kopyalandı: o sürümü açan bir launcher'da Çok Oyunculu > Doğrudan Bağlan.");
+        return set_err(a, "Bu dünya " + mc + " sürümünde; PPL 1.21.4 öncesini kuramıyor. Adres panoya kopyalandı: o sürümü açan bir launcher'da Çok Oyunculu > Doğrudan Bağlan.");
     }
     if (!mc.empty()) {
         const std::string want = mc == kHomeMc ? "" : mc;

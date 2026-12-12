@@ -43,7 +43,7 @@ void proto_combo(App& a) {
 
 // Sürüm seçici: kurulum profili (HybridEngine 1.21.7) + Mojang listesindeki daha yeni kararlı sürümler.
 void version_combo(App& a) {
-    const std::string homeLabel = std::string(kHomeMc) + " (HybridEngine)";
+    const std::string homeLabel = std::string(kHomeMc) + (a.cfg.catLegacy ? " (HybridEngine)" : "");
     const std::string cur = a.cfg.selMc.empty() ? homeLabel : a.cfg.selMc;
     ImGui::SetNextItemWidth(kCtrlW - 170);
     if (ImGui::BeginCombo("##surum", cur.c_str(), ImGuiComboFlags_HeightLarge)) {
@@ -59,7 +59,8 @@ void version_combo(App& a) {
             if (ImGui::Selectable(v.id.c_str(), a.cfg.selMc == v.id) && a.cfg.selMc != v.id) {
                 a.cfg.selMc = v.id;
                 config_save(a.cfg);
-                a.add("Sürüm: " + v.id + " (" + a.cfg.selLoader + ", HybridEngine'siz)");
+                a.add("Sürüm: " + v.id + " (" + a.cfg.selLoader +
+                      (!a.cfg.catLegacy && engine_supports(v.id) ? ", HybridEngine)" : ", HybridEngine'siz)"));
             }
         }
         ImGui::EndCombo();
@@ -76,7 +77,13 @@ void version_combo(App& a) {
         config_save(a.cfg);
     }
     ImGui::EndDisabled();
-    hint(T("HybridEngine yalnızca 1.21.7'de çalışır. Diğer sürümler HybridEngine olmadan açılır. Yeni bir sürümün oyun dosyaları ve Java'sı ilk OYNA'da indirilir."));
+    if (a.cfg.catLegacy)
+        hint(T("Bu kategori kurulum profilini kullanır: HybridEngine 1.21.7'de modpack ile gelir. Diğer sürümler HybridEngine olmadan açılır."));
+    else
+        hint(T("HybridEngine bu kategoride 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4 sürümlerinde çalışır. Yeni bir sürümün oyun dosyaları ve Java'sı ilk OYNA'da indirilir."));
+    const std::string mc = a.cfg.selMc.empty() ? std::string(kHomeMc) : a.cfg.selMc;
+    if (!a.cfg.catLegacy && engine_vulkan_default(mc))
+        hint(T("26.4 ve sonrası varsayılan olarak Vulkan ile çizer. HybridEngine çizim motoru yalnızca oyunda OpenGL seçiliyse çalışır, Vulkan'da güvenle pasif kalır. HUD, analiz ve kısa komutlar iki durumda da çalışır."));
 }
 
 // Etkin hesap seçici; hesap ekleme/silme Hesaplar sayfasında.
@@ -116,7 +123,9 @@ void job_status(App& a) {
 
 // ---- Sayfalar ----
 void page_play(App& a) {
-    page_header(T("Ana Ekran"), T("Hesabı, sürümü ve belleği seç, ardından oyunu başlat."));
+    page_header(T("Ana Ekran"), T("Kategoriyi, hesabı, sürümü ve belleği seç, ardından oyunu başlat."));
+    category_bar(a);
+    ImGui::Dummy(ImVec2(0, 6));
 
     card_begin("##profil", T("Profil"));
     row(T("Hesap"));

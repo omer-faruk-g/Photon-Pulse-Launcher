@@ -9,7 +9,8 @@
 
 namespace hl {
 
-constexpr const char* kHomeMc = "1.21.7";  // HybridEngine'in derlendiği sürüm (kurulum profili, ör. TLauncher "sj")
+constexpr const char* kHomeMc = "1.21.7";  // kurulum profilinin sürümü (TLauncher "sj")
+constexpr const char* kMinMc  = "1.21.4";  // v4.0: launcher'ın kurabildiği en eski sürüm (popüler PvP sürümü)
 
 struct McVersion {
     std::string id, url, sha1;
@@ -17,7 +18,7 @@ struct McVersion {
 
 // "1.21.10" > "1.21.7", "26.1" > "1.21.10". Sayısal olmayan parçalar 0 sayılır.
 int  version_cmp(const std::string& a, const std::string& b);
-// Yalnızca kararlı (release) sürümler, kHomeMc'den yeni olanlar, en yeniden eskiye.
+// Yalnızca kararlı (release) sürümler, kMinMc ve sonrası (kHomeMc hariç: kurulum profili), en yeniden eskiye.
 bool versions_fetch(std::vector<McVersion>& out, std::string& err);
 
 // Launcher'ın kurduğu profilin kimliği ve klasör adı: "ppl-fabric-1.21.10" (yükleyici sürümünden bağımsız, sabit).

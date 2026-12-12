@@ -30,7 +30,7 @@ void write_hud_props(App& a) {
 }
 
 void hud_card(App& a) {
-    const bool home = active_target(a.cfg).home;
+    const bool home = active_target(a.cfg).home || !a.cfg.catLegacy;  // v4.0: HybridEngine kurulan her kategoride
     card_begin("##hud", T("HUD Modülleri"),
                T("Yalnızca işaretli modüller oyunda çalışır. İşaretsiz modül oyuna hiç yüklenmez, FPS'e etkisi sıfırdır. Değişiklik bir sonraki OYNA'da geçerli olur."));
     ImGui::BeginDisabled(!home);
@@ -67,7 +67,7 @@ void hud_card(App& a) {
         hint(T("Tuşa basılı tutunca yakınlaşır. Oyunda fare tekerleği yakınlığı değiştirir, fare hassasiyeti yakınlığa göre düşer."));
     }
     ImGui::EndDisabled();
-    if (!home) hint(T("HUD modülleri yalnızca 1.21.7 (HybridEngine) sürümünde çalışır."));
+    if (!home) hint(T("Bu kategoride HUD modülleri yalnızca 1.21.7 (HybridEngine) sürümünde çalışır. Diğer sürümler için yeni bir kategori aç."));
     if (changed) config_save(a.cfg);
     card_end();
 }

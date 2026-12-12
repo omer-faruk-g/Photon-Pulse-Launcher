@@ -3,18 +3,20 @@
 #include <string>
 #include <vector>
 
+#include "category.h"
 #include "platform.h"
 
 namespace hl {
 
 // Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
 inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
-inline constexpr const char* kLauncherVersion = "v3.6.0";
+inline constexpr const char* kLauncherVersion = "v4.0.0";
 
 struct Config {
     std::string mcDir;            // .minecraft kökü (libraries, assets, versions)
     std::string versionId = "sj";
-    std::string gameDir;          // oyunun çalıştığı klasör (TLauncher sj: versions/sj)
+    std::string homeGameDir;      // kurulum profilinin oyun klasörü (TLauncher sj: versions/sj); launcher.json "gameDir"
+    std::string gameDir;          // etkin kategorinin oyun klasörü (legacy kategoride homeGameDir); kaydedilmez
     std::string java;             // java(w) yolu; boşsa runtime klasörü / PATH
     std::string username = "Player";
     std::string skinModel = "classic";  // classic | slim
@@ -51,6 +53,14 @@ struct Config {
     // v3.6 arayüz: vurgu rengi (photon | emerald | ruby | violet) ve oyun başlayınca launcher'ı simge durumuna küçültme.
     std::string accent = "photon";
     bool        minimizeOnPlay = true;
+    // v4.0 kategoriler (category.h). Aşağıdaki çalışma alanları etkin kategorinin kopyasıdır.
+    std::vector<Category>  categories;
+    std::string            activeCategory;
+    std::vector<FavServer> servers;
+    bool                   analysis = false;  // [ ] Mod FPS Analizi
+    std::vector<QuickCmd>  quick;              // tek tuşlu sunucu komutları
+    bool                   catLegacy = true;   // etkin kategori v3 klasörlerini kullanıyor
+    std::string            modsDir;            // etkin kategorinin mod bırakma klasörü (boş: <mcDir>/photonpulse/mods)
 };
 
 // zoomKey için kabul edilen adlar (mod tarafı HudConfig.keyCode ile aynı).

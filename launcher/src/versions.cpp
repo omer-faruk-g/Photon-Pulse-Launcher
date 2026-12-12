@@ -242,7 +242,7 @@ bool versions_fetch(std::vector<McVersion>& out, std::string& err) {
     if (!get_json(kManifest, m, err)) return false;
     out.clear();
     for (const Json& v : m["versions"].a)
-        if (v["type"].str() == "release" && version_cmp(v["id"].str(), kHomeMc) > 0)
+        if (v["type"].str() == "release" && version_cmp(v["id"].str(), kMinMc) >= 0 && v["id"].str() != kHomeMc)
             out.push_back({v["id"].str(), v["url"].str(), v["sha1"].str()});
     return true;
 }

@@ -9,7 +9,7 @@ namespace {
 void installed_mods(App& a) {
     if (!a.modsScanned && !a.job.busy()) a.scan_mods_ui();
 
-    const fs::path dir = user_mods_dir(P(a.cfg.mcDir));
+    const fs::path dir = category_mods_dir(a.cfg);
     card_begin("##modklasor", T("Mod klasörü"), T("Modlar yeniden derlenmez. Jar dosyaları olduğu gibi kullanılır."));
     row(T("Klasör"));
     muted_wrapped(U(dir).c_str());

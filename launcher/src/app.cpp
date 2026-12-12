@@ -19,8 +19,15 @@ std::string fmt2(float v) {
     return b;
 }
 
+fs::path category_mods_dir(const Config& c) {
+    if (c.modsDir.empty()) return user_mods_dir(P(c.mcDir));
+    std::error_code ec;
+    fs::create_directories(P(c.modsDir), ec);
+    return P(c.modsDir);
+}
+
 bool prepare_mods(const Config& c, std::vector<std::string> candidates, bool apply, ModPrep& r, Job& j) {
-    const fs::path userDir = user_mods_dir(P(c.mcDir));
+    const fs::path userDir = category_mods_dir(c);
     j.stage("Mod klasörü taranıyor");
     std::vector<ModInfo> mods = scan_mods(userDir);
     const bool hasMods = std::any_of(mods.begin(), mods.end(), [](const ModInfo& m) { return m.scanErr.empty(); });
@@ -33,7 +40,9 @@ bool prepare_mods(const Config& c, std::vector<std::string> candidates, bool app
         else
             j.log("Sürüm listesi alınamadı, seçili sürüm kullanılıyor: " + e);
     }
-    candidates.push_back(kHomeMc);  // liste yalnızca daha yenileri içerir; kurulum profili en eski aday
+    candidates.push_back(kHomeMc);  // liste kurulum profilini içermez; yeniden eskiye sıralı yerine konur
+    std::stable_sort(candidates.begin(), candidates.end(),
+                     [](const std::string& x, const std::string& y) { return version_cmp(x, y) > 0; });
     r.plan = plan_mods(std::move(mods), candidates, c.selMc, c.selLoader, c.autoVersion && hasMods);
     Config t = c;
     t.selMc = r.plan.mc == kHomeMc ? "" : r.plan.mc;

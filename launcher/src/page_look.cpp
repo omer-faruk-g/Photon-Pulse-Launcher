@@ -26,7 +26,7 @@ const char* cape_label(int i) {
     }
 }
 
-fs::path hybrid_dir(const App& a) { return P(a.cfg.gameDir) / "hybridengine"; }
+fs::path hybrid_dir(const App& a) { return P(a.cfg.homeGameDir) / "hybridengine"; }
 
 const Account* msa_account(const App& a) {
     const Account* acc = a.accs.active_account();
@@ -430,7 +430,7 @@ void page_look(App& a) {
         ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8, 7));
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(10, 5));
         bool save = false;
-        a.skin.draw_ui(a.cfg.gameDir, save);
+        a.skin.draw_ui(a.cfg.homeGameDir, save);
         ImGui::PopStyleVar(3);
         if (save) look_save(a);
     }
