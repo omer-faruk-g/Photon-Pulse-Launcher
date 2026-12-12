@@ -1,0 +1,34 @@
+// Minecraft'tan bagimsiz HybridEngine cekirdegi: kisa komutlar, Mod FPS Analizi orneklayicisi, kart tusu,
+// HUD satirlari ve JNI kopru. Yalnizca Fabric Loader API'si, slf4j ve GLFW (oyunda Minecraft saglar) gorur.
+plugins {
+	id 'java-library'
+}
+
+repositories {
+	maven { url = 'https://maven.fabricmc.net/' }
+	mavenCentral()
+}
+
+def coreDeps = [
+	"net.fabricmc:fabric-loader:${project.loader_version}",
+	"org.slf4j:slf4j-api:2.0.16",
+	"org.lwjgl:lwjgl:${project.lwjgl_version}",
+	"org.lwjgl:lwjgl-glfw:${project.lwjgl_version}",
+]
+
+dependencies {
+	coreDeps.each { compileOnly it; testImplementation it }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+	it.options.encoding = "UTF-8"
+}
+
+// CoreTest kendi main()'i olan bagimsiz bir test (JUnit yok): `gradlew :core:coreTest`, `check` ile de calisir.
+tasks.register('coreTest', JavaExec) {
+	group = 'verification'
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'com.hybridengine.core.CoreTest'
+}
+tasks.named('check') { dependsOn 'coreTest' }

@@ -1,0 +1,17 @@
+// HybridEngine 26.4 adaptoru. 26.x obfuscate edilmemis gelir: eslestirme (mappings) ve remap yok, Java 25.
+// Yalnizca Fabric API olaylari (mixin yok). Evrensel jar'a kok projeden girer.
+plugins {
+	id 'net.fabricmc.fabric-loom'
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.mc_26_4}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_26_4}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_26_4}"
+	compileOnly project(':core')
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = "UTF-8"
+}

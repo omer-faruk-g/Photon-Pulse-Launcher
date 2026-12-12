@@ -9,12 +9,16 @@ dependencies {
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 	// Sodium 0.7.3 yalnizca derleme icin (Adim 6 mixin'leri); oyunda kullanicinin Sodium'u kullanilir, jar'a girmez.
 	modCompileOnly files("libs/sodium-fabric-0.7.3+mc1.21.8.jar")
+	// v4.0 cekirdegi (kisa komutlar, analiz, kart tusu, JNI kopru): evrensel jar'a universalJar ile girer.
+	implementation project(':core')
 }
 
 // C++ motoru jar icine gomulur: natives/win64/engine.dll (tools/build_native.ps1) ve
 // natives/linux64/libengine.so (tools/build_native_linux.sh, WSL). Linux dosyasi yoksa uyari verilir, derleme surer.
 def engineDll = file("../build/native/engine.dll")
 def engineSo = file("../build/native-linux/libengine.so")
+// Android ARM64 (Zalith/Pojav): mobile/build_android.sh (NDK) ya da GitHub Actions. Yoksa jar mobilde motorsuz calisir.
+def engineAndroid = file("../build/native-android/libengine.so")
 def launcherExe = file((System.getenv("HYBRID_LAUNCHER_BUILD") ?: "../build/launcher") + "/HybridLauncher.exe")  // ortak: build_launcher.ps1, install.ps1
 def launcherLinux = file("../build/launcher-linux/HybridLauncher")
 if (!launcherExe.exists()) logger.warn("UYARI: ${launcherExe} yok -> jar Windows launcher'i icermeyecek (tools/build_launcher.ps1)")
@@ -37,6 +41,12 @@ processResources {
 			into "natives/linux64"
 		}
 	}
+	if (engineAndroid.exists()) {
+		inputs.file engineAndroid
+		from(engineAndroid) {
+			into "natives/android-arm64"
+		}
+	}
 	// HybridLauncher (tools/build_launcher.ps1 / build_launcher.sh): ilk acilista onayla oyun klasorune cikarilir.
 	[[launcherExe, "launcher/win64"], [launcherLinux, "launcher/linux64"]].each { f, dest ->
 		if (f.exists()) {
@@ -55,3 +65,38 @@ java {
 	sourceCompatibility = JavaVersion.VERSION_21
 	targetCompatibility = JavaVersion.VERSION_21
 }
+
+// ---- v4.0 evrensel jar -------------------------------------------------------------------------------------------
+// Kok remapJar = 1.21.7-1.21.8 adaptoru (+ yerel motorlar, launcher, fabric.mod.json). Ara cikti oldugu icin
+// siniflandirici alir; tek dagitilan dosya build/libs/hybridengine-<surum>.jar: kok + core + diger adaptorler.
+// Ikili dosyalar derleme aninda uretilir, depoya asla girmez.
+remapJar {
+	archiveClassifier = 'mc1.21.8'
+}
+
+def adapterJars = [
+	[':adapters:mc1_21_4', 'remapJar'],
+	[':adapters:mc1_21_11', 'remapJar'],
+	[':adapters:mc26_4', 'jar'],
+]
+
+def universalJar = tasks.register('universalJar', Jar) {
+	group = 'build'
+	description = 'Tek evrensel HybridEngine jar: tum desteklenen Minecraft surumleri'
+	archiveBaseName = 'hybridengine'
+	archiveClassifier = ''
+	destinationDirectory = layout.buildDirectory.dir('libs')
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+	dependsOn remapJar, ':core:jar'
+	from(remapJar.flatMap { it.archiveFile }.map { zipTree(it) })
+	from(project(':core').tasks.named('jar').flatMap { it.archiveFile }.map { zipTree(it) })
+	adapterJars.each { path, task ->
+		def t = project(path).tasks.named(task)
+		dependsOn t
+		from(t.flatMap { it.archiveFile }.map { zipTree(it) }) {
+			include 'com/hybridengine/v*/**'
+		}
+	}
+}
+tasks.named('build') { dependsOn universalJar }
+tasks.named('check') { dependsOn ':core:check' }

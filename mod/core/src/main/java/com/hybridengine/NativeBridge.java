@@ -194,10 +194,18 @@ public final class NativeBridge {
         return new String(tmp, StandardCharsets.UTF_8);
     }
 
+    /** Pojav / Zalith gibi Android başlatıcılarında true (JVM bionic üzerinde, os.name yine "Linux"). */
+    public static boolean isAndroid() {
+        return System.getenv("ANDROID_ROOT") != null || System.getenv("POJAV_NATIVEDIR") != null
+                || java.nio.file.Files.isRegularFile(java.nio.file.Path.of("/system/build.prop"));
+    }
+
     /** Bu işletim sistemi/mimari için jar içindeki motor kütüphanesi; desteklenmiyorsa null. */
-    static String nativeResource() {
+    public static String nativeResource() {
         String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
         String arch = System.getProperty("os.arch", "").toLowerCase(java.util.Locale.ROOT);
+        // v4.0: Android (Pojav / Zalith, bionic) ARM64. Masaüstü Linux ARM64 için ayrı derleme yok.
+        if ((arch.equals("aarch64") || arch.equals("arm64")) && isAndroid()) return "/natives/android-arm64/libengine.so";
         if (!arch.equals("amd64") && !arch.equals("x86_64")) return null;
         if (os.startsWith("windows")) return "/natives/win64/engine.dll";
         if (os.startsWith("linux")) return "/natives/linux64/libengine.so";

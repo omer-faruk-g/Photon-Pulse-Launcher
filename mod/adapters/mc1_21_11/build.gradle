@@ -1,0 +1,17 @@
+// HybridEngine 1.21.11 adaptoru: yalnizca Fabric API olaylari (mixin yok). Evrensel jar'a kok projeden girer.
+plugins {
+	id 'net.fabricmc.fabric-loom-remap'
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.mc_1_21_11}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_1_21_11}"
+	compileOnly project(':core')
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 21
+	it.options.encoding = "UTF-8"
+}

@@ -41,7 +41,7 @@ import org.slf4j.LoggerFactory;
 public final class HybridEngineClient implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("HybridEngine");
     /** Launcher ile ortak sürüm etiketi (launch.h kLauncherName + kLauncherVersion). */
-    public static final String PPL_TAG = "Photon Pulse Launcher (PPL) v3.6.0";
+    public static final String PPL_TAG = com.hybridengine.core.Version.PPL_TAG;
 
     private static final double DEFAULT_TARGET_MS = 0.28;  // 3500 FPS
     private static final int UNLIMITED_FPS = 260;           // vanilla kaydırıcının "Sınırsız" değeri
@@ -127,6 +127,9 @@ public final class HybridEngineClient implements ClientModInitializer {
         if (hud.any()) PvpHud.init(hud);
         if (Boolean.getBoolean("hybridengine.selftest.hud")) SelfTestHud.start(hud);  // SelfTestHud.ON (sınıf yüklenmesin)
         PplAccounts.init();  // ana menü hesap butonu (yalnızca PPL ile açıldıysa)
+        // v4.0 çekirdek özellikleri: kısa komutlar, Mod FPS Analizi, kart tuşu (F9). CPS bu sürümde mixin sayacından.
+        com.hybridengine.core.Features.init(new LegacyHost(), false);
+        ClientTickEvents.END_CLIENT_TICK.register(client -> com.hybridengine.core.Features.tick());
 
         // 6.2: F8 kare üretimi aç/kapa (config yalnızca açılış değerini verir).
         KeyMapping frameGenKey = KeyBindingHelper.registerKeyBinding(
@@ -552,6 +555,7 @@ public final class HybridEngineClient implements ClientModInitializer {
     }
 
     private static void renderHud(GuiGraphics g, DeltaTracker delta) {
+        com.hybridengine.core.Features.frame();  // v4.0: kare süresi (yalnızca analiz/kart açıksa iş yapar)
         Minecraft mc = Minecraft.getInstance();
         boolean f3 = mc.getDebugOverlay().showDebugScreen();
         boolean live = ring != null && !ctlFailed;

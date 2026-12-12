@@ -30,6 +30,13 @@ try {
 if ($code -ne 0) { Get-Content "$out.err" -Tail 40; throw "gradle build basarisiz (log: $out)" }
 
 $jar = Get-ChildItem (Join-Path $modDir 'build\libs') -Filter 'hybridengine-*.jar' |
-       Where-Object { $_.Name -notmatch 'sources' } | Select-Object -First 1
-if (-not $jar) { throw "mod jar bulunamadi" }
-"Mod hazir: $($jar.FullName)"
+       Where-Object { $_.Name -match '^hybridengine-[\d.]+\.jar$' } | Select-Object -First 1
+if (-not $jar) { throw "evrensel mod jar bulunamadi" }
+"Mod hazir (evrensel): $($jar.FullName)"
+
+# v4.0: launcher evrensel jar'i buradan alir ve 1.21.7-1.21.8 disindaki kategorilerin mods klasorune esitler.
+$engine = Join-Path $env:APPDATA '.minecraft\photonpulse\engine'
+New-Item -ItemType Directory -Force $engine | Out-Null
+Get-ChildItem $engine -Filter 'hybridengine-*.jar' | Where-Object { $_.Name -ne $jar.Name } | Remove-Item
+Copy-Item $jar.FullName (Join-Path $engine $jar.Name) -Force
+"Motor klasorune kopyalandi: $engine"

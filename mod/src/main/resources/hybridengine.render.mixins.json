@@ -1,6 +1,7 @@
 {
 	"required": true,
 	"package": "com.hybridengine.render.mixin",
+	"plugin": "com.hybridengine.render.RenderMixinPlugin",
 	"compatibilityLevel": "JAVA_21",
 	"client": [
 		"GameRendererScaleMixin",

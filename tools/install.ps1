@@ -10,8 +10,9 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 
+# v4.0: yalnizca evrensel jar (hybridengine-<surum>.jar); -mc1.21.8 / -sources ara ciktilari atlanir.
 $jar = Get-ChildItem (Join-Path $root 'mod\build\libs') -Filter 'hybridengine-*.jar' -ErrorAction SilentlyContinue |
-       Where-Object { $_.Name -notmatch 'sources' } | Select-Object -First 1
+       Where-Object { $_.Name -match '^hybridengine-[\d.]+\.jar$' } | Select-Object -First 1
 if (-not $jar) { throw "Once tools\build_mod.ps1 calistir" }
 
 foreach ($dir in $Mods) {

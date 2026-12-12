@@ -29,6 +29,8 @@ public final class HudMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        // v4.0 evrensel jar: bu mixin'ler yalnızca 1.21.7-1.21.8 için derlendi; diğer sürümlerde hiç uygulanmaz.
+        if (!com.hybridengine.core.Adapters.is(com.hybridengine.core.Adapters.V1_21_8)) return false;
         HudConfig c = HudConfig.get();
         boolean on = switch (mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1)) {
             case "CpsMouseMixin" -> c.cps;

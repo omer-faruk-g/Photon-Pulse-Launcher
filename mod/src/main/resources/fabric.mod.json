@@ -3,18 +3,18 @@
 	"id": "hybridengine",
 	"version": "${version}",
 	"name": "Hybrid Engine",
-	"description": "Java -> JNI -> C++ (engine.dll) -> LuaJIT hibrit motor koprusu (MVP).",
-	"license": "All-Rights-Reserved",
+	"description": "Photon Pulse Launcher motoru: Java -> JNI -> C++ -> LuaJIT. Tek evrensel jar: 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4 adaptorleri.",
+	"license": "AGPL-3.0-only",
 	"icon": "assets/hybridengine/icon.png",
 	"environment": "client",
 	"mixins": ["hybridengine.mixins.json", "hybridengine.render.mixins.json", "hybridengine.hud.mixins.json"],
 	"entrypoints": {
-		"preLaunch": ["com.hybridengine.pack.ModpackLock"],
-		"client": ["com.hybridengine.HybridEngineClient", "com.hybridengine.render.RenderScale"]
+		"preLaunch": ["com.hybridengine.core.PreBoot"],
+		"client": ["com.hybridengine.core.ClientBoot"]
 	},
 	"depends": {
-		"fabricloader": ">=0.19.3",
-		"minecraft": "~1.21.7",
+		"fabricloader": ">=0.16.10",
+		"minecraft": ["1.21.4", ">=1.21.7- <1.21.9-", "1.21.11", ">=26.4- <26.5-"],
 		"java": ">=21",
 		"fabric-api": "*"
 	}
