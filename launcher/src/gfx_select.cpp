@@ -106,8 +106,9 @@ GfxPlan gfx_plan(GfxPref pref, const std::string& mc, bool home, const GfxProbe&
     return p;
 }
 
-// Minecraft 26.4 options.txt anahtarı. 26.4 jar'ının Options sınıfından doğrulandı (bkz. docs/graphics-backend.md).
-const char* const kGfxOptionKey = "graphicsApi";
+// Minecraft 26.4 options.txt anahtarı. 26.4.jar ile doğrulandı (javap, 2026-12-12): Options "preferredGraphicsBackend"
+// anahtarını okur/yazar, PreferredGraphicsApi değerleri "default", "opengl", "vulkan" (options.graphicsApi yalnızca çeviri anahtarı).
+const char* const kGfxOptionKey = "preferredGraphicsBackend";
 
 const char* gfx_option_value(GfxRoute r) { return r == GfxRoute::OpenGL ? "\"opengl\"" : "\"vulkan\""; }
 

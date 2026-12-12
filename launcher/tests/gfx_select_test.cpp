@@ -77,6 +77,10 @@ static void probe_json() {
 
 static void options(const fs::path& root) {
     const fs::path f = root / "options.txt";
+    // 26.4.jar'dan okunan gerçek anahtar ve değerler (sabit yanlış değişirse test yakalar).
+    check(std::string(kGfxOptionKey) == "preferredGraphicsBackend", "26.4 options.txt anahtari");
+    check(std::string(gfx_option_value(GfxRoute::Vulkan)) == "\"vulkan\"" &&
+              std::string(gfx_option_value(GfxRoute::OpenGL)) == "\"opengl\"", "26.4 options.txt degerleri");
     bool changed = false;
     std::string err;
     check(options_set(f, kGfxOptionKey, "\"vulkan\"", changed, err) && changed, "options.txt yokken olusturulur");
