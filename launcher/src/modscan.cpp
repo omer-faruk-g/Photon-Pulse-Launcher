@@ -546,6 +546,15 @@ bool sync_mods(const fs::path& userDir, const fs::path& profileMods, ModPlan& pl
     return true;
 }
 
+bool reveal_file(const fs::path& file) {
+#ifdef _WIN32
+    const std::wstring args = L"/select,\"" + file.wstring() + L"\"";
+    return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", L"explorer.exe", args.c_str(), nullptr, SW_SHOWNORMAL)) > 32;
+#else
+    return open_folder(file.parent_path());
+#endif
+}
+
 bool open_folder(const fs::path& dir) {
     std::error_code ec;
     fs::create_directories(dir, ec);

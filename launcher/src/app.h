@@ -153,6 +153,15 @@ struct App {
         else add("VirusTotal açılamadı (" + m.name + "): " + err + " — adres: " + url);
     }
 
+    // VirusTotal dosyayı hiç görmediyse özet sayfası "Item not found" der: anahtarsız köprü dosyayı kendisi
+    // yükleyemez. Yükleme sayfası tarayıcıda açılır, jar Gezgin'de seçili gösterilir; kullanıcı sürükleyip bırakır.
+    void upload_vt(const VtJar& m) {
+        std::string err;
+        if (!open_in_browser("https://www.virustotal.com/gui/home/upload", err)) add("VirusTotal açılamadı: " + err);
+        if (!reveal_file(m.path)) add("Dosya gösterilemedi: " + U(m.path));
+        else add("VirusTotal yükleme sayfası açıldı. " + m.name + " dosyasını tarayıcıya sürükle.");
+    }
+
     // Soru yanıtı: 0 Evet, 1 Hayır, 2 Şimdi Değil
     void answer_vt(int choice) {
         vtAskOpen = false;

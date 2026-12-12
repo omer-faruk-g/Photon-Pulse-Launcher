@@ -43,6 +43,7 @@ constexpr const char* kUserPrefix = "ppl-user-";
 constexpr const char* kSyncedList = ".ppl_synced";
 
 bool open_folder(const fs::path& dir);  // Windows: Gezgin, Linux: xdg-open
+bool reveal_file(const fs::path& file);  // Windows: Gezgin'de dosya seçili açılır, Linux: klasörü açar
 
 fs::path user_mods_dir(const fs::path& mcDir);  // <mcDir>/photonpulse/mods (yoksa oluşturulur)
 

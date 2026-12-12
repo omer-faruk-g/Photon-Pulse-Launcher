@@ -80,13 +80,17 @@ void held_mods_card(App& a) {
     if (a.held.empty()) return;
     ImGui::Dummy(ImVec2(0, 8));
     card_begin("##bekleyen", T("Kararını bekleyen modlar"),
-               T("Modrinth'te doğrulanmadı. VirusTotal sonucuna bakıp karar ver. O zamana kadar mod oyuna eklenmez."));
+               T("Modrinth'te doğrulanmadı. VirusTotal sonucuna bakıp karar ver. O zamana kadar mod oyuna eklenmez. Sayfa Item not found diyorsa dosya VirusTotal'da hiç taranmamıştır: VirusTotal'a yükle ile tarat."));
     for (std::size_t i = 0; i < a.held.size(); ++i) {
         const VtJar& m = a.held[i];
         ImGui::PushID(static_cast<int>(i));
         ImGui::TextUnformatted(m.name.c_str());
         ImGui::TextDisabled("SHA-256 %s", m.sha256.c_str());
         if (ImGui::Button(T("VirusTotal'da aç"))) a.open_vt(m);
+        ImGui::SameLine();
+        if (ImGui::Button(T("VirusTotal'a yükle"))) a.upload_vt(m);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("%s", T("Sayfa Item not found diyorsa VirusTotal bu dosyayı hiç görmemiştir. Yükleme sayfası açılır ve dosya Gezgin'de seçili gelir, tarayıcıya sürükle."));
         ImGui::SameLine();
         const bool approve = accent_button(T("Modu Onayla"), ImVec2(0, 0));
         ImGui::SameLine();
