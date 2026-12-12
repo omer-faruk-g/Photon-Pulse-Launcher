@@ -7,7 +7,7 @@
 	"license": "AGPL-3.0-only",
 	"icon": "assets/hybridengine/icon.png",
 	"environment": "client",
-	"mixins": ["hybridengine.mixins.json", "hybridengine.render.mixins.json", "hybridengine.hud.mixins.json"],
+	"mixins": ["hybridengine.mixins.json", "hybridengine.render.mixins.json", "hybridengine.hud.mixins.json", "hybridengine.scale26.mixins.json"],
 	"entrypoints": {
 		"preLaunch": ["com.hybridengine.core.PreBoot"],
 		"client": ["com.hybridengine.core.ClientBoot"]

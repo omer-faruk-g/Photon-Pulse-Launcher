@@ -59,7 +59,7 @@ void page_perf(App& a) {
     if (slider_int_step("olcek", &scale, kScaleMin, kScaleMax, "%%%d", commit))
         r.set("render.scale", std::to_string(scale));
     if (commit) commit_prop(a, r, a.render_path(), "render.scale", std::to_string(scale));
-    hint(T("Düşük ölçek yalnızca GPU darboğazında kare süresini kısaltır. Oyunda F6 hazır basamaklar arasında geçer."));
+    hint(T("Düşük ölçek yalnızca GPU darboğazında kare süresini kısaltır. 1.21.7-1.21.8'de F6 hazır basamaklar arasında geçer. 26.4'te değişiklik oyun yeniden açılınca geçerli olur."));
 
     bool cas = r.get("render.cas", "true") != "false";
     row(T("CAS keskinleştirme"));
@@ -74,7 +74,7 @@ void page_perf(App& a) {
         r.set("render.casSharpness", fmt2(sharp));
     if (ImGui::IsItemDeactivatedAfterEdit()) commit_prop(a, r, a.render_path(), "render.casSharpness", fmt2(sharp));
     ImGui::EndDisabled();
-    hint(T("CAS, ölçek %100'ün altındayken büyütme adımında uygulanır. Oyunda F7 ile açılıp kapanır."));
+    hint(T("CAS, ölçek %100'ün altındayken büyütme adımında uygulanır. 1.21.7-1.21.8'de F7 ile açılıp kapanır."));
 
     bool autoBias = r.get("render.lodBias", "0") == "auto";
     float bias = autoBias ? 0.f : std::clamp(parse_float(r.get("render.lodBias", "0"), 0.f), 0.f, kBiasMax);

@@ -1,5 +1,5 @@
 // HybridEngine 26.4 adaptoru. 26.x obfuscate edilmemis gelir: eslestirme (mappings) ve remap yok, Java 25.
-// Yalnizca Fabric API olaylari (mixin yok). Evrensel jar'a kok projeden girer.
+// Fabric API olaylari + render olcegi mixin'leri (yalnizca olcek < %100 iken, Scale26MixinPlugin). Evrensel jar'a kok projeden girer.
 plugins {
 	id 'net.fabricmc.fabric-loom'
 }

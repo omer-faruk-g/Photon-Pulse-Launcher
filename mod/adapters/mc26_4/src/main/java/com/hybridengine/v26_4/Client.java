@@ -144,6 +144,12 @@ public final class Client implements ClientModInitializer, Host {
         return new FeatureGate.GlInfo(3, 3, 0, gpu());
     }
 
+    /** v5.0: render ölçeği ve CAS Minecraft'ın ortak çizim API'siyle iki çizicide de çalışır (WorldScale). */
+    @Override
+    public int gfxFeatures() {
+        return FeatureGate.F_RENDER_SCALE | FeatureGate.F_CAS;
+    }
+
     @Override
     public String player() {
         Minecraft mc = Minecraft.getInstance();

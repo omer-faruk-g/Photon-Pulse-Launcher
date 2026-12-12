@@ -92,6 +92,18 @@ public final class CoreTest {
         check(Json.field(vm.json(), "backend").equals("Vulkan") && Json.strings(vm.json(), "disabled").size() == 4
                 && Json.strings("{\"disabled\":[\"a\\\"b\",\"\\u00e7\"]}", "disabled").equals(java.util.List.of("a\"b", "\u00e7")), "json okuma");
 
+        java.util.Properties rp = new java.util.Properties();
+        check(RenderProps.parse(rp).equals(RenderProps.OFF) && RenderProps.load(dir.resolve("yok")).equals(RenderProps.OFF), "render ayari yokken olcek %100");
+        rp.setProperty("render.scale", " 50 ");
+        rp.setProperty("render.cas", "false");
+        rp.setProperty("render.casSharpness", "7");
+        check(RenderProps.parse(rp).equals(new RenderProps(50, false, 1f)) && RenderProps.parse(rp).scaled(1281) == 641 && RenderProps.parse(rp).scaled(1) == 1, "render ayari okunur, sinirlanir");
+        rp.setProperty("render.scale", "1");
+        rp.setProperty("render.casSharpness", "NaN");
+        check(RenderProps.parse(rp).percent() == 5 && RenderProps.parse(rp).sharpness() == 0.6f, "render ayari alt sinir ve NaN");
+        rp.setProperty("render.scale", "bozuk");
+        check(RenderProps.parse(rp).percent() == 100, "bozuk olcek %100");
+
         String lib = System.getProperty("hybridengine.native");
         if (lib == null) return;
         System.load(lib);
