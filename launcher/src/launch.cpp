@@ -234,6 +234,12 @@ bool config_load(Config& c, std::string& err) {
     c.accent = j["accent"].str("photon");
     if (c.accent != "photon" && c.accent != "emerald" && c.accent != "ruby" && c.accent != "violet") c.accent = "photon";
     c.minimizeOnPlay = !(j["minimizeOnPlay"].type == Json::Bool && !j["minimizeOnPlay"].b);
+    c.graphicsBackend = j["graphicsBackend"].str("auto");
+    if (c.graphicsBackend != "vulkan" && c.graphicsBackend != "opengl") c.graphicsBackend = "auto";
+    c.gfxVulkanBad = j["gfxVulkanBad"].str();
+    c.hudBackend = !(j["hudBackend"].type == Json::Bool && !j["hudBackend"].b);
+    for (const Json& g : j["gfxDisabled"].a)
+        if (!g.str().empty() && g.str().find_first_of("/\\") == std::string::npos) c.gfxDisabled.push_back(g.str());
     for (const Json& h : j["approvedMods"].a) {
         std::string v = h.str();
         for (auto& ch : v) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
@@ -290,6 +296,13 @@ bool config_save(const Config& cur) {
     s += std::string("  \"askVirusTotal\": ") + (c.askVirusTotal ? "true" : "false") + ",\n";
     s += "  \"accent\": \"" + json_escape(c.accent) + "\",\n";
     s += std::string("  \"minimizeOnPlay\": ") + (c.minimizeOnPlay ? "true" : "false") + ",\n";
+    s += "  \"graphicsBackend\": \"" + json_escape(c.graphicsBackend) + "\",\n";
+    s += "  \"gfxVulkanBad\": \"" + json_escape(c.gfxVulkanBad) + "\",\n";
+    s += std::string("  \"hudBackend\": ") + (c.hudBackend ? "true" : "false") + ",\n";
+    s += "  \"gfxDisabled\": [";
+    for (std::size_t i = 0; i < c.gfxDisabled.size(); ++i)
+        s += std::string(i ? ", " : "") + "\"" + json_escape(c.gfxDisabled[i]) + "\"";
+    s += "],\n";
     s += "  \"approvedMods\": [";
     for (std::size_t i = 0; i < c.approvedMods.size(); ++i)
         s += std::string(i ? ", " : "") + "\"" + json_escape(c.approvedMods[i]) + "\"";

@@ -1,10 +1,10 @@
-# PPL v4.1.0 Mobil (Android ARM64) / Mobile (Android ARM64)
+# PPL v5.0.0 Mobil (Android ARM64) / Mobile (Android ARM64)
 
 ## Türkçe
 
 PPL telefonda ayrı bir uygulama (APK) olarak gelmez. Bunun yerine:
 
-1. **HybridEngine evrensel jar'ı** (`hybridengine-4.1.0.jar`) Android ARM64 motorunu (`natives/android-arm64/libengine.so`) içinde taşır. Zalith Launcher ya da PojavLauncher'da oyun açılınca mod Android'i algılar ve bu motoru yükler.
+1. **HybridEngine evrensel jar'ı** (`hybridengine-5.0.0.jar`) Android ARM64 motorunu (`natives/android-arm64/libengine.so`) içinde taşır. Zalith Launcher ya da PojavLauncher'da oyun açılınca mod Android'i algılar ve bu motoru yükler.
 2. **Launcher'da ".mrpack Dışa Aktar"** düğmesi (Ana Ekran'daki kategori çubuğu, indirme simgesi ya da kategoriye sağ tık) seçili kategoriyi tek dosya yapar: `<.minecraft>/photonpulse/exports/<kategori>-<tarih>.mrpack`.
 3. Dosyayı telefona at ve Zalith ya da PojavLauncher'da **modpack içe aktar** ile aç. Modrinth'te kayıtlı modlar telefonda Modrinth'ten iner. Diğerleri (HybridEngine dahil) paketin içindedir. Ayarlar, HUD kutuları ve kısa komutlar da paketle gelir.
 
@@ -29,7 +29,7 @@ PPL telefonda ayrı bir uygulama (APK) olarak gelmez. Bunun yerine:
 
 PPL does not ship its own Android app (APK). Instead:
 
-1. The **universal HybridEngine jar** (`hybridengine-4.1.0.jar`) carries the Android ARM64 engine (`natives/android-arm64/libengine.so`). In Zalith Launcher or PojavLauncher, the mod detects Android and loads it.
+1. The **universal HybridEngine jar** (`hybridengine-5.0.0.jar`) carries the Android ARM64 engine (`natives/android-arm64/libengine.so`). In Zalith Launcher or PojavLauncher, the mod detects Android and loads it.
 2. The launcher's **".mrpack Export"** button (download icon on the Home category bar, or right-click a category) turns the selected category into one file: `<.minecraft>/photonpulse/exports/<category>-<date>.mrpack`.
 3. Copy it to the phone and open it with **import modpack** in Zalith or PojavLauncher. Mods that are on Modrinth download from Modrinth. Everything else (HybridEngine included) is inside the pack, together with configs, HUD boxes and quick commands.
 

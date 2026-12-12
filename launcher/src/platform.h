@@ -15,6 +15,7 @@ bool read_text(const fs::path& p, std::string& out);
 bool write_text(const fs::path& p, const std::string& data);  // geçici dosya + yeniden adlandırma
 
 fs::path exe_dir();  // çalışan launcher'ın klasörü
+fs::path exe_path();  // v5.0: çalışan launcher'ın tam yolu (--gfx-probe alt süreci için)
 bool     is_windows();
 
 // Linux: PATH'teki çalıştırılabilir dosyanın tam yolu; yoksa "" (Windows'ta her zaman "").
@@ -36,5 +37,7 @@ long spawn_detached(const std::vector<std::string>& argv, const fs::path& cwd, c
 // Süreç bitene kadar bloklar (WaitForSingleObject / waitpid: bekleyen thread CPU kullanmaz) ve tutamağı kapatır.
 // Çıkış kodu exitCode'a (Linux'ta sinyalle biten süreç 128 + sinyal). Beklenemezse false.
 bool wait_process(ProcHandle h, int& exitCode);
+// v5.0: en çok timeoutMs bekler; süre dolarsa süreci öldürür ve false döner (tutamak her durumda kapanır).
+bool wait_process_for(ProcHandle h, int timeoutMs, int& exitCode);
 
 } // namespace hl

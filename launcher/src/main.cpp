@@ -20,6 +20,7 @@
 #include "imgui_impl_opengl3.h"
 #include "imgui_impl_opengl3_loader.h"
 #include "app.h"
+#include "gfx_probe.h"
 #include "ui_fx.h"
 #include "ui_shell.h"
 #include "stb_image_write.h"
@@ -135,6 +136,7 @@ int main(int argc, char** argv) {
     int shotTab = 0;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--dry-run") == 0) return dry_run();
+        if (std::strcmp(argv[i], "--gfx-probe") == 0 && i + 1 < argc) return hl::gfx_probe_child(hl::P(argv[i + 1]));  // v5.0
         if (std::strcmp(argv[i], "--watch") == 0) return bg_watch_main();
         if (std::strcmp(argv[i], "--install") == 0 && i + 2 < argc) return install_cli(argv[i + 1], argv[i + 2]);
         if (std::strcmp(argv[i], "--translate") == 0 && i + 1 < argc) return translate_cli(argv[i + 1]);
@@ -197,6 +199,7 @@ int main(int argc, char** argv) {
     app.watch.wake = [] { glfwPostEmptyEvent(); };
     app.wakeFn = [] { glfwPostEmptyEvent(); };  // v4.0 kart izleyicisi  // oyun kapanınca döngü uyansın (çökme doktoru + çizimi sürdür)
     crash_check_previous(app);  // launcher kapalıyken oluşan çökme raporu
+    gfx_start_probe(app);  // v5.0: Vulkan yoklaması (alt süreç, arka planda)
     const std::string lang = langArg ? langArg : app.cfg.language;
     if (lang != "tr") {  // yalnızca önbellek: açılışta ağ kullanılmaz
         std::map<std::string, std::string> table;

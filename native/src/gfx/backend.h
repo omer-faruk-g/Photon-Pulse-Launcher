@@ -24,6 +24,8 @@ enum Cap : std::uint32_t {
     kCapGl43 = 1U << 9,            // OpenGL 4.3+ (compute, SSBO)
     kCapZink = 1U << 10,           // OpenGL, Vulkan üstünde Zink ile
     kCapMobile = 1U << 11,         // Adreno/Mali/PowerVR/Turnip/Panfrost sınıfı
+    kCapGlCopyImage = 1U << 12,    // GL 4.3 öncesi: ARB_copy_image + ARB_texture_storage (kare üretimi yeter)
+    kCapGlCompute = 1U << 13,      // GL 4.3 öncesi: ARB_compute_shader + ARB_shader_storage_buffer_object (Hi-Z)
 };
 
 // HybridEngine çizim özellikleri (Java FeatureGate.F_* ile aynı).

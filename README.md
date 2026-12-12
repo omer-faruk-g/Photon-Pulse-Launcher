@@ -2,7 +2,7 @@
 
 Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft (Fabric): one universal jar for 1.21.4, 1.21.7-1.21.8, 1.21.11 and 26.4, on Windows, Linux and Android ARM64.
 
-Core version: **v4.1.0**
+Core version: **v5.0.0**
 
 [English](#english) | [Türkçe](#türkçe)
 
@@ -34,6 +34,15 @@ If you find this project useful, you can support its development on **[Buy Me a 
 | `mobile/` | Bash | Android ARM64 (NDK) engine build and ARM64 tests; guide for Zalith / PojavLauncher |
 | `bundled_modpack/` | config | Configuration and manifest of the bundled performance modpack |
 | `tools/` | PowerShell / Bash | Build and install scripts |
+
+### What's new in v5.0
+
+- **Dual graphics backend (OpenGL / Vulkan)**: HybridEngine detects the renderer the game actually uses (Minecraft 26.4+ built-in Vulkan, VulkanMod, or OpenGL) and routes itself accordingly. No setting is required. The in-game HUD shows `Backend: Vulkan` or `Backend: OpenGL`
+- **Native Vulkan module** in the C++ engine: the Vulkan loader is loaded at runtime (`vulkan-1.dll` / `libvulkan.so.1`), so systems without Vulkan never crash. A surfaceless probe reads the GPU, driver and extensions and decides which render features are safe. Missing features are written to the log as one clean line each
+- **Safe fallback**: old GPUs, software drivers, Zink and mobile drivers only get the features they support. If 26.4 crashes while starting on Vulkan, the launcher offers "Retry with OpenGL" and Auto mode switches that driver to OpenGL
+- **Launcher**: Settings > Performance > "Graphics Backend: Auto (recommended) / Vulkan / OpenGL". On 26.4+ the game's Graphics API option is set for you. On 1.21.4 and 1.21.11, Vulkan means VulkanMod (installed from Modrinth after confirmation; Sodium and Iris are set aside while it is active). 1.21.7-1.21.8 has no VulkanMod build and stays on OpenGL. The driver probe runs in a separate process so a broken driver cannot take the launcher down
+- **Reports**: the F9 benchmark card and the Mod FPS Analysis report show the active graphics backend
+- Honest limits: frame generation (F8) and Hi-Z culling still run only on the 1.21.7-1.21.8 OpenGL path. On Vulkan they stay off (Hi-Z is planned for v5.1, frame generation is a v5.2 research item). No feature claims zero added latency
 
 ### What's new in v4.1
 
@@ -188,6 +197,15 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
 | `mobile/` | Bash | Android ARM64 (NDK) motor derlemesi ve ARM64 testleri; Zalith / PojavLauncher rehberi |
 | `bundled_modpack/` | config | Paketle gelen performans modpack'inin ayarları ve manifesti |
 | `tools/` | PowerShell / Bash | Derleme ve kurulum betikleri |
+
+### v5.0'daki yenilikler
+
+- **Çift grafik arka ucu (OpenGL / Vulkan)**: HybridEngine oyunun gerçekte kullandığı çiziciyi (Minecraft 26.4+ yerleşik Vulkan, VulkanMod ya da OpenGL) kendisi algılar ve buna göre çalışır. Hiçbir ayar gerekmez. Oyun içi HUD `Backend: Vulkan` ya da `Backend: OpenGL` gösterir
+- **C++ motorunda native Vulkan modülü**: Vulkan loader çalışma anında yüklenir (`vulkan-1.dll` / `libvulkan.so.1`), Vulkan olmayan sistemlerde oyun asla çökmez. Yüzeysiz yoklama ekran kartını, sürücüyü ve uzantıları okur, hangi çizim özelliğinin güvenli olduğuna karar verir. Eksik özellikler log'a tek satırlık temiz uyarı olarak yazılır
+- **Güvenli geri dönüş**: eski ekran kartları, yazılım sürücüler, Zink ve mobil sürücüler yalnızca desteklenen özellikleri alır. 26.4 Vulkan ile açılırken çökerse launcher "OpenGL ile tekrar dene" sunar ve Otomatik mod o sürücüde OpenGL'e geçer
+- **Launcher**: Ayarlar > Performans > "Grafik Arka Ucu: Otomatik (Önerilen) / Vulkan / OpenGL". 26.4+ için oyunun Graphics API ayarı otomatik yapılır. 1.21.4 ve 1.21.11'de Vulkan, VulkanMod demektir (onaydan sonra Modrinth'ten kurulur, etkinken Sodium ve Iris kenara alınır). 1.21.7-1.21.8 için VulkanMod yapısı yoktur, OpenGL'de kalır. Sürücü yoklaması ayrı bir süreçte çalışır, bozuk bir sürücü launcher'ı düşüremez
+- **Raporlar**: F9 benchmark kartı ve Mod FPS Analizi raporu etkin grafik motorunu gösterir
+- Açık sınırlar: kare üretimi (F8) ve Hi-Z culling hâlâ yalnızca 1.21.7-1.21.8 OpenGL hattında çalışır. Vulkan'da kapalı kalır (Hi-Z v5.1'de planlandı, kare üretimi v5.2 araştırması). Hiçbir özellik "sıfır ek gecikme" iddiasında bulunmaz
 
 ### v4.1'deki yenilikler
 

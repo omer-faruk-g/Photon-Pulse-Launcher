@@ -154,7 +154,10 @@ static void test_gates() {
     s = select_backend(Kind::OpenGL, all, gl, nullptr, nullptr);
     CHECK((s.allowed & kFeatRenderScale) && !(s.allowed & kFeatFrameGen) && !(s.allowed & kFeatHiZ));
     CHECK(std::strstr(s.why, "kare uretimi: OpenGL 4.3") != nullptr);
-    gl.extra = kCapGl43;  // ARB uzantıları Java'da bulundu
+    gl.extra = kCapGlCopyImage;  // yalnızca ARB_copy_image: kare üretimi açılır, Hi-Z kapalı kalır
+    s = select_backend(Kind::OpenGL, all, gl, nullptr, nullptr);
+    CHECK((s.allowed & kFeatFrameGen) && !(s.allowed & kFeatHiZ));
+    gl.extra = kCapGlCopyImage | kCapGlCompute;  // ARB uzantıları Java'da bulundu
     s = select_backend(Kind::OpenGL, all, gl, nullptr, nullptr);
     CHECK(s.allowed == all);
 

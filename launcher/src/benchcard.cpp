@@ -8,6 +8,7 @@
 #include <memory>
 
 #include "i18n.h"
+#include "launch.h"  // kLauncherVersion
 #include "json.h"
 
 #define STBTT_STATIC
@@ -191,7 +192,8 @@ bool bench_parse(const std::string& json, BenchResult& r, std::string& err) {
     if (j.type != Json::Obj) return err = "nesne değil", false;
     r = BenchResult{};
     r.time = j["time"].str(), r.mc = j["mc"].str(), r.gpu = j["gpu"].str(), r.cpu = j["cpu"].str();
-    r.renderer = j["renderer"].str(), r.category = j["category"].str(), r.player = j["player"].str(), r.loader = j["loader"].str();
+    r.renderer = j["backend"].str(j["renderer"].str()), r.backendDetail = j["backendDetail"].str();
+    r.category = j["category"].str(), r.player = j["player"].str(), r.loader = j["loader"].str();
     auto num = [&](const char* k) {
         const double v = j[k].num(0);
         return std::isfinite(v) && v >= 0 && v < 1e7 ? v : 0.0;
@@ -261,10 +263,12 @@ bool bench_card_png(const BenchResult& r, const std::string& accentKey, const fs
         const char* label;
         std::string value;
     } info[] = {{"GPU", r.gpu.empty() ? "-" : r.gpu}, {"CPU", r.cpu.empty() ? "-" : r.cpu},
-                {"Minecraft", (r.mc.empty() ? std::string("-") : r.mc) + (r.renderer.empty() ? "" : "  ·  " + r.renderer)}};
-    for (int i = 0; i < 3; ++i) {
-        text(cv, bold, 16, 80, 494 + i * 30.f, kMutedC, info[i].label);
-        text(cv, reg, 17, 180, 494 + i * 30.f, kTextC, info[i].value, 1.f, 500);
+                {"Minecraft", r.mc.empty() ? std::string("-") : r.mc},
+                {T("Grafik motoru"), r.renderer.empty() ? std::string("-")
+                                                        : r.renderer + (r.backendDetail.empty() ? "" : " (" + r.backendDetail + ")")}};
+    for (int i = 0; i < 4; ++i) {  // v5.0: dört satır (grafik motoru ayrı satırda)
+        text(cv, bold, 16, 80, 486 + i * 26.f, kMutedC, info[i].label);
+        text(cv, reg, 17, 200, 486 + i * 26.f, kTextC, info[i].value, 1.f, 480);
     }
 
     // Sağ: en çok süre alan modlar (yatay çubuklar)
@@ -287,7 +291,7 @@ bool bench_card_png(const BenchResult& r, const std::string& accentKey, const fs
         }
         if (r.samples > 0) text(cv, reg, 14, 756, 560, kMutedC, std::to_string(r.samples) + " " + T("örnek, tahmini değerler"));
     }
-    text(cv, reg, 15, 48, 612, kMutedC, "Photon Pulse Launcher v4.1.0  ·  HybridEngine");
+    text(cv, reg, 15, 48, 612, kMutedC, (std::string("Photon Pulse Launcher ") + kLauncherVersion + "  ·  HybridEngine").c_str());
     if (!cv.png(out)) return err = "PNG yazılamadı: " + U(out), false;
     return true;
 }

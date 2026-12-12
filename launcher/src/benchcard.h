@@ -21,6 +21,7 @@ struct ModCost {
 struct BenchResult {
     std::string time;      // "2026-12-12 10:41"
     std::string mc, gpu, cpu, renderer, category, player, loader;
+    std::string backendDetail;  // v5.0: "VulkanMod", "Zink", Vulkan sürücüsü ("NVIDIA") ya da ""
     double      avgFps = 0, peakFps = 0, low1Fps = 0, frameMs = 0, seconds = 0;
     long long   samples = 0;  // analiz örnek sayısı (0: analiz kapalıydı)
     std::vector<ModCost> mods;  // en çok süre alandan aza

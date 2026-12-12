@@ -43,7 +43,12 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cp
   src/ui_theme.cpp src/ui_icons.cpp src/ui_fx.cpp src/ui_shell.cpp
   src/category.cpp src/engine_inst.cpp src/ui_catbar.cpp src/quickplay.cpp src/page_quick.cpp
   src/benchcard.cpp src/benchwatch.cpp src/page_analysis.cpp src/mrpack.cpp
-  src/catalog.cpp src/catalog_install.cpp src/catalog_pack.cpp src/page_market.cpp src/ui_packwiz.cpp)
+  src/catalog.cpp src/catalog_install.cpp src/catalog_pack.cpp src/page_market.cpp src/ui_packwiz.cpp
+  src/gfx_select.cpp src/gfx_probe.cpp src/gfx_apply.cpp)
+# v5.0: Vulkan yoklaması native motorla aynı kod (loader dinamik yüklenir, Vulkan bağlantı bağımlılığı yok).
+set(GFX_NATIVE ../native/src/gfx/vk_loader.cpp ../native/src/gfx/vk_backend.cpp ../native/src/gfx/gl_backend.cpp
+  ../native/src/gfx/backend_router.cpp)
+list(APPEND SRC ${GFX_NATIVE})
 if(WIN32)
   list(APPEND SRC src/launcher.rc)
 endif()
@@ -65,6 +70,7 @@ if(WIN32)
   target_link_libraries(HybridLauncher PRIVATE shell32 winhttp crypt32 bcrypt ws2_32 iphlpapi advapi32)  # bekçi, HTTPS, DPAPI, RNG, LAN
 else()
   target_link_options(HybridLauncher PRIVATE -static-libstdc++ -static-libgcc -s)
+  target_link_libraries(HybridLauncher PRIVATE ${CMAKE_DL_LIBS})  # v5.0 Vulkan loader (dlopen)
 endif()
 
 # Birim testi (pencere/GL yok): ViaFabricPlus settings.json düzenlemesi.
@@ -194,6 +200,20 @@ if(WIN32)
   target_link_libraries(benchcard_test PRIVATE shell32 winhttp advapi32)
 else()
   target_link_libraries(benchcard_test PRIVATE dl)
+endif()
+
+# Birim testi (ağ/GPU gerekmez): v5.0 grafik arka ucu — tercih/sürüm/yoklama tablosu, options.txt, VulkanMod tanıma,
+# --gfx-probe alt süreci (test ikilisi kendini çalıştırır; Vulkan varsa gerçek sürücü yoklanır).
+add_executable(gfx_select_test tests/gfx_select_test.cpp src/gfx_select.cpp src/gfx_probe.cpp ${GFX_NATIVE} src/mrpack.cpp
+  src/modscan.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/versions.cpp src/sha256.cpp src/sha512.cpp
+  src/json.cpp src/net.cpp src/platform.cpp src/props.cpp src/i18n.cpp)
+add_dependencies(gfx_select_test i18n_gen)
+target_include_directories(gfx_select_test PRIVATE src "${TP}/stb" "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_compile_options(gfx_select_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(gfx_select_test PRIVATE shell32 winhttp advapi32)
+else()
+  target_link_libraries(gfx_select_test PRIVATE dl)
 endif()
 
 # Birim testi (ağ yok, sahte Modrinth): v4.0 .mrpack dışa aktarma — zip yazıcı, sürüm profili, index, overrides.

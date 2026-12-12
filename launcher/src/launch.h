@@ -10,7 +10,7 @@ namespace hl {
 
 // Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
 inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
-inline constexpr const char* kLauncherVersion = "v4.1.0";
+inline constexpr const char* kLauncherVersion = "v5.0.0";
 
 struct Config {
     std::string mcDir;            // .minecraft kökü (libraries, assets, versions)
@@ -61,6 +61,11 @@ struct Config {
     std::vector<QuickCmd>  quick;              // tek tuşlu sunucu komutları
     bool                   catLegacy = true;   // etkin kategori v3 klasörlerini kullanıyor
     std::string            modsDir;            // etkin kategorinin mod bırakma klasörü (boş: <mcDir>/photonpulse/mods)
+    // v5.0 grafik arka ucu (gfx_select.h): auto | vulkan | opengl, tüm kategoriler için tek ayar.
+    std::string graphicsBackend = "auto";
+    bool        hudBackend = true;  // HUD'da "Backend: Vulkan / OpenGL" satırı
+    std::string gfxVulkanBad;   // Vulkan'ın açılışta çöktüğü sürücünün anahtarı (Otomatik bu sürücüde OpenGL kullanır)
+    std::vector<std::string> gfxDisabled;  // PPL'in grafik seçimi için kenara aldığı jar'lar (Sodium/Iris/VulkanMod)
 };
 
 // zoomKey için kabul edilen adlar (mod tarafı HudConfig.keyCode ile aynı).

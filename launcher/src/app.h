@@ -55,6 +55,8 @@ struct App;
 void write_hud_props(App& a);  // launcher.json HUD seçimleri -> hybridengine.properties (OYNA, HybridEngine profili)
 void bench_watch_start(App& a, const std::string& gameDir);  // v4.0 page_analysis.cpp
 void watch_game(App& a, ProcHandle proc, long pid, const std::string& gameDir, long long startAt, long long outOffset);
+void gfx_prepare_mods(App& a);                      // v5.0 gfx_apply.cpp: OYNA öncesi VulkanMod / Sodium / Iris
+void gfx_on_launch(App& a, const LaunchTarget& t);  // v5.0: 26.4 options.txt, son rota
 
 struct App {
     Config cfg;
@@ -447,6 +449,7 @@ struct App {
         if (!vtChecked) return start_vt_check();
         vtChecked = false;  // bir sonraki OYNA yeniden doğrular (önbellekten; yalnızca yeni jar'lar sorulur)
         if (!held.empty()) add(std::to_string(held.size()) + " mod VirusTotal kararı beklediği için oyuna eklenmeyecek.");
+        gfx_prepare_mods(*this);  // v5.0: VulkanMod / Sodium / Iris (mod eşitlemesinden önce)
         auto r = std::make_shared<ModPrep>();
         auto acc = std::make_shared<Account>(*cur);
         auto aerr = std::make_shared<std::string>();
@@ -486,8 +489,7 @@ struct App {
         if (t.home && !enforce_pack()) return;
         if (skin.changed) look_save(*this);
         if (t.home || !cfg.catLegacy) write_hud_props(*this);  // HUD, analiz ve kısa komut seçimleri (page_hud.cpp)
-        if (!t.home && engine_vulkan_default(cfg.selMc))
-            add("Bilgi: " + cfg.selMc + " varsayılan olarak Vulkan ile çizer. HybridEngine çizim özellikleri yalnızca oyunda OpenGL seçiliyse çalışır, Vulkan'da pasif kalır.");
+        gfx_on_launch(*this, t);  // v5.0: 26.4 grafik API ayarı (options.txt), çökme sonrası geri dönüş için rota
         // launcher.json'daki Ultra benchmark seçimi mod ayarına aktarılır (dosya elle değiştirilmiş olabilir).
         // Var olup okunamayan render.properties'e yazılmaz; dosya yoksa ve seçim kapalıysa mod varsayılanı zaten kapalı.
         {
@@ -587,6 +589,12 @@ void social_tick(App& a);
 bool social_active(App& a);  // v3.6: arkadaş sunucusu/LAN paylaşımı çalışıyor: döngü en az 1 Hz uyanmalı
 std::shared_ptr<FriendHub> social_hub(App& a);  // arkadaş sunucusu (adres/ad değişince yeniden kurulur); yalnızca social.q içinde kullan  // her karede: arkadaş sunucusu sonuçları, LAN paylaşım durumu, periyodik yoklama
 void social_stop(App& a);
+// v5.0 grafik arka ucu (gfx_apply.cpp)
+void gfx_start_probe(App& a);                         // açılış: Vulkan yoklaması alt süreçte, arka planda
+void gfx_on_exit(App& a, const GameExit& e);          // oyun kapandı: Vulkan açılış çökmesi -> OpenGL
+void gfx_crash_buttons(App& a);                       // çökme doktoru: "OpenGL ile tekrar dene"
+void gfx_play_status(App& a);                         // Oyna sayfası: grafik motoru satırı
+void gfx_card(App& a);                                // Performans sayfası: Grafik Arka Ucu seçicisi
 // v4.1 Katalog Pazarı
 void page_market(App& a);                                // page_market.cpp
 void packwiz_open(App& a, const std::string& catId);    // ui_packwiz.cpp: "Katalog için Paketle"

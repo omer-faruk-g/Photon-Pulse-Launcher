@@ -74,6 +74,7 @@ void crash_poll(App& a) {
     for (const GameExit& e : a.watch.poll()) {
         analysis_on_exit(a, e);  // v4.0
         analyze(a, e);
+        gfx_on_exit(a, e);       // v5.0: Vulkan açılış çökmesi (doktor imza bulamasa da pencere açılır)
     }
 }
 
@@ -111,6 +112,7 @@ void crash_popup(App& a) {
     else if (!d.modId.empty() && d.kind != CrashKind::MissingDep)
         ImGui::TextDisabled("%s", T("Bu mod senin mod klasöründe değil (modpack ya da profil modu)."));
     if (!d.source.empty()) ImGui::TextDisabled("%s %s", T("Kaynak:"), d.source.c_str());
+    gfx_crash_buttons(a);
     ImGui::Dummy(ImVec2(0, 6));
 
     bool close = false;

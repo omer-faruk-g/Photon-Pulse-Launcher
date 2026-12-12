@@ -13,6 +13,7 @@
 #else
 #include <fcntl.h>
 #include <spawn.h>
+#include <signal.h>
 #include <sys/wait.h>
 #include <sys/resource.h>
 #include <unistd.h>
@@ -138,6 +139,18 @@ fs::path exe_dir() {
 #endif
 }
 
+fs::path exe_path() {
+#ifdef _WIN32
+    wchar_t buf[MAX_PATH * 2];
+    const DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH * 2);
+    return fs::path(std::wstring(buf, n));
+#else
+    char buf[4096];
+    const ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
+    return n > 0 ? fs::path(std::string(buf, n)) : fs::path();
+#endif
+}
+
 #ifdef _WIN32
 // CommandLineToArgvW / MSVCRT kurallarına göre tek argümanı tırnaklar.
 static void append_quoted(std::wstring& cmd, const std::wstring& a) {
@@ -250,6 +263,43 @@ bool wait_process(ProcHandle h, int& exitCode) {
     do r = waitpid(static_cast<pid_t>(h), &st, 0);
     while (r < 0 && errno == EINTR);
     if (r < 0) return false;
+    if (WIFEXITED(st)) exitCode = WEXITSTATUS(st);
+    else if (WIFSIGNALED(st)) exitCode = 128 + WTERMSIG(st);
+    return true;
+#endif
+}
+
+bool wait_process_for(ProcHandle h, int timeoutMs, int& exitCode) {
+    exitCode = 0;
+    if (h == 0) return false;
+#ifdef _WIN32
+    HANDLE p = reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(h));
+    const DWORD w = WaitForSingleObject(p, static_cast<DWORD>(timeoutMs));
+    DWORD code = 0;
+    bool got = false;
+    if (w == WAIT_OBJECT_0) {
+        got = GetExitCodeProcess(p, &code) != 0;
+    } else {
+        TerminateProcess(p, 1);
+        WaitForSingleObject(p, 2000);
+    }
+    CloseHandle(p);
+    exitCode = static_cast<int>(code);
+    return got;
+#else
+    const pid_t pid = static_cast<pid_t>(h);
+    int st = 0;
+    for (int waited = 0;; waited += 10) {
+        const pid_t r = waitpid(pid, &st, WNOHANG);
+        if (r == pid) break;
+        if (r < 0 && errno != EINTR) return false;
+        if (waited >= timeoutMs) {
+            kill(pid, SIGKILL);
+            while (waitpid(pid, &st, 0) < 0 && errno == EINTR) {}
+            return false;
+        }
+        usleep(10000);
+    }
     if (WIFEXITED(st)) exitCode = WEXITSTATUS(st);
     else if (WIFSIGNALED(st)) exitCode = 128 + WTERMSIG(st);
     return true;

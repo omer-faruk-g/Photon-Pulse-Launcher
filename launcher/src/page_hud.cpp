@@ -16,7 +16,8 @@ void write_hud_props(App& a) {
     const std::pair<const char*, std::string> want[] = {
         {"hud.fps", a.cfg.hudFps ? "true" : "false"},  {"hud.cps", a.cfg.hudCps ? "true" : "false"},
         {"hud.ping", a.cfg.hudPing ? "true" : "false"}, {"hud.zoom", a.cfg.hudZoom ? "true" : "false"},
-        {"hud.zoomKey", a.cfg.zoomKey},                 {"hud.zoomFactor", zf}};
+        {"hud.zoomKey", a.cfg.zoomKey},                 {"hud.zoomFactor", zf},
+        {"hud.backend", a.cfg.hudBackend ? "true" : "false"}, {"gfx.backend", a.cfg.graphicsBackend}};  // v5.0
     bool dirty = false;
     for (const auto& [k, v] : want)
         if (a.eng.get(k, "") != v) a.eng.set(k, v), dirty = true;
@@ -49,6 +50,8 @@ void hud_card(App& a) {
     changed |= ImGui::Checkbox(T("Akıcı Optik Zoom"), &a.cfg.hudZoom);
     ImGui::SameLine(0, 28);
     changed |= ImGui::Checkbox(T("Mod FPS Analizi"), &a.cfg.analysis);  // v4.0: sonuç Ayarlar > Performans
+    ImGui::SameLine(0, 28);
+    changed |= ImGui::Checkbox(T("Grafik Motoru"), &a.cfg.hudBackend);  // v5.0: "Backend: Vulkan" satırı
     if (a.cfg.hudZoom) {
         row(T("Zoom tuşu"));
         static char key[24] = {0};

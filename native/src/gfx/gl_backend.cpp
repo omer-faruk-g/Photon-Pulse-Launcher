@@ -78,10 +78,8 @@ std::uint32_t OpenGLBackend::allowed(std::uint32_t req, char* why, std::size_t c
         off(kFeatRenderScale, "OpenGL 3.0 gerekli");
         off(kFeatCas, "OpenGL 3.0 gerekli");
     }
-    if (!(caps_ & kCapGl43)) {
-        off(kFeatFrameGen, "OpenGL 4.3 ya da ARB_copy_image gerekli");
-        off(kFeatHiZ, "OpenGL 4.3 ya da ARB compute gerekli");
-    }
+    if (!(caps_ & (kCapGl43 | kCapGlCopyImage))) off(kFeatFrameGen, "OpenGL 4.3 ya da ARB_copy_image gerekli");
+    if (!(caps_ & (kCapGl43 | kCapGlCompute))) off(kFeatHiZ, "OpenGL 4.3 ya da ARB compute gerekli");
     if (caps_ & kCapSoftware) {
         off(kFeatFrameGen, "yazilim cizicide kazanc yok");
         off(kFeatHiZ, "yazilim cizicide kazanc yok");

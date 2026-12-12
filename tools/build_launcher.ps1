@@ -13,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 if ($LASTEXITCODE -ne 0) { throw "HybridLauncher derlemesi basarisiz" }
 
 foreach ($t in 'viaproto_test', 'crypto_test', 'modscan_test', 'vtscan_test', 'modstore_test', 'crashdoc_test', 'social_test', 'skinlib_test', 'ui_test',
-              'category_test', 'benchcard_test', 'mrpack_test', 'catalog_test') {
+              'category_test', 'benchcard_test', 'mrpack_test', 'catalog_test', 'gfx_select_test') {
     $test = Join-Path $build "$t.exe"
     if (Test-Path $test) { & $test | Select-Object -Last 1; if ($LASTEXITCODE -ne 0) { throw "$t basarisiz" } }
 }

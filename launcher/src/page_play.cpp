@@ -83,7 +83,8 @@ void version_combo(App& a) {
         hint(T("HybridEngine bu kategoride 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4 sürümlerinde çalışır. Yeni bir sürümün oyun dosyaları ve Java'sı ilk OYNA'da indirilir."));
     const std::string mc = a.cfg.selMc.empty() ? std::string(kHomeMc) : a.cfg.selMc;
     if (!a.cfg.catLegacy && engine_vulkan_default(mc))
-        hint(T("26.4 ve sonrası varsayılan olarak Vulkan ile çizer. HybridEngine çizim motoru yalnızca oyunda OpenGL seçiliyse çalışır, Vulkan'da güvenle pasif kalır. HUD, analiz ve kısa komutlar iki durumda da çalışır."));
+        hint(T("26.4 ve sonrası varsayılan olarak Vulkan ile çizer. HybridEngine çiziciyi kendisi algılar: render ölçeği Vulkan ve OpenGL'de çalışır, kare üretimi ve Hi-Z şimdilik yalnızca 1.21.7-1.21.8 OpenGL'de. Seçim: Ayarlar > Performans > Grafik Arka Ucu."));
+    gfx_play_status(a);  // v5.0
 }
 
 // Etkin hesap seçici; hesap ekleme/silme Hesaplar sayfasında.

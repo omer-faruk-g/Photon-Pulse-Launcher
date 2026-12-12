@@ -60,6 +60,9 @@ void analysis_card(App& a) {
     } else {
         ImGui::Dummy(ImVec2(0, 4));
         ImGui::Text("%s  %.1f ms  ·  %lld %s", T("Ortalama kare süresi"), r.frameMs, r.samples, T("örnek"));
+        if (!r.renderer.empty())  // v5.0: analizin yapıldığı grafik motoru
+            ImGui::TextDisabled("%s %s%s", T("Grafik motoru:"), r.renderer.c_str(),
+                                r.backendDetail.empty() ? "" : (" (" + r.backendDetail + ")").c_str());
         const double top = std::max(0.01, r.mods.front().ms);
         if (ImGui::BeginTable("##analizt", 3, ImGuiTableFlags_SizingStretchProp)) {
             for (std::size_t i = 0; i < r.mods.size() && i < 10; ++i) {

@@ -21,7 +21,7 @@ int main(int argc, char** argv) {
     const fs::path root = fs::temp_directory_path() / "ppl_benchcard_test";
     std::error_code ec;
     fs::remove_all(root, ec);
-    const std::string json = R"({"version":1,"time":"2026-12-12 10:41","mc":"1.21.8","loader":"fabric","renderer":"OpenGL",
+    const std::string json = R"({"version":1,"time":"2026-12-12 10:41","mc":"1.21.8","loader":"fabric","renderer":"OpenGL","backend":"Vulkan","backendDetail":"NVIDIA",
       "gpu":"NVIDIA GeForce RTX 3060/PCIe/SSE2","cpu":"AMD Ryzen 5 5600X 6-Core Processor","category":"PvP","player":"Steve",
       "avgFps":412.6,"peakFps":655,"low1Fps":238.2,"frameMs":2.42,"seconds":60,"samples":14820,
       "mods":[{"id":"iris","name":"Iris","ms":0.31,"share":0.12},{"id":"sodium","name":"Sodium","ms":0.84,"share":0.35},
@@ -31,6 +31,10 @@ int main(int argc, char** argv) {
     check(bench_parse(json, r, err), "bench json okundu");
     check(r.mc == "1.21.8" && r.category == "PvP" && r.avgFps > 412 && r.low1Fps > 238 && r.samples == 14820, "alanlar");
     check(r.mods.size() == 3 && r.mods[0].id == "sodium" && r.mods[2].id == "entityculling", "modlar suresine gore, gecersiz atlandi");
+    check(r.renderer == "Vulkan" && r.backendDetail == "NVIDIA", "v5.0 grafik motoru alani (backend > renderer)");
+    BenchResult r3;
+    check(bench_parse(R"({"avgFps":90,"renderer":"OpenGL"})", r3, err) && r3.renderer == "OpenGL" && r3.backendDetail.empty(),
+          "eski kart: yalnizca renderer");
     BenchResult r2;
     check(bench_parse(R"({"avgFps":200})", r2, err) && r2.frameMs > 4.99 && r2.frameMs < 5.01, "kare suresi FPS'ten");
     check(!bench_parse("[1,2]", r2, err) && !bench_parse("{bozuk", r2, err), "bozuk json reddedildi");
