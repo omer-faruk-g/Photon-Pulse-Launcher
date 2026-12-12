@@ -1,4 +1,4 @@
-// cull_scalar.cpp — taban (SSE2) referans uygulama + CPU'ya göre dağıtım.
+// cull_scalar.cpp — taban (SSE2 / ARM64 taban) referans uygulama + CPU'ya göre dağıtım.
 // Bu dosya AVX bayrağı OLMADAN derlenir: AVX2'siz işlemcide de güvenle çalışır.
 #include "cull.h"
 
@@ -31,16 +31,26 @@ void cull_scalar(const Frustum& f, const float* const soa[kAxisCount], std::uint
 }
 
 namespace {
+#if defined(__x86_64__) || defined(__i386__)
 // compiler-rt, AVX için işletim sisteminin YMM durumunu kaydettiğini (OSXSAVE/XGETBV) de kontrol eder.
 bool detect_avx2() {
     __builtin_cpu_init();
     return __builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma");
 }
-const bool   g_avx2 = detect_avx2();
-const CullFn g_best = g_avx2 ? &cull_avx2 : &cull_scalar;
+const int    g_path = detect_avx2() ? kCullAvx2 : kCullScalar;
+const CullFn g_best = g_path == kCullAvx2 ? &cull_avx2 : &cull_scalar;
+#elif defined(__aarch64__)
+const int    g_path = kCullNeon;  // ARMv8-A: NEON her çekirdekte var
+const CullFn g_best = &cull_neon;
+#else
+const int    g_path = kCullScalar;
+const CullFn g_best = &cull_scalar;
+#endif
 } // namespace
 
-CullFn cull_best() { return g_best; }
-bool   cull_uses_avx2() { return g_avx2; }
+CullFn      cull_best() { return g_best; }
+bool        cull_uses_avx2() { return g_path == kCullAvx2; }
+int         cull_path() { return g_path; }
+const char* cull_path_name() { return g_path == kCullAvx2 ? "AVX2+FMA" : g_path == kCullNeon ? "NEON" : "skaler"; }
 
 } // namespace hybrid

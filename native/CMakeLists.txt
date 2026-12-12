@@ -9,7 +9,9 @@ endif()
 
 # JNI başlıkları: JAVA_HOME'dan (JVM'e link gerekmez, sadece başlık). Linux'ta (WSL) -DJNI_INCLUDE=<jdk>/include
 # ile Windows JDK'nın jni.h'si verilebilir; platform başlığı jni_linux/jni_md.h.
-if(DEFINED JNI_INCLUDE)
+if(ANDROID)
+  set(JNI_BASE "")  # NDK sysroot'u jni.h'yi zaten içerir
+elseif(DEFINED JNI_INCLUDE)
   set(JNI_BASE "${JNI_INCLUDE}")
 elseif(DEFINED ENV{JAVA_HOME})
   file(TO_CMAKE_PATH "$ENV{JAVA_HOME}" JAVA_HOME_DIR)
@@ -17,7 +19,9 @@ elseif(DEFINED ENV{JAVA_HOME})
 else()
   message(FATAL_ERROR "JAVA_HOME ya da JNI_INCLUDE tanimli degil")
 endif()
-if(WIN32)
+if(ANDROID)
+  set(JNI_INC "")
+elseif(WIN32)
   set(JNI_INC "${JNI_BASE}" "${JNI_BASE}/win32")
 else()
   set(JNI_INC "${JNI_BASE}" "${CMAKE_CURRENT_SOURCE_DIR}/jni_linux")
@@ -31,6 +35,9 @@ endif()
 if(NOT EXISTS "${LUAJIT_LIB}")
   message(FATAL_ERROR "LuaJIT statik kutuphanesi yok: ${LUAJIT_LIB}")
 endif()
+# luajit.h derleme sırasında üretilir: kütüphanenin yanındaki (kopya/çapraz derleme) başlıklar önce aranır.
+get_filename_component(LUAJIT_LIB_DIR "${LUAJIT_LIB}" DIRECTORY)
+set(LUAJIT_INC "${LUAJIT_LIB_DIR}" "${LUAJIT_SRC}")
 
 # Lua script'lerini C++ ham string literali olarak göm; script değişince yeniden yapılandır.
 function(embed_lua name)
@@ -43,8 +50,14 @@ embed_lua(boot)
 embed_lua(controller)
 
 # Taban kod: x86-64 (SSE2) + -O3. AVX2 yalnızca cull_avx2.cpp'de; çalışma anında CPU kontrolüyle seçilir.
+# v4.0 ARM64 (Android NDK arm64-v8a ya da aarch64 Linux): cull_neon.cpp, NEON ARMv8-A'da zorunlu.
 set(HYBRID_OPTS -O3 -fno-exceptions -fno-rtti -Wall -Wextra)
-set_source_files_properties(src/cull_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma")
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+  set(CULL_SRC src/cull_scalar.cpp src/cull_neon.cpp)
+else()
+  set(CULL_SRC src/cull_scalar.cpp src/cull_avx2.cpp)
+  set_source_files_properties(src/cull_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma")
+endif()
 
 if(WIN32)
   set(PLATFORM_SRC src/hw.cpp src/bgthrottle.cpp)
@@ -52,13 +65,16 @@ if(WIN32)
 else()
   set(PLATFORM_SRC src/hw_linux.cpp src/bgthrottle_linux.cpp)
   set(EXE_STATIC -static-libstdc++ -static-libgcc)            # libstdc++ sürüm bağımlılığı olmasın; glibc dinamik
+  if(ANDROID)
+    set(EXE_STATIC -static-libstdc++)                         # NDK: libc++_static gömülür, libc++_shared.so gerekmez
+  endif()
   find_package(Threads REQUIRED)
 endif()
 
 # vault: oyun içi hesap ekranı accounts.bin'i launcher'la aynı kodla açar (Windows DPAPI / Linux ChaCha20-Poly1305).
-add_library(engine SHARED src/engine.cpp src/lua_bridge.cpp src/controller.cpp src/cull_scalar.cpp src/cull_avx2.cpp
+add_library(engine SHARED src/engine.cpp src/lua_bridge.cpp src/controller.cpp ${CULL_SRC}
   src/vault_jni.cpp ../launcher/src/vault.cpp ${PLATFORM_SRC})
-target_include_directories(engine PRIVATE ${JNI_INC} "${LUAJIT_SRC}" "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_include_directories(engine PRIVATE ${JNI_INC} ${LUAJIT_INC} "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_compile_options(engine PRIVATE ${HYBRID_OPTS})
 target_link_libraries(engine PRIVATE "${LUAJIT_LIB}")
 if(WIN32)
@@ -74,7 +90,7 @@ else()
 endif()
 
 # Doğruluk + benchmark testi (Minecraft'sız): build/native/cull_test(.exe)
-add_executable(cull_test tests/cull_test.cpp src/cull_scalar.cpp src/cull_avx2.cpp)
+add_executable(cull_test tests/cull_test.cpp ${CULL_SRC})
 target_compile_options(cull_test PRIVATE ${HYBRID_OPTS})
 target_link_options(cull_test PRIVATE ${EXE_STATIC})
 
@@ -85,7 +101,7 @@ target_link_options(ring_test PRIVATE ${EXE_STATIC})
 
 # LOD kontrolcüsü: histerezis senaryoları + worker thread'li uçtan uca
 add_executable(controller_test tests/controller_test.cpp src/lua_bridge.cpp src/controller.cpp)
-target_include_directories(controller_test PRIVATE src "${LUAJIT_SRC}" "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_include_directories(controller_test PRIVATE src ${LUAJIT_INC} "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_compile_options(controller_test PRIVATE ${HYBRID_OPTS})
 target_link_libraries(controller_test PRIVATE "${LUAJIT_LIB}")
 target_link_options(controller_test PRIVATE ${EXE_STATIC})

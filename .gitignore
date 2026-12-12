@@ -24,3 +24,9 @@ out/
 dist/
 mod/.idea/
 *.log
+mod/**/build/
+mod/**/.gradle/
+*.so
+*.exe
+*.apk
+*.mrpack

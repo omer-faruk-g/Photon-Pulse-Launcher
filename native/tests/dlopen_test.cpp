@@ -31,7 +31,7 @@ int main(int argc, char** argv) {
     }
     using CpuFn = int (*)(void*, void*);
     auto cpu = reinterpret_cast<CpuFn>(dlsym(h, "Java_com_hybridengine_NativeBridge_cpuPath"));
-    if (cpu) std::printf("cpuPath = %d (%s)\n", cpu(nullptr, nullptr), cpu(nullptr, nullptr) ? "AVX2" : "skaler");
+    if (cpu) std::printf("cpuPath = %d (%s)\n", cpu(nullptr, nullptr), cpu(nullptr, nullptr) == 1 ? "AVX2" : cpu(nullptr, nullptr) == 2 ? "NEON" : "skaler");
     dlclose(h);
     std::printf("%s: %d sembol, %d hata\n", path, static_cast<int>(sizeof(kSyms) / sizeof(kSyms[0])), fail);
     return fail ? 1 : 0;

@@ -43,7 +43,7 @@ public final class NativeBridge {
      */
     public static native int renderProbe(ByteBuffer out, boolean vsyncOff);
 
-    /** 1 = AVX2+FMA culling yolu, 0 = skaler yol. */
+    /** 1 = AVX2+FMA culling yolu, 2 = NEON (ARM64), 0 = skaler yol. */
     public static native int cpuPath();
 
     /** Frustum buffer boyutu: 4 x 8 float (nx, ny, nz, d; 6 düzlem + 2 dolgu). */
@@ -224,6 +224,12 @@ public final class NativeBridge {
         try (InputStream in = NativeBridge.class.getResourceAsStream(res)) {
             if (in == null) throw new IOException("Jar icinde " + res + " yok");
             dll = in.readAllBytes();
+        }
+        // Android: oyun klasörü paylaşılan depolamada (noexec) olabilir; .so uygulamanın iç önbelleğine
+        // (Pojav/Zalith java.io.tmpdir'i oraya ayarlar) çıkarılır, oradan yüklenebilir.
+        if (isAndroid()) {
+            String tmp = System.getProperty("java.io.tmpdir");
+            if (tmp != null && !tmp.isBlank()) dir = Path.of(tmp).resolve("hybridengine");
         }
         Files.createDirectories(dir);
         Path target = dir.resolve(res.substring(res.lastIndexOf('/') + 1));

@@ -1,0 +1,36 @@
+# v4.0 Android ARM64 motoru: derleme + testler. Derlenen dosyalar (.so) hiçbir yere yüklenmez ve sürüm ekine
+# konmaz (proje kuralı: GitHub'da ikili dosya yok); bu iş yalnızca kaynağın ARM64'te derlenip doğru çalıştığını
+# gösterir. Telefona giden .so, kullanıcının kendi derlediği evrensel jar'ın içindedir.
+name: android-arm64
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  arm64-tests:
+    name: ARM64 testleri (NEON, LuaJIT, JNI) - qemu
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Araçlar
+        run: sudo apt-get update -q && sudo apt-get install -y -q g++-aarch64-linux-gnu qemu-user
+      - name: Üçüncü taraf kaynaklar (sabit sürümler)
+        run: bash tools/fetch_third_party.sh
+      - name: Çapraz derleme + qemu testleri
+        run: JNI_INCLUDE="$JAVA_HOME/include" HYBRID_WORK="$RUNNER_TEMP/arm64" bash mobile/test_arm64.sh
+
+  android-ndk:
+    name: Android NDK arm64-v8a libengine.so
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Üçüncü taraf kaynaklar (sabit sürümler)
+        run: bash tools/fetch_third_party.sh
+      - name: NDK derlemesi + doğrulama (AArch64, bağımlılıklar, JNI sembolleri)
+        run: ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME" HYBRID_WORK="$RUNNER_TEMP/android" bash mobile/build_android.sh

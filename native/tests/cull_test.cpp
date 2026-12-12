@@ -1,5 +1,5 @@
-// cull_test.cpp — AVX2 culling doğruluk + hız testi (Minecraft'sız).
-// 1) RD 32 ızgarası (65x65x24 section) + gerçekçi kamera frustumları: AVX2 == skaler.
+// cull_test.cpp — SIMD culling (AVX2 ya da ARM64 NEON) doğruluk + hız testi (Minecraft'sız).
+// 1) RD 32 ızgarası (65x65x24 section) + gerçekçi kamera frustumları: SIMD == skaler.
 // 2) Rastgele kutular + rastgele düzlemler: sınır dışı farklar FMA yuvarlamasından mı, kontrol.
 // 3) ns/section benchmark.
 #include <chrono>
@@ -7,9 +7,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <malloc.h>
 #include <random>
-#ifndef _WIN32
+#ifdef _WIN32
+#include <malloc.h>
+#else
 // Linux: aligned_alloc (boyut hizanın katı olmalı; tüm çağrılar 64'ün katı).
 static void* _aligned_malloc(std::size_t n, std::size_t a) { return std::aligned_alloc(a, n); }
 #endif
@@ -103,7 +104,7 @@ bool compare(const Frustum& f, const Boxes& b, std::uint32_t count, const std::u
         *visible += vs;
         if (va != vs) {
             if (min_dist(f, b, i) < 1e-2) { ++*boundary; continue; }
-            std::printf("  HATA: kutu %u avx2=%d skaler=%d\n", i, va, vs);
+            std::printf("  HATA: kutu %u simd=%d skaler=%d\n", i, va, vs);
             ok = false;
         }
     }
@@ -126,9 +127,10 @@ double bench_ns(Fn fn) {
 } // namespace
 
 int main() {
-    std::printf("CPU yolu: %s | section: %u\n", cull_uses_avx2() ? "AVX2+FMA" : "skaler", kCount);
-    if (!cull_uses_avx2()) {
-        std::printf("AVX2 yok: sadece skaler yol var, karsilastirma atlandi.\n");
+    std::printf("CPU yolu: %s | section: %u\n", cull_path_name(), kCount);
+    const CullFn simd = cull_best();
+    if (cull_path() == kCullScalar) {
+        std::printf("SIMD yok: sadece skaler yol var, karsilastirma atlandi.\n");
         return 0;
     }
 
@@ -144,7 +146,7 @@ int main() {
     std::uint32_t vis = 0, bnd = 0, bndTotal = 0;
     for (int k = 0; k < 64; ++k) {
         const Frustum f = camera_frustum(U(rng) * 8, 70 + U(rng) * 30, U(rng) * 8, U(rng) * 3.14159f, U(rng) * 1.4f);
-        cull_avx2(f, b.axis, kCount, ma);
+        simd(f, b.axis, kCount, ma);
         cull_scalar(f, b.axis, kCount, ms);
         ok &= compare(f, b, kCount, ma, ms, &vis, &bnd);
         bndTotal += bnd;
@@ -166,7 +168,7 @@ int main() {
         for (int p = 0; p < 6; ++p) set_plane(f, p, U(rng), U(rng), U(rng), U(rng) * 300);
         std::memset(ma, 0xAA, kStride / 8);
         std::memset(ms, 0x55, kStride / 8);
-        cull_avx2(f, b.axis, n, ma);
+        simd(f, b.axis, n, ma);
         cull_scalar(f, b.axis, n, ms);
         // Son bayttaki kullanılmayan bitler iki yolda da 0 olmalı (Java tarafı bayt bayt okuyabilir).
         const std::uint32_t last = (n - 1) >> 3, tail = n & 7;
@@ -181,10 +183,10 @@ int main() {
     // 3) Benchmark: gerçekçi ızgara, tek kamera.
     fill_grid(b);
     const Frustum f = camera_frustum(0, 80, 0, 0.7f, -0.2f);
-    const double tAvx = bench_ns([&] { cull_avx2(f, b.axis, kCount, ma); });
+    const double tAvx = bench_ns([&] { simd(f, b.axis, kCount, ma); });
     const double tSca = bench_ns([&] { cull_scalar(f, b.axis, kCount, ms); });
-    std::printf("[3] %u section: AVX2 %.1f us (%.2f ns/section) | skaler %.1f us (%.2f ns/section) | hizlanma x%.1f\n",
-                kCount, tAvx / 1000, tAvx / kCount, tSca / 1000, tSca / kCount, tSca / tAvx);
+    std::printf("[3] %u section: %s %.1f us (%.2f ns/section) | skaler %.1f us (%.2f ns/section) | hizlanma x%.1f\n",
+                kCount, cull_path_name(), tAvx / 1000, tAvx / kCount, tSca / 1000, tSca / kCount, tSca / tAvx);
 
     const bool all = ok && ok2;
     std::printf("%s\n", all ? "SONUC: BASARILI" : "SONUC: BASARISIZ");

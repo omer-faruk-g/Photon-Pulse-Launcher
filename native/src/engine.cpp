@@ -28,9 +28,9 @@ JNIEXPORT jint JNICALL Java_com_hybridengine_NativeBridge_init(JNIEnv* env, jcla
     return hybrid::lua_boot(ptr, static_cast<std::size_t>(cap));
 }
 
-// int cpuPath(): 1 = AVX2+FMA culling, 0 = skaler yol.
+// int cpuPath(): 1 = AVX2+FMA culling, 2 = NEON (ARM64), 0 = skaler yol.
 JNIEXPORT jint JNICALL Java_com_hybridengine_NativeBridge_cpuPath(JNIEnv*, jclass) {
-    return hybrid::cull_uses_avx2() ? 1 : 0;
+    return hybrid::cull_path();
 }
 
 // int cull(frustum[128B], boxes[6 x stride float, SoA], count, mask[(count+7)/8 B])
