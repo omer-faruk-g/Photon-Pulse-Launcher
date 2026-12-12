@@ -22,7 +22,9 @@ public final class CoreConfig {
     public final int analysisIntervalMs;
     public final int benchKey;  // Integer.MIN_VALUE: kapalı
     public final String category;
-    public final boolean hudFps, hudCps, hudPing;
+    public final boolean hudFps, hudCps, hudPing, hudBackend;
+    /** v5.0 launcher tercihi: "auto", "vulkan" ya da "opengl" (yalnızca rapor için; asıl seçim oyun ayarında). */
+    public final String gfxPref;
     public final Path dir;
 
     private static CoreConfig instance;
@@ -43,6 +45,9 @@ public final class CoreConfig {
         hudFps = Boolean.parseBoolean(p.getProperty("hud.fps", "true").trim());
         hudCps = Boolean.parseBoolean(p.getProperty("hud.cps", "false").trim());
         hudPing = Boolean.parseBoolean(p.getProperty("hud.ping", "false").trim());
+        hudBackend = Boolean.parseBoolean(p.getProperty("hud.backend", "true").trim());
+        String g = p.getProperty("gfx.backend", "auto").trim().toLowerCase(java.util.Locale.ROOT);
+        gfxPref = g.equals("vulkan") || g.equals("opengl") ? g : "auto";
     }
 
     /** "/" + 1-100 yazdırılabilir karakter (launcher valid_quick_cmd ile aynı). */

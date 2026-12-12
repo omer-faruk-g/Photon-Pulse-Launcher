@@ -19,7 +19,10 @@ final class BenchExport {
         StringBuilder sb = new StringBuilder(640);
         sb.append("{\"version\":1,\"time\":").append(Json.q(now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))));
         sb.append(",\"mc\":").append(Json.q(Adapters.minecraft())).append(",\"loader\":\"fabric\"");
-        sb.append(",\"renderer\":").append(Json.q(h.renderer())).append(",\"gpu\":").append(Json.q(h.gpu()));
+        String backend = FeatureGate.ready() ? FeatureGate.backendName() : h.renderer();
+        boolean vm = FeatureGate.backend() == GraphicsBackendDetector.Backend.VULKAN_MOD;
+        sb.append(",\"renderer\":").append(Json.q(backend)).append(",\"gpu\":").append(Json.q(vm ? "" : h.gpu()));
+        sb.append(",\"backend\":").append(Json.q(backend)).append(",\"backendDetail\":").append(Json.q(FeatureGate.detail()));
         sb.append(",\"cpu\":\"\",\"category\":").append(Json.q(cfg.category)).append(",\"player\":").append(Json.q(h.player()));
         sb.append(",\"avgFps\":").append(Json.num(s.avgFps())).append(",\"peakFps\":").append(Json.num(s.peakFps()));
         sb.append(",\"low1Fps\":").append(Json.num(s.low1Fps())).append(",\"frameMs\":").append(Json.num(s.frameMs()));

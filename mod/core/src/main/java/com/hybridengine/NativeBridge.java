@@ -46,6 +46,13 @@ public final class NativeBridge {
     /** 1 = AVX2+FMA culling yolu, 2 = NEON (ARM64), 0 = skaler yol. */
     public static native int cpuPath();
 
+    /**
+     * v5.0 grafik arka ucu seçimi (native/src/gfx_jni.cpp). kind: 1 OpenGL, 2 Vulkan, 3 VulkanMod. probeVulkan: oyun
+     * Vulkan'da çalışıyorsa sürücü yoklanır. out: direct buffer, sıfır sonlu UTF-8 JSON. Dönüş: izinli bitler, <0 hata.
+     */
+    public static native int gfxSelect(int kind, int requested, int glMajor, int glMinor, int glExtra, String glRenderer,
+                                       String deviceName, boolean probeVulkan, ByteBuffer out);
+
     /** Frustum buffer boyutu: 4 x 8 float (nx, ny, nz, d; 6 düzlem + 2 dolgu). */
     public static final int FRUSTUM_BYTES = 128;
 

@@ -3,6 +3,7 @@ package com.hybridengine.v26_4;
 import java.lang.reflect.Method;
 
 import com.hybridengine.core.EngineCore;
+import com.hybridengine.core.FeatureGate;
 import com.hybridengine.core.Features;
 import com.hybridengine.core.Host;
 import com.hybridengine.core.HudLines;
@@ -132,6 +133,15 @@ public final class Client implements ClientModInitializer, Host {
         if (d == null) return;  // çizici henüz hazır değil: sonraki çağrıda yeniden denenir
         renderer = d.getDeviceInfo().backendName().contains("Vulkan") ? "Vulkan" : "OpenGL";
         gpu = d.getDeviceInfo().name();
+    }
+
+    /**
+     * v5.0: 26.4 OpenGL yedeğinde GL'e dokunulmaz (adaptör hiçbir çizicide GL çağırmaz). Minecraft 26.x OpenGL için en az
+     * 3.3 ister: oyun açıldıysa bu taban sağlanmıştır.
+     */
+    @Override
+    public FeatureGate.GlInfo glInfo() {
+        return new FeatureGate.GlInfo(3, 3, 0, gpu());
     }
 
     @Override

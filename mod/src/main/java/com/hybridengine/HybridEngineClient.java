@@ -77,6 +77,7 @@ public final class HybridEngineClient implements ClientModInitializer {
     private static boolean hudFpsOn = true;
     /** v3.3: HybridEngine satırlarının altındaki ilk boş satır (PvpHud CPS/Ping satırlarını buradan çizer). */
     public static int hudNextY = 4;
+    private static boolean hudBackendOn;
     // Kare istatistikleri (native 2 s'lik pencere). Dizi bir kez ayrılır; okuma seqlock, tahsissiz.
     private static final float[] stats = new float[NativeBridge.STAT_COUNT];
     private static final int STATS_LOG_EVERY_SEQ = 10;  // seq pencere başına +2: 5 pencere = 10 s'de bir log
@@ -124,6 +125,7 @@ public final class HybridEngineClient implements ClientModInitializer {
         // v3.3 PvP HUD: yalnızca işaretli modüller (hepsi kapalıysa hud paketinden hiçbir sınıf yüklenmez).
         HudConfig hud = HudConfig.get();
         hudFpsOn = hud.fps;
+        hudBackendOn = com.hybridengine.core.CoreConfig.get().hudBackend;  // v5.0 "Backend: OpenGL" satırı
         if (hud.any()) PvpHud.init(hud);
         if (Boolean.getBoolean("hybridengine.selftest.hud")) SelfTestHud.start(hud);  // SelfTestHud.ON (sınıf yüklenmesin)
         PplAccounts.init();  // ana menü hesap butonu (yalnızca PPL ile açıldıysa)
@@ -576,6 +578,10 @@ public final class HybridEngineClient implements ClientModInitializer {
             g.drawString(mc.font, hudText, 4, 4, 0xFF55FF55, true);
             y = 14;
         }
+        if (hudBackendOn && com.hybridengine.core.FeatureGate.ready()) {  // metin bir kez kurulur, karede tahsis yok
+            g.drawString(mc.font, com.hybridengine.core.FeatureGate.hudLine(), 4, y, 0xFFAAAAAA, true);
+            y += 10;
+        }
         if (live && hudDetailed) {
             g.drawString(mc.font, hudStats, 4, y, 0xFF55FF55, true);
             g.drawString(mc.font, hudLine2, 4, y + 10, 0xFF55FF55, true);
@@ -597,6 +603,7 @@ public final class HybridEngineClient implements ClientModInitializer {
         out.add(hudStats);
         out.add(hudLine2);
         out.add(hudBase);
+        if (com.hybridengine.core.FeatureGate.ready()) out.add(com.hybridengine.core.FeatureGate.hudLine());
         if (FrameGen.enabled || PresentCap.active()) out.add(hudLine3);
         if (!GpuProfile.summary.isEmpty()) out.add(GpuProfile.summary);
         out.add(RenderScale.disableStars ? SKY_OFF : SKY_ON);

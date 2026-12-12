@@ -14,6 +14,7 @@ def coreDeps = [
 	"org.slf4j:slf4j-api:2.0.16",
 	"org.lwjgl:lwjgl:${project.lwjgl_version}",
 	"org.lwjgl:lwjgl-glfw:${project.lwjgl_version}",
+	"org.lwjgl:lwjgl-opengl:${project.lwjgl_version}",  // v5.0 GlQuery (yalnizca GL adaptorleri cagirir)
 ]
 
 dependencies {

@@ -45,4 +45,20 @@ public interface Host {
 
     /** Sunucu gecikmesi (ms); bilinmiyorsa -1. */
     int ping();
+
+    /**
+     * v5.0: OpenGL bilgisi (GL bağlamı olan render thread'inden; yalnızca çizici OpenGL iken çağrılır).
+     * GL adaptörleri GlQuery.read() döndürür.
+     */
+    default FeatureGate.GlInfo glInfo() {
+        return FeatureGate.GlInfo.NONE;
+    }
+
+    /** v5.0: bu adaptörün sunduğu çizim özellikleri (FeatureGate.F_* bitleri). */
+    default int gfxFeatures() {
+        return 0;
+    }
+
+    /** v5.0: FeatureGate kararı (izin verilen bitler). Render thread'inden ya da yoklama thread'inden çağrılabilir. */
+    default void gfxApplied(int allowed) {}
 }

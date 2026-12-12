@@ -38,6 +38,7 @@ public final class CoreTest {
         check(c.analysis && c.analysisIntervalMs == 2 && c.category.equals("PvP") && c.hudCps && c.benchKey == 298, "analiz, kategori, kart tusu");
         CoreConfig none = CoreConfig.load(dir.resolve("yok"));
         check(none.quick.isEmpty() && !none.analysis && none.hudFps && none.benchKey == 298, "dosya yok: varsayilanlar");
+        check(none.hudBackend && none.gfxPref.equals("auto") && c.hudBackend, "v5.0: backend satiri varsayilan acik, tercih auto");
 
         FrameClock fc = new FrameClock();
         check(fc.stats(60) == null, "kare yokken istatistik yok");
@@ -52,7 +53,61 @@ public final class CoreTest {
 
         check(Json.q("a\"b\\c\n").equals("\"a\\\"b\\\\c\\n\"") && Json.num(1.5).equals("1.500") && Json.num(Double.NaN).equals("0"), "json");
         check(CoreConfig.validCommand("/hub") && !CoreConfig.validCommand("hub") && !CoreConfig.validCommand("/ x"), "komut dogrulama");
+        gfx(dir);
         System.out.println("core: " + (fail == 0 ? "tum testler gecti" : "BASARISIZ") + " (" + fail + " hata)");
         System.exit(fail == 0 ? 0 : 1);
+    
+    }
+
+    /** v5.0 grafik motoru: algılama, GL sürümü, Java kuralları, JSON okuma; -Dhybridengine.native=<lib> ile native eşleşmesi. */
+    private static void gfx(Path dir) throws Exception {
+        check(GraphicsBackendDetector.classify("Vulkan", false) == GraphicsBackendDetector.Backend.VULKAN
+                && GraphicsBackendDetector.classify("OpenGL", false) == GraphicsBackendDetector.Backend.OPENGL
+                && GraphicsBackendDetector.classify("OpenGL", true) == GraphicsBackendDetector.Backend.VULKAN_MOD
+                && GraphicsBackendDetector.classify("", false) == GraphicsBackendDetector.Backend.UNKNOWN, "v5.0 algilayici");
+        int[] v = GraphicsBackendDetector.parseGlVersion("4.6.0 NVIDIA 551.23");
+        int[] es = GraphicsBackendDetector.parseGlVersion("OpenGL ES 3.2 V@0502.0");
+        int[] bad = GraphicsBackendDetector.parseGlVersion(null);
+        check(v[0] == 4 && v[1] == 6 && es[0] == 3 && es[1] == 2 && bad[0] == 0, "GL surum ayristirma");
+
+        int all = 63;
+        var gl46 = new FeatureGate.GlInfo(4, 6, 0, "NVIDIA GeForce RTX 3060/PCIe/SSE2");
+        var gl33 = new FeatureGate.GlInfo(3, 3, 0, "Mesa Intel(R) HD Graphics 4000");
+        var gl33arb = new FeatureGate.GlInfo(3, 3, FeatureGate.CAP_GL_COPY_IMAGE, "Mesa Intel(R) HD Graphics 4000");
+        var soft = new FeatureGate.GlInfo(4, 5, 0, "llvmpipe (LLVM 17.0.6, 256 bits)");
+        var zink = new FeatureGate.GlInfo(4, 6, 0, "zink Vulkan 1.3(Adreno (TM) 740)");
+        var OGL = GraphicsBackendDetector.Backend.OPENGL;
+        check(FeatureGate.fallback(OGL, all, gl46).allowed() == all, "Java kapi: GL 4.6 hepsi acik");
+        var r33 = FeatureGate.fallback(OGL, all, gl33);
+        check((r33.allowed() & FeatureGate.F_FRAMEGEN) == 0 && (r33.allowed() & FeatureGate.F_HIZ) == 0
+                && r33.disabled().size() == 2, "Java kapi: GL 3.3 kare uretimi + Hi-Z kapali");
+        check((FeatureGate.fallback(OGL, all, gl33arb).allowed() & FeatureGate.F_FRAMEGEN) != 0, "Java kapi: ARB_copy_image kare uretimine yeter");
+        check((FeatureGate.fallback(OGL, all, soft).allowed() & FeatureGate.F_HIZ) == 0, "Java kapi: yazilim cizici");
+        check(FeatureGate.fallback(OGL, all, zink).detail().equals("Zink"), "Java kapi: Zink");
+        var vk = FeatureGate.fallback(GraphicsBackendDetector.Backend.VULKAN, all, FeatureGate.GlInfo.NONE);
+        check((vk.allowed() & (FeatureGate.F_FRAMEGEN | FeatureGate.F_HIZ)) == 0 && (vk.allowed() & FeatureGate.F_RENDER_SCALE) != 0,
+                "Java kapi: Vulkan render olcegi acik, kare uretimi/Hi-Z yok");
+        var vm = FeatureGate.fallback(GraphicsBackendDetector.Backend.VULKAN_MOD, all, FeatureGate.GlInfo.NONE);
+        check(vm.allowed() == (FeatureGate.F_PLAYER_CULL | FeatureGate.F_ZOOM) && vm.json().contains("\"detail\":\"VulkanMod\""), "Java kapi: VulkanMod");
+        check(Json.field(vm.json(), "backend").equals("Vulkan") && Json.strings(vm.json(), "disabled").size() == 4
+                && Json.strings("{\"disabled\":[\"a\\\"b\",\"\\u00e7\"]}", "disabled").equals(java.util.List.of("a\"b", "\u00e7")), "json okuma");
+
+        String lib = System.getProperty("hybridengine.native");
+        if (lib == null) return;
+        System.load(lib);
+        java.nio.ByteBuffer out = java.nio.ByteBuffer.allocateDirect(8192);
+        Object[][] cases = {{OGL, gl46}, {OGL, gl33}, {OGL, gl33arb}, {OGL, soft}, {OGL, zink},
+                {GraphicsBackendDetector.Backend.VULKAN, FeatureGate.GlInfo.NONE}, {GraphicsBackendDetector.Backend.VULKAN_MOD, FeatureGate.GlInfo.NONE}};
+        for (Object[] c : cases) {
+            var b = (GraphicsBackendDetector.Backend) c[0];
+            var g = (FeatureGate.GlInfo) c[1];
+            int n = com.hybridengine.NativeBridge.gfxSelect(b.code, all, g.major(), g.minor(), g.extra(), g.renderer(), "", false, out);
+            check(n == FeatureGate.fallback(b, all, g).allowed(), "native = Java kapi: " + b + " " + g.renderer());
+        }
+        int n = com.hybridengine.NativeBridge.gfxSelect(2, all, 0, 0, 0, "", "llvmpipe", true, out);
+        byte[] raw = new byte[256];
+        out.get(0, raw);
+        String head = new String(raw, java.nio.charset.StandardCharsets.UTF_8);
+        check(n >= 0 && head.startsWith("{\"backend\":\"Vulkan\""), "native Vulkan + gercek yoklama (" + Integer.toHexString(n) + ")");
     }
 }

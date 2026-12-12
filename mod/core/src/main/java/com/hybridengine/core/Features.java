@@ -13,6 +13,7 @@ public final class Features {
     private static ModSampler sampler;
     private static CpsMeter cps;
     private static boolean benchWasDown;
+    private static boolean gateStarted;
 
     private Features() {}
 
@@ -30,6 +31,7 @@ public final class Features {
 
     public static void tick() {
         if (host == null) return;
+        if (!gateStarted) gateStarted = FeatureGate.tryResolve(host);  // v5.0: grafik motoru bir kez algılanır
         if (quick != null) quick.tick(host);
         if (clock != null && cfg.benchKey != Integer.MIN_VALUE) {
             boolean down = !host.screenOpen() && host.down(cfg.benchKey);

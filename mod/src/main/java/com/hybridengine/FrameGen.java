@@ -405,6 +405,12 @@ public final class FrameGen {
         return enabled;
     }
 
+    /** v5.0 FeatureGate: grafik motoru kare üretimine izin vermiyor (neden log'da). F8 "kullanilamiyor" der. */
+    public static void block() {
+        enabled = false;
+        state = -1;
+    }
+
     /** GL kurulumu başarısız olduysa true (F8 mesajı için). */
     public static boolean unavailable() {
         return state < 0;

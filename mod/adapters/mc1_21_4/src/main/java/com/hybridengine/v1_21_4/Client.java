@@ -1,7 +1,10 @@
 package com.hybridengine.v1_21_4;
 
 import com.hybridengine.core.EngineCore;
+import com.hybridengine.core.FeatureGate;
 import com.hybridengine.core.Features;
+import com.hybridengine.core.GlQuery;
+import com.hybridengine.core.GraphicsBackendDetector;
 import com.hybridengine.core.Host;
 import com.hybridengine.core.HudLines;
 
@@ -75,6 +78,7 @@ public final class Client implements ClientModInitializer, Host {
 
     @Override
     public String gpu() {
+        if (GraphicsBackendDetector.vulkanModLoaded()) return "";  // VulkanMod: GL bağlamı yok, GL'e dokunulmaz
         if (gpu == null) {
             String r = GL11.glGetString(GL11.GL_RENDERER);
             gpu = r == null ? "" : r;
@@ -84,7 +88,12 @@ public final class Client implements ClientModInitializer, Host {
 
     @Override
     public String renderer() {
-        return "OpenGL";
+        return GraphicsBackendDetector.vulkanModLoaded() ? "Vulkan" : "OpenGL";
+    }
+
+    @Override
+    public FeatureGate.GlInfo glInfo() {
+        return GlQuery.read();  // yalnızca OpenGL'de çağrılır (FeatureGate)
     }
 
     @Override

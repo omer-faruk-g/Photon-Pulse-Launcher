@@ -1,13 +1,13 @@
 package com.hybridengine.core;
 
 /**
- * Yeni adaptörlerin (1.21.4, 1.21.11, 26.4) HUD satırları: FPS, CPS ve ping. Metinler 4 Hz yenilenir (kare başına
+ * Yeni adaptörlerin (1.21.4, 1.21.11, 26.4) HUD satırları: FPS, CPS, ping ve v5.0 grafik motoru. Metinler 4 Hz yenilenir (kare başına
  * String tahsisi yok); çizim adaptörde, sürümün kendi GUI API'siyle yapılır. Kapalı modül için satır üretilmez.
  */
 public final class HudLines {
     private static final long PERIOD_NS = 250_000_000L;
     private final CoreConfig cfg;
-    private final String[] lines = new String[3];
+    private final String[] lines = new String[4];
     private int count;
     private long next, winStart;
     private int frames, fps;
@@ -17,7 +17,7 @@ public final class HudLines {
     }
 
     public boolean any() {
-        return cfg.hudFps || cfg.hudCps || cfg.hudPing;
+        return cfg.hudFps || cfg.hudCps || cfg.hudPing || cfg.hudBackend;
     }
 
     /** Her karede (HUD çizilirken). Dönüş: çizilecek satır sayısı; satırlar line(i). */
@@ -40,6 +40,7 @@ public final class HudLines {
             int p = h.ping();
             lines[count++] = p < 0 ? "Ping: -" : "Ping: " + p + " ms";
         }
+        if (cfg.hudBackend && FeatureGate.ready()) lines[count++] = FeatureGate.hudLine();  // önceden kurulmuş metin
         return count;
     }
 

@@ -39,6 +39,8 @@ public final class HybridMixinPlugin implements IMixinConfigPlugin {
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         // v4.0 evrensel jar: bu mixin'ler yalnızca 1.21.7-1.21.8 için derlendi; diğer sürümlerde hiç uygulanmaz.
         if (!com.hybridengine.core.Adapters.is(com.hybridengine.core.Adapters.V1_21_8)) return false;
+        // v5.0: VulkanMod varken GL bağlamı yok; ham GL kullanan mixin'ler hiç uygulanmaz (ClientBoot da pasif kalır).
+        if (FabricLoader.getInstance().isModLoaded("vulkanmod")) return false;
         if (mixinClassName.startsWith(PKG + "sodium.")) {
             // Sodium iç sınıfları: yalnızca derlendiği sürüm ailesinde (0.7.x) uygula; yoksa/uyumsuzsa sessizce atla.
             boolean ok = FabricLoader.getInstance().getModContainer("sodium")

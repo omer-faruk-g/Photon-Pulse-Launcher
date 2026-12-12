@@ -149,6 +149,7 @@ public final class ModSampler implements Runnable {
         sb.append("{\"version\":1,\"time\":").append(Json.q(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))));
         sb.append(",\"mc\":").append(Json.q(Adapters.minecraft()));
         sb.append(",\"category\":").append(Json.q(CoreConfig.get().category));
+        sb.append(",\"backend\":").append(Json.q(FeatureGate.backendName())).append(",\"backendDetail\":").append(Json.q(FeatureGate.detail()));
         sb.append(",\"samples\":").append(n).append(",\"intervalMs\":").append(intervalMs);
         sb.append(",\"frameMs\":").append(Json.num(frameMs));
         if (s != null) sb.append(",\"avgFps\":").append(Json.num(s.avgFps()));

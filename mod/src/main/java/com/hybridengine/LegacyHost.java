@@ -1,5 +1,7 @@
 package com.hybridengine;
 
+import com.hybridengine.core.FeatureGate;
+import com.hybridengine.core.GlQuery;
 import com.hybridengine.core.Host;
 
 import net.minecraft.client.Minecraft;
@@ -62,6 +64,24 @@ final class LegacyHost implements Host {
     @Override
     public String player() {
         return Minecraft.getInstance().getUser().getName();
+    }
+
+    @Override
+    public FeatureGate.GlInfo glInfo() {
+        return GlQuery.read();  // Features.tick: render thread, GL bağlamı geçerli
+    }
+
+    @Override
+    public int gfxFeatures() {
+        return FeatureGate.F_RENDER_SCALE | FeatureGate.F_CAS | FeatureGate.F_FRAMEGEN | FeatureGate.F_HIZ
+                | FeatureGate.F_PLAYER_CULL | FeatureGate.F_ZOOM;
+    }
+
+    /** v5.0: OpenGL hattı burada; native kapı reddederse (ör. GL 4.3 yok, yazılım çizici) özellik baştan kapanır. */
+    @Override
+    public void gfxApplied(int allowed) {
+        if ((allowed & FeatureGate.F_FRAMEGEN) == 0) FrameGen.block();
+        if ((allowed & FeatureGate.F_HIZ) == 0) HybridFlags.hiz = false;
     }
 
     @Override
