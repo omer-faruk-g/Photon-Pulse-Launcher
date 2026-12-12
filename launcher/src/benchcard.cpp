@@ -287,7 +287,7 @@ bool bench_card_png(const BenchResult& r, const std::string& accentKey, const fs
         }
         if (r.samples > 0) text(cv, reg, 14, 756, 560, kMutedC, std::to_string(r.samples) + " " + T("örnek, tahmini değerler"));
     }
-    text(cv, reg, 15, 48, 612, kMutedC, "Photon Pulse Launcher v4.0.0  ·  HybridEngine");
+    text(cv, reg, 15, 48, 612, kMutedC, "Photon Pulse Launcher v4.1.0  ·  HybridEngine");
     if (!cv.png(out)) return err = "PNG yazılamadı: " + U(out), false;
     return true;
 }

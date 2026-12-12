@@ -1,5 +1,5 @@
 // ui_shell.h — v3.6 ana çerçeve: cam sol menü (ikonlu 5 bölüm), yönlü sayfa geçişi ve Ayarlar alt sekmeleri.
-// Bölümler: Ana Ekran, Modlar, Görünüm, Arkadaşlar, Ayarlar (Genel, Hesaplar, Performans).
+// Bölümler: Ana Ekran, Modlar, Katalog Pazarı (v4.1), Görünüm, Arkadaşlar, Ayarlar (Genel, Hesaplar, Performans).
 #pragma once
 #include "app.h"
 
@@ -13,7 +13,8 @@ struct Shell {
 };
 
 void shell_draw(App& a, Shell& s, bool instant);
-// --shot <sekme 0-6> eski numaraları: 0 Oyna, 1 Görünüm, 2 Ayarlar, 3 Performans, 4 Modlar, 5 Hesaplar, 6 Arkadaşlar.
+// --shot <sekme 0-7> eski numaraları: 0 Oyna, 1 Görünüm, 2 Ayarlar, 3 Performans, 4 Modlar, 5 Hesaplar, 6 Arkadaşlar,
+// 7 Katalog Pazarı.
 void shell_select_shot(Shell& s, int shotTab);
 
 } // namespace hl

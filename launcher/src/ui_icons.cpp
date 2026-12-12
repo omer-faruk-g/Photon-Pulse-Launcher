@@ -177,6 +177,12 @@ void draw_icon(ImDrawList* dl, Icon icon, ImVec2 center, float size, ImU32 col, 
     case Icon::Minus: g.line(5, 12, 19, 12); break;
     case Icon::ChevronDown: g.poly({ImVec2(6, 9), ImVec2(12, 15), ImVec2(18, 9)}, false); break;
     case Icon::ChevronRight: g.poly({ImVec2(9, 6), ImVec2(15, 12), ImVec2(9, 18)}, false); break;
+    case Icon::Catalog:  // üst üste üç kart (öndeki tam, arkadakiler yalnızca üst kenar)
+        g.rect(3.6f, 9.6f, 20.4f, 20.4f, 2.2f);
+        g.poly({ImVec2(5.6f, 9.6f), ImVec2(5.6f, 6.6f), ImVec2(18.4f, 6.6f), ImVec2(18.4f, 9.6f)}, false);
+        g.poly({ImVec2(7.6f, 6.6f), ImVec2(7.6f, 3.6f), ImVec2(16.4f, 3.6f), ImVec2(16.4f, 6.6f)}, false);
+        g.line(7.6f, 15, 16.4f, 15);
+        break;
     case Icon::None:
     case Icon::Count: break;
     }

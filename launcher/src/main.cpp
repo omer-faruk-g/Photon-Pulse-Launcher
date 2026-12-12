@@ -43,7 +43,7 @@ void on_drop(GLFWwindow*, int count, const char** paths) {
 } // namespace
 
 // Test modları: --dry-run (oyun komutunu launcher_dryrun.txt'ye yazar, başlatmaz),
-// --shot <png> <sekme 0-6> [--accent photon|emerald|ruby|violet] (1 = Görünüm, 4 = Modlar, 6 = Arkadaşlar) (birkaç kare çizip ekran görüntüsünü kaydeder ve çıkar).
+// --shot <png> <sekme 0-7> [--accent photon|emerald|ruby|violet] (1 = Görünüm, 4 = Modlar, 6 = Arkadaşlar, 7 = Katalog Pazarı) (birkaç kare çizip ekran görüntüsünü kaydeder ve çıkar).
 static int dry_run() {
     Config c;
     std::string err, warn;

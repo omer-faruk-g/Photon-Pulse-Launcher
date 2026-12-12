@@ -42,7 +42,8 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cp
   src/skinlib.cpp src/skinnet.cpp src/page_look.cpp
   src/ui_theme.cpp src/ui_icons.cpp src/ui_fx.cpp src/ui_shell.cpp
   src/category.cpp src/engine_inst.cpp src/ui_catbar.cpp src/quickplay.cpp src/page_quick.cpp
-  src/benchcard.cpp src/benchwatch.cpp src/page_analysis.cpp src/mrpack.cpp)
+  src/benchcard.cpp src/benchwatch.cpp src/page_analysis.cpp src/mrpack.cpp
+  src/catalog.cpp src/catalog_install.cpp src/catalog_pack.cpp src/page_market.cpp src/ui_packwiz.cpp)
 if(WIN32)
   list(APPEND SRC src/launcher.rc)
 endif()
@@ -204,4 +205,19 @@ if(WIN32)
   target_link_libraries(mrpack_test PRIVATE shell32 winhttp)
 else()
   target_link_libraries(mrpack_test PRIVATE dl)
+endif()
+
+# Birim testi (ağ yok, sahte GitHub ve Modrinth): v4.1 Katalog Pazarı — biçim ve adres kuralları, manifest, index yedeği,
+# filtre, gönderim kodu, dört denetimli indirme, kategori oluşturma ve "Katalog için Paketle" taraması.
+add_executable(catalog_test tests/catalog_test.cpp src/catalog.cpp src/catalog_install.cpp src/catalog_pack.cpp src/category.cpp
+  src/launch.cpp src/versions.cpp src/engine_inst.cpp src/i18n.cpp src/sha256.cpp src/sha512.cpp src/json.cpp src/net.cpp
+  src/platform.cpp src/props.cpp)
+add_dependencies(catalog_test i18n_gen)
+target_include_directories(catalog_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_compile_options(catalog_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(catalog_test PRIVATE shell32 winhttp advapi32)
+else()
+  find_package(Threads REQUIRED)
+  target_link_libraries(catalog_test PRIVATE dl Threads::Threads)
 endif()

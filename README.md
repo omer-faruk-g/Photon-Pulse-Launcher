@@ -2,7 +2,7 @@
 
 Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft (Fabric): one universal jar for 1.21.4, 1.21.7-1.21.8, 1.21.11 and 26.4, on Windows, Linux and Android ARM64.
 
-Core version: **v4.0.0**
+Core version: **v4.1.0**
 
 [English](#english) | [Türkçe](#türkçe)
 
@@ -34,6 +34,13 @@ If you find this project useful, you can support its development on **[Buy Me a 
 | `mobile/` | Bash | Android ARM64 (NDK) engine build and ARM64 tests; guide for Zalith / PojavLauncher |
 | `bundled_modpack/` | config | Configuration and manifest of the bundled performance modpack |
 | `tools/` | PowerShell / Bash | Build and install scripts |
+
+### What's new in v4.1
+
+- **Catalog Market** (new sidebar section): community packs from a zero-storage catalog. The catalog repository ([omer-faruk-g/PPL-Catalog](https://github.com/omer-faruk-g/PPL-Catalog)) holds only a light `catalog-index.json` and one small JSON manifest per pack, never a jar. Cards show name, author, tag (PvP, Survival, SMP, Low-end, Mobile), Minecraft version, mod count and the author's F9 benchmark; filter by tag and version, search, sort
+- **One-click install**: **Install** downloads only the pack manifest (checked against the catalog's SHA-256), shows the mods, RAM, HUD boxes and quick commands, then downloads every jar straight from `cdn.modrinth.com` and verifies size, SHA-1, SHA-512 and SHA-256. A new category is created with the pack's settings. Updates download only changed jars; removed ones go to `.ppl_old/`
+- **Pack for Catalog** (right-click a category): hashes every jar, finds it on Modrinth (SHA-512, since Modrinth does not look up SHA-256), leaves out anything Modrinth cannot verify and tells you why, writes `<.minecraft>/photonpulse/exports/<id>.pplpack.json` and opens the catalog's issue form with a short pack code. A GitHub Actions bot rebuilds the full manifest from Modrinth, downloads and hashes each jar itself, and opens a pull request for review
+- Nothing runs while the game is open: the Catalog Market pauses and Install / Pack are disabled (0 FPS cost)
 
 ### What's new in v4.0
 
@@ -181,6 +188,13 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
 | `mobile/` | Bash | Android ARM64 (NDK) motor derlemesi ve ARM64 testleri; Zalith / PojavLauncher rehberi |
 | `bundled_modpack/` | config | Paketle gelen performans modpack'inin ayarları ve manifesti |
 | `tools/` | PowerShell / Bash | Derleme ve kurulum betikleri |
+
+### v4.1'deki yenilikler
+
+- **Katalog Pazarı** (sol menüde yeni bölüm): sıfır depolamalı katalogdan topluluk paketleri. Katalog deposu ([omer-faruk-g/PPL-Catalog](https://github.com/omer-faruk-g/PPL-Catalog)) yalnızca hafif bir `catalog-index.json` ve paket başına küçük bir JSON manifest tutar, hiçbir jar barındırmaz. Kartlarda ad, yapımcı, etiket (PvP, Survival, SMP, Düşük Sistem, Mobil), Minecraft sürümü, mod sayısı ve yapımcının F9 benchmark sonucu görünür. Etikete ve sürüme göre filtreleme, arama ve sıralama yapılabilir
+- **Tek tıkla kurulum**: **Kur** yalnızca paketin manifestini indirir (katalogdaki SHA-256 ile denetlenir), modları, RAM'i, HUD kutucuklarını ve kısa komutları gösterir, sonra her jar'ı doğrudan `cdn.modrinth.com` adresinden indirip boyut, SHA-1, SHA-512 ve SHA-256 ile doğrular. Paketin ayarlarıyla yeni bir kategori açılır. Güncellemede yalnızca değişen jar'lar iner, çıkarılanlar `.ppl_old/` klasörüne taşınır
+- **Katalog için Paketle** (kategoriye sağ tık): her jar'ın özetini çıkarır, Modrinth'te bulur (SHA-512 ile, çünkü Modrinth SHA-256 ile arama yapmaz), Modrinth'in doğrulayamadığı dosyaları dışarıda bırakıp nedenini gösterir, `<.minecraft>/photonpulse/exports/<kimlik>.pplpack.json` yazar ve katalog deposunun Issue formunu kısa bir paket koduyla açar. GitHub Actions botu tam manifesti Modrinth'ten yeniden üretir, her jar'ı kendisi indirip özetler ve onay için PR açar
+- Oyun açıkken hiçbir şey çalışmaz: Katalog Pazarı duraklar, Kur ve Paketle kapalıdır (0 FPS maliyeti)
 
 ### v4.0'daki yenilikler
 

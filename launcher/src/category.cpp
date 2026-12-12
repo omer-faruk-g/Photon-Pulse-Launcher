@@ -113,6 +113,9 @@ void categories_read(const Json& j, Config& c) {
             if (static_cast<int>(k.quick.size()) < kMaxQuick && valid_quick_cmd(x.cmd) && (x.key.empty() || valid_zoom_key(x.key)))
                 k.quick.push_back(x);
         }
+        k.catalogId = e["catalogId"].str();
+        k.catalogSha256 = e["catalogSha256"].str();
+        k.catalogPending = flag("catalogPending", false);
         c.categories.push_back(k);
     }
     c.activeCategory = j["activeCategory"].str();
@@ -138,7 +141,11 @@ std::string categories_json(const Config& c) {
              ", \"zoomFactor\": " + zf + ", \"analysis\": " + b(k.analysis) + ", \"quick\": [";
         for (std::size_t n = 0; n < k.quick.size(); ++n)
             s += std::string(n ? ", " : "") + "{\"key\": " + q(k.quick[n].key) + ", \"cmd\": " + q(k.quick[n].cmd) + "}";
-        s += "]}";
+        s += "]";
+        if (!k.catalogId.empty())
+            s += ", \"catalogId\": " + q(k.catalogId) + ", \"catalogSha256\": " + q(k.catalogSha256) +
+                 ", \"catalogPending\": " + b(k.catalogPending);
+        s += "}";
     }
     s += c.categories.empty() ? "],\n" : "\n  ],\n";
     s += "  \"activeCategory\": " + q(c.activeCategory) + ",\n";
@@ -218,6 +225,7 @@ std::string category_add(Config& c, const std::string& name) {
     category_capture(c);
     Category k = category_active(c) ? *category_active(c) : Category{};
     k.id = new_id(c), k.name = name, k.legacy = false;
+    k.catalogId.clear(), k.catalogSha256.clear(), k.catalogPending = false;  // katalog bağı kopyalanmaz
     c.categories.push_back(k);
     return k.id;
 }

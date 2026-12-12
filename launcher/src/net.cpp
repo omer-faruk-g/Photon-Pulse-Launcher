@@ -16,7 +16,7 @@
 namespace hl {
 namespace {
 
-constexpr const char* kAgent = "PhotonPulseLauncher/3.5";
+constexpr const char* kAgent = "PhotonPulseLauncher/4.1";
 
 // Gövde alıcı: belleğe ya da dosyaya yazar (indirmede SHA-1 akış hâlinde hesaplanır).
 struct Sink {

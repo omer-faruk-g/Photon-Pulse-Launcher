@@ -32,6 +32,7 @@ enum class Icon {
     Minus,
     ChevronDown,
     ChevronRight,
+    Catalog,  // v4.1 Katalog Pazarı: üst üste üç kart
     Count
 };
 

@@ -35,6 +35,9 @@ struct Category {
     float       zoomFactor = 4.f;
     bool        analysis = false;  // [ ] Mod FPS Analizi
     std::vector<QuickCmd> quick;
+    // v4.1 Katalog Pazarı: kategori bir katalog paketinden kurulduysa
+    std::string catalogId, catalogSha256;  // paket kimliği ve kurulan manifestin SHA-256'sı (güncelleme denetimi)
+    bool        catalogPending = false;    // kurulum yarıda kaldı: "Kurulumu tamamla / Sil" sorulur
 };
 
 constexpr int kMaxCategories = 32;

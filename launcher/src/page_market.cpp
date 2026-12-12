@@ -1,0 +1,344 @@
+// page_market.cpp — v4.1 Katalog Pazarı sayfası: paket kartları, etiket/sürüm filtresi, arama ve tek tıkla kurulum.
+// Mantık catalog.cpp / catalog_install.cpp'de; burada yalnızca arayüz ve Job'lar. Oyun açıkken sayfa hiçbir şey
+// çizmez ve ağa çıkmaz; Kur düğmeleri kapalıdır (0 FPS).
+#include "app.h"
+#include "catalog.h"
+#include "ui_fx.h"
+#include "ui_icons.h"
+
+namespace hl {
+using namespace hl::ui;
+namespace {
+
+constexpr double kRefreshSec = 600.0;  // index en fazla 10 dakikada bir çekilir
+constexpr float  kCardH = 104.f;
+
+struct MarketUi {
+    CatalogIndex idx;
+    bool         loaded = false, fromCache = false;
+    std::string  err;
+    double       fetchedAt = -1e9;
+    char         query[64] = {0};
+    int          tag = 0, mc = 0, sort = 0;  // tag/mc: 0 = tümü
+    Job          job;                        // yalnızca index çekme
+    // Onay penceresi
+    bool         openConfirm = false;
+    CatalogEntry sel;
+    CatalogPack  pack;
+    std::string  raw, updateId;  // updateId: güncellenen kategori ("" = yeni kurulum)
+};
+MarketUi g_m;
+
+ImVec4 tag_color(const std::string& t) {
+    if (t == "pvp") return ImVec4(0.902f, 0.361f, 0.420f, 1);       // yakut
+    if (t == "survival") return ImVec4(0.420f, 0.792f, 0.537f, 1);  // zümrüt
+    if (t == "smp") return ImVec4(0.643f, 0.502f, 0.941f, 1);       // menekşe
+    if (t == "lowend") return ImVec4(0.949f, 0.663f, 0.400f, 1);    // kehribar
+    return ImVec4(0.380f, 0.627f, 0.984f, 1);                       // mobil: foton mavisi
+}
+
+const char* tag_label(int i) { return i == 0 ? T("Tümü") : catalog_tag_name(kCatalogTags[i - 1]); }
+
+const char* sort_label(int i) {
+    switch (i) {
+    case 1: return T("En yüksek FPS");
+    case 2: return T("En az mod");
+    default: return T("En yeni");
+    }
+}
+
+fs::path cache_file(const App& a) { return P(a.cfg.mcDir) / "photonpulse" / "catalog" / "index.json"; }
+
+void fetch_index(App& a) {
+    if (g_m.job.busy()) return;
+    auto idx = std::make_shared<CatalogIndex>();
+    auto err = std::make_shared<std::string>();
+    auto cached = std::make_shared<bool>(false);
+    g_m.fetchedAt = ImGui::GetTime();
+    g_m.job.start("Katalog", [idx, err, cached, file = cache_file(a)](Job&) { return catalog_fetch_index({}, file, *idx, *cached, *err); },
+                  [idx, err, cached](bool ok) {
+                      g_m.err = ok ? "" : *err;
+                      if (!ok) return;
+                      g_m.idx = *idx, g_m.loaded = true, g_m.fromCache = *cached;
+                  });
+}
+
+const Category* installed_from(const App& a, const std::string& packId) {
+    for (const auto& k : a.cfg.categories)
+        if (k.catalogId == packId) return &k;
+    return nullptr;
+}
+
+// Kur / Güncelle: önce yalnızca manifest iner (birkaç KB), sonra onay penceresi açılır.
+void fetch_pack(App& a, const CatalogEntry& e, const std::string& updateId) {
+    if (a.job.busy()) return;
+    auto p = std::make_shared<CatalogPack>();
+    auto raw = std::make_shared<std::string>();
+    auto err = std::make_shared<std::string>();
+    a.job.start(T("Paket manifesti alınıyor"), [e, p, raw, err](Job&) { return catalog_fetch_pack({}, e, *p, *raw, *err); },
+                [&a, e, p, raw, err, updateId](bool ok) {
+                    if (!ok) return a.add("Paket alınamadı (" + e.name + "): " + *err);
+                    g_m.sel = e, g_m.pack = *p, g_m.raw = *raw, g_m.updateId = updateId, g_m.openConfirm = true;
+                });
+}
+
+// Kategori klasörüne indirir; bitince yarım kurulum işareti kalkar, özetler onaylı listesine eklenir.
+void download_into(App& a, const std::string& catId, const CatalogPack& p, const std::string& oldRaw) {
+    if (a.job.busy()) return;
+    const fs::path mods = category_root(a.cfg, catId) / "mods";
+    auto out = std::make_shared<CatalogInstallOut>();
+    auto err = std::make_shared<std::string>();
+    auto retired = std::make_shared<int>(0);
+    a.job.start(T("Katalog paketi kuruluyor"),
+                [p, mods, out, err, oldRaw, retired](Job& j) {
+                    if (!catalog_download_mods({}, p, mods, &j, *out, *err)) return false;
+                    CatalogPack old;
+                    std::string e;
+                    if (!oldRaw.empty() && catalog_parse_pack(oldRaw, old, e)) *retired = catalog_retire_old(old, p, mods);
+                    return true;
+                },
+                [&a, catId, p, out, err, retired](bool ok) {
+                    Category* k = category_find(a.cfg, catId);
+                    if (!ok) {
+                        a.add("Kurulum tamamlanamadı (" + p.name + "): " + *err + ". Katalog Pazarı'ndan yeniden dene.");
+                        return;
+                    }
+                    for (const auto& s : out->sha256s)
+                        if (!a.approved().count(s)) a.cfg.approvedMods.push_back(s);  // Modrinth'te kayıtlı: VirusTotal sorulmaz
+                    if (k) k->catalogPending = false;
+                    config_save(a.cfg);
+                    a.add("Katalog paketi hazır: " + p.name + " (" + std::to_string(out->downloaded) + " mod indirildi, " +
+                          std::to_string(out->reused) + " zaten vardı" +
+                          (*retired ? ", " + std::to_string(*retired) + " eski mod .ppl_old klasörüne" : std::string()) +
+                          "). Dosyalar SHA-512 ve SHA-256 ile doğrulandı.");
+                    if (k && a.cfg.activeCategory != catId) category_switch(a, catId);
+                });
+}
+
+void confirm_install(App& a) {
+    const CatalogPack& p = g_m.pack;
+    std::string oldRaw;
+    std::string id = g_m.updateId;
+    if (id.empty()) {
+        id = catalog_make_category(a.cfg, p, g_m.sel.sha256);
+        if (id.empty()) return a.add(std::string("Kategori açılamadı (en fazla ") + std::to_string(kMaxCategories) + ")");
+        category_seed_game_dir(P(a.cfg.homeGameDir), category_root(a.cfg, id) / "game");
+        a.add("Katalog kategorisi açıldı: " + p.name + " (Minecraft " + p.mc + ", " + std::to_string(p.xmxMb) + " MB)");
+    } else if (Category* k = category_find(a.cfg, id)) {
+        read_text(catalog_saved_manifest(a.cfg, id), oldRaw);
+        k->catalogSha256 = g_m.sel.sha256, k->catalogPending = true;
+    } else {
+        return;
+    }
+    std::error_code ec;
+    fs::create_directories(category_root(a.cfg, id), ec);
+    if (!write_text(catalog_saved_manifest(a.cfg, id), g_m.raw)) a.add("Manifest kopyası yazılamadı: " + U(category_root(a.cfg, id)));
+    config_save(a.cfg);
+    download_into(a, id, p, oldRaw);
+}
+
+void confirm_popup(App& a) {
+    const char* title = T("Katalog paketini kur##katkur");
+    if (g_m.openConfirm) ImGui::OpenPopup(title), g_m.openConfirm = false;
+    ImGui::SetNextWindowSize(ImVec2(560, 0));
+    if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings)) return;
+    const CatalogPack& p = g_m.pack;
+    ImGui::PushFont(g_font.semi);
+    ImGui::TextUnformatted(p.name.c_str());
+    ImGui::PopFont();
+    ImGui::TextDisabled("%s %s  |  Minecraft %s (%s)  |  %d MB RAM", T("Yapımcı:"), p.author.c_str(), p.mc.c_str(), p.loader.c_str(),
+                        p.xmxMb);
+    if (!p.description.empty()) muted_wrapped(p.description.c_str());
+    long long total = 0;
+    for (const auto& m : p.mods) total += m.size;
+    ImGui::Text("%d %s, %.1f MB %s", static_cast<int>(p.mods.size()), T("mod"), static_cast<double>(total) / 1048576.0,
+                T("indirilecek (yalnızca cdn.modrinth.com)"));
+    ImGui::BeginChild("##katmodlar", ImVec2(0, 150), ImGuiChildFlags_Borders);
+    for (const auto& m : p.mods) ImGui::TextDisabled("%s", m.file.c_str());
+    ImGui::EndChild();
+    std::string hud;
+    for (const auto& [on, name] : {std::pair<bool, const char*>{p.hudFps, "FPS"}, {p.hudCps, "CPS"}, {p.hudPing, "Ping"}, {p.hudZoom, "Zoom"}})
+        if (on) hud += (hud.empty() ? "" : ", ") + std::string(name);
+    ImGui::Text("%s %s", T("HUD kutucukları:"), hud.empty() ? "-" : hud.c_str());
+    if (!p.quick.empty()) {
+        // Başkasının yazdığı komutlar: kurmadan önce görülsün.
+        ImGui::TextColored(kWarn, "%s", T("Kısa komutlar (yapımcının yazdığı, kontrol et):"));
+        for (const auto& q : p.quick) ImGui::BulletText("%s  %s", q.key.empty() ? "-" : q.key.c_str(), q.cmd.c_str());
+    }
+    if (g_m.updateId.empty())
+        muted_wrapped(T("Yeni bir kategori açılır. Kendi ayarların ve diğer kategorilerin değişmez. HybridEngine OYNA'da otomatik eklenir."));
+    else
+        muted_wrapped(T("Yalnızca değişen modlar iner. Paketten çıkarılan modlar .ppl_old klasörüne taşınır, ayarların korunur."));
+    ImGui::Dummy(ImVec2(0, 4));
+    const bool busy = a.job.busy() || a.watch.running() > 0;
+    ImGui::BeginDisabled(busy);
+    if (accent_button(g_m.updateId.empty() ? T("Kur##katkur") : T("Güncelle##katkur"), ImVec2(140, 0))) {
+        confirm_install(a);
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button(T("Vazgeç##katkur"), ImVec2(120, 0)) || ImGui::IsKeyPressed(ImGuiKey_Escape)) ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
+}
+
+// Yarıda kalan kurulumlar (ör. bağlantı koptu, launcher kapandı): tamamla ya da listeden kaldır.
+void pending_card(App& a) {
+    std::vector<Category> pend;
+    for (const auto& k : a.cfg.categories)
+        if (k.catalogPending) pend.push_back(k);
+    if (pend.empty()) return;
+    card_begin("##katyarim", T("Yarım kalan kurulum"), T("Bu kategorilerin modları tam inmedi. Tamamla ile yalnızca eksik dosyalar iner."));
+    for (const auto& k : pend) {
+        ImGui::PushID(k.id.c_str());
+        ImGui::TextUnformatted(k.name.c_str());
+        ImGui::SameLine();
+        ImGui::BeginDisabled(a.job.busy());
+        if (ImGui::SmallButton(T("Kurulumu tamamla"))) {
+            std::string raw, err;
+            CatalogPack p;
+            if (read_text(catalog_saved_manifest(a.cfg, k.id), raw) && catalog_parse_pack(raw, p, err)) download_into(a, k.id, p, "");
+            else a.add("Paket kopyası okunamadı, kategoriyi silip yeniden kur: " + k.name);
+        }
+        ImGui::SameLine();
+        if (ImGui::SmallButton(T("Sil")) && category_remove(a.cfg, k.id)) {
+            config_save(a.cfg);
+            a.add("Yarım kurulum listeden kaldırıldı (klasör diskte kaldı): " + k.name);
+        }
+        ImGui::EndDisabled();
+        ImGui::PopID();
+    }
+    card_end();
+    ImGui::Dummy(ImVec2(0, 8));
+}
+
+void filters(App& a) {
+    ImGui::SetNextItemWidth(280);
+    ImGui::InputTextWithHint("##katara", T("Paket ya da yapımcı ara"), g_m.query, sizeof(g_m.query));
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(150);
+    if (ImGui::BeginCombo("##katetiket", tag_label(g_m.tag))) {
+        for (int i = 0; i <= 5; ++i)
+            if (ImGui::Selectable(tag_label(i), g_m.tag == i)) g_m.tag = i;
+        ImGui::EndCombo();
+    }
+    const auto mcs = catalog_mc_list(g_m.idx);
+    if (g_m.mc > static_cast<int>(mcs.size())) g_m.mc = 0;
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(160);
+    if (ImGui::BeginCombo("##katsurum", g_m.mc == 0 ? T("Tüm sürümler") : mcs[g_m.mc - 1].c_str())) {
+        if (ImGui::Selectable(T("Tüm sürümler"), g_m.mc == 0)) g_m.mc = 0;
+        for (std::size_t i = 0; i < mcs.size(); ++i)
+            if (ImGui::Selectable(mcs[i].c_str(), g_m.mc == static_cast<int>(i) + 1)) g_m.mc = static_cast<int>(i) + 1;
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(150);
+    if (ImGui::BeginCombo("##katsira", sort_label(g_m.sort))) {
+        for (int i = 0; i < 3; ++i)
+            if (ImGui::Selectable(sort_label(i), g_m.sort == i)) g_m.sort = i;
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    ImGui::BeginDisabled(g_m.job.busy());
+    if (fx::button("##katyenile", ImVec2(34, 0), false, Icon::Refresh)) fetch_index(a);
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Listeyi yenile"));
+}
+
+void tag_pill(ImDrawList* dl, ImVec2 p, const std::string& tag) {
+    const char* name = catalog_tag_name(tag);
+    const ImVec2 ts = ImGui::CalcTextSize(name);
+    const ImVec4 c = tag_color(tag);
+    dl->AddRectFilled(p, ImVec2(p.x + ts.x + 16, p.y + ts.y + 4), ImGui::GetColorU32(with_alpha(c, 0.18f)), 8.f);
+    dl->AddRect(p, ImVec2(p.x + ts.x + 16, p.y + ts.y + 4), ImGui::GetColorU32(with_alpha(c, 0.7f)), 8.f);
+    dl->AddText(ImVec2(p.x + 8, p.y + 2), ImGui::GetColorU32(c), name);
+}
+
+void pack_card(App& a, const CatalogEntry& e, float w) {
+    ImDrawList* dl = ImGui::GetWindowDrawList();
+    const ImVec2 p = ImGui::GetCursorScreenPos(), q(p.x + w, p.y + kCardH - 8);
+    fx::glass(dl, p, q, 12.f, 0.f);
+    ImGui::PushID(e.id.c_str());
+    ImGui::SetCursorScreenPos(ImVec2(p.x + 18, p.y + 12));
+    ImGui::PushFont(g_font.semi);
+    ImGui::TextUnformatted(e.name.c_str());
+    const float nameW = ImGui::GetItemRectSize().x;
+    ImGui::PopFont();
+    tag_pill(dl, ImVec2(p.x + 30 + nameW, p.y + 13), e.tag);
+    ImGui::SetCursorScreenPos(ImVec2(p.x + 18, p.y + 40));
+    ImGui::TextDisabled("%s %s  |  Minecraft %s (%s)  |  %d %s  |  %s", T("Yapımcı:"), e.author.c_str(), e.mc.c_str(), e.loader.c_str(),
+                        e.mods, T("mod"), e.updated.c_str());
+    ImGui::SetCursorScreenPos(ImVec2(p.x + 18, p.y + 64));
+    if (e.broken) ImGui::TextColored(kWarn, "%s", T("Bozuk: bir mod Modrinth'ten kaldırılmış, kurulamaz."));
+    else if (e.bench.any())
+        ImGui::TextDisabled("%s %.0f FPS  |  %s %.0f FPS  |  %s  (%s)", T("Ortalama"), e.bench.avgFps, T("%1 düşük"), e.bench.low1Fps,
+                            e.bench.gpu.c_str(), T("yapımcı ölçümü"));
+    else ImGui::TextDisabled("%s", T("Benchmark bilgisi yok"));
+
+    const Category* k = installed_from(a, e.id);
+    const bool update = k && !k->catalogPending && k->catalogSha256 != e.sha256;
+    const bool busy = a.job.busy() || a.watch.running() > 0;
+    ImGui::SetCursorScreenPos(ImVec2(q.x - 140, p.y + (kCardH - 8) * 0.5f - 17));
+    ImGui::BeginDisabled(busy || e.broken || (k && !update));
+    if (update) {
+        if (fx::button(T("Güncelle"), ImVec2(122, 34), true, Icon::Refresh)) fetch_pack(a, e, k->id);
+    } else if (k) {
+        fx::button(T("Kurulu"), ImVec2(122, 34), false, Icon::Check);
+    } else if (fx::button(T("Kur"), ImVec2(122, 34), true, Icon::Download)) {
+        fetch_pack(a, e, "");
+    }
+    ImGui::EndDisabled();
+    ImGui::PopID();
+    ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + kCardH));
+}
+
+} // namespace
+
+void page_market(App& a) {
+    page_header(T("Katalog Pazarı"),
+                T("Topluluk paketleri. Katalog yalnızca hafif bir liste tutar, modlar doğrudan Modrinth'ten iner ve SHA-512 + SHA-256 ile doğrulanır."));
+    if (a.watch.running() > 0) {
+        // Oyun açıkken: ağ yok, kart yok (0 FPS).
+        muted_wrapped(T("Oyun açıkken Katalog Pazarı duraklatılır. Oyunu kapatınca kaldığın yerden devam edersin."));
+        return;
+    }
+    g_m.job.poll([](const std::string&) {});
+    if (!g_m.loaded && g_m.fetchedAt < 0) {
+        // İlk açılış: diskteki son kopya hemen gösterilir (yerel, en çok 512 KB), ağdaki liste arkadan gelir.
+        std::string text, err;
+        CatalogIndex idx;
+        if (read_text(cache_file(a), text) && catalog_parse_index(text, idx, err)) g_m.idx = idx, g_m.loaded = true, g_m.fromCache = true;
+    }
+    if (!g_m.job.busy() && ImGui::GetTime() - g_m.fetchedAt > kRefreshSec) fetch_index(a);
+    pending_card(a);
+    filters(a);
+    if (g_m.job.busy() && !g_m.loaded) ImGui::TextDisabled("%s", T("Katalog yükleniyor..."));
+    if (!g_m.err.empty()) ImGui::TextColored(kWarn, "%s %s", T("Katalog alınamadı:"), g_m.err.c_str());
+    if (g_m.fromCache)
+        ImGui::TextDisabled("%s %s", g_m.job.busy() ? T("Güncelleniyor, son kopya gösteriliyor:") : T("Çevrimdışı, son kopya gösteriliyor:"),
+                            [] {
+                                std::string u = g_m.idx.updated.substr(0, 16);  // "2026-12-20T10:00" -> "2026-12-20 10:00"
+                                if (u.size() > 10 && u[10] == 'T') u[10] = ' ';
+                                return u;
+                            }().c_str());
+
+    CatalogFilter f;
+    f.query = g_m.query, f.sort = g_m.sort;
+    if (g_m.tag > 0) f.tag = kCatalogTags[g_m.tag - 1];
+    const auto mcs = catalog_mc_list(g_m.idx);
+    if (g_m.mc > 0 && g_m.mc <= static_cast<int>(mcs.size())) f.mc = mcs[g_m.mc - 1];
+    const auto rows = catalog_filter(g_m.idx, f);
+    if (g_m.loaded && rows.empty()) ImGui::TextDisabled("%s", T("Bu filtreye uyan paket yok."));
+    ImGui::Dummy(ImVec2(0, 4));
+    ImGui::BeginChild("##katliste", ImVec2(0, 0), ImGuiChildFlags_None, ImGuiWindowFlags_NoBackground);
+    const float w = ImGui::GetContentRegionAvail().x - 4;
+    ImGuiListClipper clip;  // yalnızca görünen kartlar çizilir
+    clip.Begin(static_cast<int>(rows.size()), kCardH);
+    while (clip.Step())
+        for (int i = clip.DisplayStart; i < clip.DisplayEnd; ++i) pack_card(a, g_m.idx.packs[rows[static_cast<std::size_t>(i)]], w);
+    ImGui::EndChild();
+    confirm_popup(a);
+}
+
+} // namespace hl

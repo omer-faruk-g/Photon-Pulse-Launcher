@@ -10,7 +10,7 @@ namespace hl {
 
 // Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
 inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
-inline constexpr const char* kLauncherVersion = "v4.0.0";
+inline constexpr const char* kLauncherVersion = "v4.1.0";
 
 struct Config {
     std::string mcDir;            // .minecraft kökü (libraries, assets, versions)

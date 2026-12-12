@@ -194,6 +194,7 @@ void category_bar(App& a) {
                 if (ctxId != a.cfg.activeCategory) category_switch(a, ctxId);
                 export_mrpack(a);
             }
+            if (ImGui::MenuItem(T("Katalog için Paketle"))) packwiz_open(a, ctxId);
             if (ImGui::MenuItem(T("Sil"), nullptr, false, a.cfg.categories.size() > 1)) g_cat.removeId = ctxId, g_cat.openRemove = true;
         }
         ImGui::EndPopup();
@@ -201,6 +202,7 @@ void category_bar(App& a) {
     ImGui::EndDisabled();
     edit_popup(a);
     remove_popup(a);
+    packwiz_popup(a);
     if (a.watch.running() > 0) ImGui::TextDisabled("%s", T("Oyun açıkken kategori değiştirilemez."));
 }
 

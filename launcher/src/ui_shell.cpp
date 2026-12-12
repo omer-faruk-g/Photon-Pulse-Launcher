@@ -22,6 +22,7 @@ void page_settings_root(App& a);
 const Section kSections[] = {
     {"Ana Ekran", Icon::Home, page_play},
     {"Modlar", Icon::Mods, page_mods},
+    {"Katalog Pazarı", Icon::Catalog, page_market},
     {"Görünüm", Icon::Appearance, page_look},
     {"Arkadaşlar", Icon::Friends, page_friends},
     {"Ayarlar", Icon::Settings, page_settings_root},
@@ -33,8 +34,9 @@ const char* section_name(int i) {
     switch (i) {  // T("...") düz metin olmalı (tools/gen_i18n.cmake toplar)
     case 0: return T("Ana Ekran");
     case 1: return T("Modlar");
-    case 2: return T("Görünüm");
-    case 3: return T("Arkadaşlar");
+    case 2: return T("Katalog Pazarı");
+    case 3: return T("Görünüm");
+    case 4: return T("Arkadaşlar");
     default: return T("Ayarlar");
     }
 }
@@ -173,9 +175,9 @@ void sidebar(App& a, Shell& s) {
 } // namespace
 
 void shell_select_shot(Shell& s, int shotTab) {
-    static const int kSec[] = {0, 2, kSettings, kSettings, 1, kSettings, 3};
-    static const int kSub[] = {0, 0, 0, 2, 0, 1, 0};
-    const int t = shotTab < 0 ? 0 : shotTab > 6 ? 6 : shotTab;
+    static const int kSec[] = {0, 3, kSettings, kSettings, 1, kSettings, 4, 2};
+    static const int kSub[] = {0, 0, 0, 2, 0, 1, 0, 0};
+    const int t = shotTab < 0 ? 0 : shotTab > 7 ? 7 : shotTab;
     s.section = kSec[t], s.sub = kSub[t];
 }
 
