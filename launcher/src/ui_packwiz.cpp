@@ -192,7 +192,10 @@ void packwiz_popup(App& a) {
     const char* title = T("Katalog için Paketle##paketle");
     if (g_w.open && !ImGui::IsPopupOpen(title)) ImGui::OpenPopup(title);
     ImGui::SetNextWindowSize(ImVec2(640, 0));
-    if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings)) return;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22, 18));  // tema penceresi 0 boşluk kullanır
+    const bool open = ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+    ImGui::PopStyleVar();
+    if (!open) return;
     const Category* k = category_find(a.cfg, g_w.catId);
     ImGui::TextDisabled("%s %s  |  Minecraft %s (%s)", T("Kategori:"), k ? k->name.c_str() : "-", g_w.mc.c_str(), a.cfg.selLoader.c_str());
     ImGui::Separator();

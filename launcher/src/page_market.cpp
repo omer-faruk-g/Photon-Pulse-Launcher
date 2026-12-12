@@ -141,7 +141,10 @@ void confirm_popup(App& a) {
     const char* title = T("Katalog paketini kur##katkur");
     if (g_m.openConfirm) ImGui::OpenPopup(title), g_m.openConfirm = false;
     ImGui::SetNextWindowSize(ImVec2(560, 0));
-    if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings)) return;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(22, 18));  // tema penceresi 0 boşluk kullanır
+    const bool open = ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings);
+    ImGui::PopStyleVar();
+    if (!open) return;
     const CatalogPack& p = g_m.pack;
     ImGui::PushFont(g_font.semi);
     ImGui::TextUnformatted(p.name.c_str());
