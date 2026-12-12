@@ -32,7 +32,7 @@ public final class Features {
         if (host == null) return;
         if (quick != null) quick.tick(host);
         if (clock != null && cfg.benchKey != Integer.MIN_VALUE) {
-            boolean down = !host.screenOpen() && KeyNames.down(host.window(), cfg.benchKey);
+            boolean down = !host.screenOpen() && host.down(cfg.benchKey);
             if (down && !benchWasDown) host.notify(BenchExport.write(host, cfg, clock, sampler));
             benchWasDown = down;
         }
@@ -40,7 +40,7 @@ public final class Features {
 
     public static void frame() {
         if (clock != null) clock.frame();
-        if (cps != null) cps.frame(host.window());
+        if (cps != null) cps.frame(host);
     }
 
     public static CpsMeter cps() {

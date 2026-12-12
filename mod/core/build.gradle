@@ -31,4 +31,6 @@ tasks.register('coreTest', JavaExec) {
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'com.hybridengine.core.CoreTest'
 }
+// JUnit testi yok: bos 'test' gorevi Gradle 9'da derlemeyi dusurur, testi coreTest kosar.
+tasks.named('test') { enabled = false }
 tasks.named('check') { dependsOn 'coreTest' }

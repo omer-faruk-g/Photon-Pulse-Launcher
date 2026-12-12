@@ -18,10 +18,9 @@ final class QuickCommands {
     }
 
     void tick(Host h) {
-        long w = h.window();
         boolean ready = h.inWorld() && !h.screenOpen();
         for (int i = 0; i < list.size(); i++) {
-            boolean down = ready && KeyNames.down(w, list.get(i).key());
+            boolean down = ready && h.down(list.get(i).key());
             if (down && !wasDown[i]) {
                 long now = System.nanoTime();
                 if (now - lastSent[i] >= 1_000_000_000L) {

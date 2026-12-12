@@ -5,8 +5,19 @@ package com.hybridengine.core;
  * Minecraft sürümündeki ad farkları yalnızca adaptörde çözülür.
  */
 public interface Host {
-    /** GLFW pencere tanıtıcısı (0: yok). */
+    /** Pencere tanıtıcısı (26.4'ten önce GLFW, 26.4'te SDL; 0: yok). */
     long window();
+
+    /**
+     * Tuş ya da fare düğmesi basılı mı (yoklama; olay geri çağrısı kurmaz). Kodlar KeyNames'teki GLFW kodlarıdır, fare
+     * negatif: -1 sol, -2 sağ, -3 orta. GLFW'siz sürümlerin (26.4: SDL) adaptörü bunu ezer.
+     */
+    default boolean down(int code) {
+        long w = window();
+        if (w == 0 || code == Integer.MIN_VALUE) return false;
+        if (code < 0) return org.lwjgl.glfw.GLFW.glfwGetMouseButton(w, -code - 1) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        return org.lwjgl.glfw.GLFW.glfwGetKey(w, code) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+    }
 
     /** Bir ekran (sohbet, menü, envanter) açık mı: açıkken kısa komut ve kart tuşları çalışmaz. */
     boolean screenOpen();

@@ -88,12 +88,13 @@ def universalJar = tasks.register('universalJar', Jar) {
 	destinationDirectory = layout.buildDirectory.dir('libs')
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 	dependsOn remapJar, ':core:jar'
-	from(remapJar.flatMap { it.archiveFile }.map { zipTree(it) })
-	from(project(':core').tasks.named('jar').flatMap { it.archiveFile }.map { zipTree(it) })
+	// zipTree(Provider): tembel okunur, yapilandirma onbellegiyle uyumlu (kapanis icinde zipTree degil).
+	from(zipTree(tasks.named('remapJar').flatMap { it.archiveFile }))
+	from(zipTree(project(':core').tasks.named('jar').flatMap { it.archiveFile }))
 	adapterJars.each { path, task ->
 		def t = project(path).tasks.named(task)
 		dependsOn t
-		from(t.flatMap { it.archiveFile }.map { zipTree(it) }) {
+		from(zipTree(t.flatMap { it.archiveFile })) {
 			include 'com/hybridengine/v*/**'
 		}
 	}

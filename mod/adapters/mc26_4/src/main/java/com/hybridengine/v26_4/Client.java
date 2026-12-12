@@ -17,12 +17,16 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.CommonColors;
 
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.device.GpuDevice;
+
+import org.lwjgl.sdl.SDLMouse;
 
 /**
  * HybridEngine 26.4 adaptörü. 26.4'te varsayılan çizici Vulkan; OpenGL yalnızca geçici bir yedek. Bu yüzden:
  * motorun OS ayarları, HUD, kısa komutlar, Mod FPS Analizi ve kart tuşu her iki çizicide çalışır (hiçbiri GL
- * çağırmaz); GL'ye dokunan tek şey GPU adının okunmasıdır ve o da yalnızca OpenGL bağlamı varken yapılır. Vulkan
+ * çağırmaz). 26.4 GLFW yerine SDL kullanır: tuş ve fare yoklaması burada yapılır (down). Vulkan
  * seçiliyken çizim modülü güvenli biçimde pasif kalır (launcher bunu kısa bir notla söyler).
  *
  * <p>26.4'te adı doğrulanamayan çağrılar (oyuncu gecikmesi) yansıma ile, bulunamazsa sessizce atlanır.
@@ -53,9 +57,40 @@ public final class Client implements ClientModInitializer, Host {
         return Minecraft.getInstance().getWindow().handle();
     }
 
+    /** 26.4'te GLFW yok: çekirdeğin GLFW kodları SDL tarama koduna, fare düğmeleri SDL maskesine çevrilir. */
+    @Override
+    public boolean down(int code) {
+        if (code == Integer.MIN_VALUE) return false;
+        if (code < 0) {
+            int button = code == -2 ? 3 : code == -3 ? 2 : -code;  // SDL: 1 sol, 2 orta, 3 sağ, 4-5 yan
+            return (SDLMouse.SDL_GetMouseState(null, null) & 1 << button - 1) != 0;
+        }
+        int key = scancode(code);
+        return key > 0 && InputConstants.isKeyDown(key);
+    }
+
+    static int scancode(int glfw) {
+        if (glfw >= 'A' && glfw <= 'Z') return InputConstants.KEY_A + glfw - 'A';
+        if (glfw == '0') return InputConstants.KEY_0;
+        if (glfw >= '1' && glfw <= '9') return InputConstants.KEY_1 + glfw - '1';
+        if (glfw >= 290 && glfw <= 301) return InputConstants.KEY_F1 + glfw - 290;
+        return switch (glfw) {
+            case 340 -> InputConstants.KEY_LSHIFT;
+            case 341 -> InputConstants.KEY_LCONTROL;
+            case 342 -> InputConstants.KEY_LALT;
+            case 344 -> InputConstants.KEY_RSHIFT;
+            case 345 -> InputConstants.KEY_RCONTROL;
+            case 346 -> InputConstants.KEY_RALT;
+            case 258 -> InputConstants.KEY_TAB;
+            case 280 -> InputConstants.KEY_CAPSLOCK;
+            case 96 -> InputConstants.KEY_GRAVE;
+            default -> 0;
+        };
+    }
+
     @Override
     public boolean screenOpen() {
-        return Minecraft.getInstance().screen != null;
+        return Minecraft.getInstance().gui.screen() != null;
     }
 
     @Override
@@ -79,26 +114,24 @@ public final class Client implements ClientModInitializer, Host {
         return hud == null ? 0 : hud.fps();
     }
 
-    /** Çizim iş parçacığında çağrılır (kart tuşu, analiz raporu): GL bağlamı varsa OpenGL'dir. */
+    /** Minecraft'ın kendi aygıt bilgisi: iki çizicide de GL/Vulkan çağrısı yapmadan okunur. */
     @Override
     public String renderer() {
-        if (renderer == null) renderer = GLFW.glfwGetCurrentContext() != 0L ? "OpenGL" : "Vulkan";
-        return renderer;
+        if (renderer == null) readDevice();
+        return renderer == null ? "" : renderer;
     }
 
     @Override
     public String gpu() {
-        if (gpu != null) return gpu;
-        gpu = "";
-        if (!"OpenGL".equals(renderer())) return gpu;
-        try {
-            Class<?> gl = Class.forName("org.lwjgl.opengl.GL11");
-            Object r = gl.getMethod("glGetString", int.class).invoke(null, 0x1F01); // GL_RENDERER
-            if (r != null) gpu = r.toString();
-        } catch (ReflectiveOperationException | LinkageError ignored) {
-            // GL yoksa GPU adı boş kalır
-        }
-        return gpu;
+        if (gpu == null) readDevice();
+        return gpu == null ? "" : gpu;
+    }
+
+    private void readDevice() {
+        GpuDevice d = RenderSystem.tryGetDevice();
+        if (d == null) return;  // çizici henüz hazır değil: sonraki çağrıda yeniden denenir
+        renderer = d.getDeviceInfo().backendName().contains("Vulkan") ? "Vulkan" : "OpenGL";
+        gpu = d.getDeviceInfo().name();
     }
 
     @Override

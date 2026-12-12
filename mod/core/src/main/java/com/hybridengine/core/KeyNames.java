@@ -38,11 +38,4 @@ public final class KeyNames {
             default -> Integer.MIN_VALUE;
         };
     }
-
-    /** Tuş ya da fare düğmesi basılı mı (GLFW yoklaması; olay geri çağrısı kurmaz). */
-    public static boolean down(long window, int code) {
-        if (window == 0 || code == Integer.MIN_VALUE) return false;
-        if (code < 0) return org.lwjgl.glfw.GLFW.glfwGetMouseButton(window, -code - 1) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-        return org.lwjgl.glfw.GLFW.glfwGetKey(window, code) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-    }
 }

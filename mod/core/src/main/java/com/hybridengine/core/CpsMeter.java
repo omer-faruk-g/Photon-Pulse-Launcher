@@ -1,7 +1,7 @@
 package com.hybridengine.core;
 
 /**
- * Sol/sağ tık sayacı (son 1 saniye), yeni adaptörler için: fare düğmeleri her karede GLFW ile yoklanır (mixin yok).
+ * Sol/sağ tık sayacı (son 1 saniye), yeni adaptörler için: fare düğmeleri her karede Host.down ile yoklanır (mixin yok).
  * 1.21.7-1.21.8 kendi mixin tabanlı sayacını kullanır (hud/CpsCounter).
  */
 public final class CpsMeter {
@@ -9,11 +9,9 @@ public final class CpsMeter {
     private int li, ri;
     private boolean lDown, rDown;
 
-    public void frame(long window) {
-        if (window == 0) return;
+    public void frame(Host h) {
         long now = System.nanoTime();
-        boolean l = org.lwjgl.glfw.GLFW.glfwGetMouseButton(window, 0) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-        boolean r = org.lwjgl.glfw.GLFW.glfwGetMouseButton(window, 1) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
+        boolean l = h.down(-1), r = h.down(-2);
         if (l && !lDown) left[li++ & 63] = now;
         if (r && !rDown) right[ri++ & 63] = now;
         lDown = l;

@@ -16,6 +16,8 @@ if (-not $jdk) { throw "Gradle icin JDK 25+ bulunamadi; HYBRID_GRADLE_JDK ayarla
 
 $modDir = Join-Path $root 'mod'
 $out = Join-Path $root 'build\gradle-out.txt'
+# Masaustundeki klasorler ReadOnly isaretli olusabiliyor; Gradle eski ciktilari silemeyip "Failed to clean up stale outputs" der.
+foreach ($b in 'build', 'core\build') { if (Test-Path (Join-Path $modDir $b)) { & attrib.exe -R (Join-Path $modDir "$b\*") /S /D } }
 $oldJavaHome = $env:JAVA_HOME
 try {
     $env:JAVA_HOME = $jdk
