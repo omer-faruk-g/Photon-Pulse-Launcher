@@ -2,7 +2,7 @@
 
 Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft (Fabric): one universal jar for 1.21.4, 1.21.7-1.21.8, 1.21.11 and 26.4, on Windows, Linux and Android ARM64.
 
-Core version: **v6.2.0** (launcher + HybridEngine 6.2.0, security hardening: see [docs/security.md](docs/security.md))
+Core version: **v6.3.0** (launcher + HybridEngine 6.3.0: PPL Guard, LAN Fair-Play, Pro Client UI; see [docs/pplg.md](docs/pplg.md). Security hardening: [docs/security.md](docs/security.md))
 
 [English](#english) | [Türkçe](#türkçe)
 
@@ -34,6 +34,15 @@ If you find this project useful, you can support its development on **[Buy Me a 
 | `mobile/` | Bash | Android ARM64 (NDK) engine build and ARM64 tests; guide for Zalith / PojavLauncher |
 | `bundled_modpack/` | config | Configuration and manifest of the bundled performance modpack |
 | `tools/` | PowerShell / Bash | Build and install scripts |
+
+### What's new in v6.3
+
+- **PPL Guard (PPLG)**: a separate scanner program, `pplg.exe` / `pplg`, next to the launcher. Settings > **Security (PPLG)** scans the active category's `mods/`, your Downloads folder, or any file or folder you pick or drop. It uses libyara with PPL's own rules (Fractureiser markers, Discord token and webhook stealers, browser credential theft, `Runtime.exec` / `ProcessBuilder`, encoded PowerShell, download-and-run, hidden scripts and Windows binaries inside jars). Jars and nested jars are opened in memory with zip-bomb limits. After YARA it asks the operating system engine too (Microsoft Defender `MpCmdRun.exe` on Windows, `clamscan` on Linux if installed). The report card offers **Quarantine**, **Delete** (with confirmation) and a **VirusTotal** SHA-256 link. Nothing is moved or deleted unless you press the button. PPLG never runs while the game is open, and the native FPS engine (`engine.dll` / `libengine.so`) contains no scanner code. Limits: this is an on-demand scanner, not real-time protection, and rules only catch known patterns
+- **PPL Fair-Play (LAN)**: an opt-in switch on the new **LAN & Fair-Play** page for the world owner (HybridEngine 1.21.7-1.21.8). When your world is open to LAN, each friend's HybridEngine sends its mod list and jar hash in a signed handshake. Friends without HybridEngine, or with a mod on the blocklist (Wurst, Meteor, LiquidBounce, Baritone, x-ray and similar), are refused with a message that names the mods to turn off. Light server-side checks then set back or remove guests who fly, move too fast or hit from too far. Limits: the list is reported by the friend's own game, so a modified client can lie. Fair-Play is a deterrent for friendly LAN games, not anti-cheat
+- **Multi-core culling**: large section lists (high render distance) are frustum-culled on up to 4 extra worker threads. The result is bit-for-bit the same as the single-thread AVX2 / NEON path (unit-tested). The workers sleep when idle
+- **Hardware profile** (Settings > Performance): suggests a Low / Balanced / High / Ultra starting point from the GPU probe, CPU cores and RAM. It only changes settings when you press **Apply**. Measure with F9 to confirm
+- **Pro Client look**: the cream theme is gone. New default **Carbon** (`#0F1115` background, `#171A21` glass panels with 1 px light borders, 8-10 px corners) with the **Aurora** emerald-to-cyan accent (`#10B981` to `#06B6D4`). Calm Obsidian and the other accents remain. Thin icon-only left navigation with hover labels and the account box at the bottom, a category bar on top, a hero card with the active category, version, graphics backend, mod count, a large PLAY button and a quick server join box, and a right panel with the rotating 3D skin, your hardware and the last F9 benchmark. Existing users are moved to Carbon + Aurora once (a manually picked accent is kept)
+- Not done in v6.3: no custom Vulkan pipeline cache or memory pools inside Minecraft's renderer (that code belongs to Mojang / VulkanMod), so Vulkan is not promised to be faster than OpenGL
 
 ### What's new in v5.1
 
@@ -134,7 +143,10 @@ git clone https://github.com/LuaJIT/LuaJIT third_party/LuaJIT
 git clone --branch 3.4 https://github.com/glfw/glfw third_party/glfw
 git clone --branch v1.91.9 https://github.com/ocornut/imgui third_party/imgui
 git clone https://github.com/nothings/stb third_party/stb
+git clone --branch v4.5.5 https://github.com/VirusTotal/yara third_party/yara   # PPL Guard
 ```
+
+`tools/fetch_third_party.sh` fetches all of them at pinned commits. PPL Guard: `tools/build_pplg.ps1` (Windows) or `bash tools/build_pplg.sh` (Linux) builds `pplg` and its tests; put `pplg(.exe)` next to the launcher.
 
 Restore the Gradle wrapper once:
 
@@ -176,7 +188,7 @@ This project is licensed under the **GNU Affero General Public License v3.0** (`
 
 If you modify this software, or run a modified version for users over a network, you must make the complete corresponding source code available under the same license.
 
-Third-party components keep their own licenses: LuaJIT (MIT), GLFW (zlib), Dear ImGui (MIT), stb (MIT / public domain), AMD FidelityFX CAS algorithm (MIT). Mods in the bundled modpack are not part of this repository and belong to their respective authors.
+Third-party components keep their own licenses: LuaJIT (MIT), GLFW (zlib), Dear ImGui (MIT), stb (MIT / public domain), AMD FidelityFX CAS algorithm (MIT), YARA / libyara (BSD-3-Clause, VirusTotal; linked into `pplg` only). Mods in the bundled modpack are not part of this repository and belong to their respective authors.
 
 Minecraft is a trademark of Mojang Studios. This project is not affiliated with or endorsed by Mojang Studios or Microsoft.
 
@@ -208,6 +220,15 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
 | `mobile/` | Bash | Android ARM64 (NDK) motor derlemesi ve ARM64 testleri; Zalith / PojavLauncher rehberi |
 | `bundled_modpack/` | config | Paketle gelen performans modpack'inin ayarları ve manifesti |
 | `tools/` | PowerShell / Bash | Derleme ve kurulum betikleri |
+
+### v6.3'teki yenilikler
+
+- **PPL Guard (PPLG)**: launcher'ın yanında ayrı bir tarayıcı program (`pplg.exe` / `pplg`). **Güvenlik (PPLG)** sekmesi aktif kategorinin `mods/` klasörünü, İndirilenler'i ya da seçtiğin/sürüklediğin herhangi bir dosya veya klasörü tarar. libyara ve PPL'in kendi kurallarını kullanır (Fractureiser izleri, Discord token ve webhook hırsızları, tarayıcı şifre hırsızlığı, `Runtime.exec` / `ProcessBuilder`, kodlanmış PowerShell, indir-çalıştır, jar içinde gizli betik ve Windows ikilileri). Jar'lar ve iç içe jar'lar bellekte, zip bombası sınırlarıyla açılır. YARA'dan sonra işletim sisteminin motoru da çalışır (Windows'ta Microsoft Defender `MpCmdRun.exe`, Linux'ta kuruluysa `clamscan`). Rapor kartında **Karantinaya Al**, **Sil** (onaylı) ve **VirusTotal** SHA-256 bağlantısı vardır. Düğmeye basmadıkça hiçbir dosya taşınmaz ya da silinmez. Oyun açıkken PPLG çalışmaz; FPS motorunda (`engine.dll` / `libengine.so`) tarama kodu yoktur. Sınırlar: bu, isteğe bağlı bir tarayıcıdır, gerçek zamanlı koruma değildir ve kurallar yalnızca bilinen kalıpları yakalar
+- **PPL Fair-Play (LAN)**: yeni **LAN ve Fair-Play** sayfasında dünya sahibi için isteğe bağlı anahtar (HybridEngine 1.21.7-1.21.8). Dünya LAN'a açıkken her arkadaşın HybridEngine'i mod listesini ve jar özetini imzalı bir el sıkışmayla gönderir. HybridEngine'i olmayan ya da blok listesindeki bir modu (Wurst, Meteor, LiquidBounce, Baritone, x-ray ve benzeri) olan arkadaş, kapatması gereken modları söyleyen bir mesajla reddedilir. Hafif sunucu denetimleri uçan, fazla hızlı giden ya da çok uzaktan vuran konuğu geri çeker ya da atar. Sınırlar: liste arkadaşın kendi oyunundan gelir, değiştirilmiş bir istemci yalan söyleyebilir. Fair-Play arkadaş LAN oyunları için caydırıcıdır, hile koruması değildir
+- **Çok çekirdekli culling**: büyük section listeleri (yüksek görüş mesafesi) en fazla 4 ek iş parçacığında frustum culling'den geçer. Sonuç tek çekirdekli AVX2 / NEON yoluyla bit bit aynıdır (birim testli). İşçiler boştayken uyur
+- **Donanım profili** (Ayarlar > Performans): GPU yoklaması, çekirdek ve RAM'den Düşük / Dengeli / Yüksek / Ultra başlangıç önerir. Yalnızca **Uygula**'ya basınca ayar değiştirir. F9 ile ölçerek doğrula
+- **Pro Client görünümü**: krem tema kaldırıldı. Yeni varsayılan **Karbon** (`#0F1115` zemin, 1 px açık kenarlı `#171A21` cam paneller, 8-10 px köşeler) ve zümrütten camgöbeğine **Aurora** vurgusu (`#10B981` > `#06B6D4`). Sakin Gece ve diğer vurgular duruyor. Üzerine gelince etiket gösteren ince ikonlu sol menü ve altta hesap kutusu, üstte kategori çubuğu, ortada aktif kategori, sürüm, grafik arka ucu, mod sayısı, büyük OYNA düğmesi ve hızlı sunucu kutusu olan vitrin kartı, sağda dönen 3D skin, donanım ve son F9 ölçümü. Mevcut kullanıcılar bir kez Karbon + Aurora'ya geçirilir (elle seçilen vurgu korunur)
+- v6.3'te yapılmayanlar: Minecraft'ın çizicisinin içine özel Vulkan pipeline önbelleği ya da bellek havuzu eklenmedi (o kod Mojang'a / VulkanMod'a ait), bu yüzden Vulkan'ın OpenGL'den hızlı olacağı vaat edilmez
 
 ### v5.1'deki yenilikler
 
