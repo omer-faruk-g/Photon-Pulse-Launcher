@@ -1,6 +1,7 @@
 // ui_hero.cpp — v6.3 Pro Client vitrini (Oyna sayfasının merkezi): etkin kategorinin büyük kartı (ad, Minecraft sürümü,
 // Vulkan/OpenGL rozeti, mod sayısı), geniş degrade OYNA butonu ve yanında Hızlı Sunucu Girişi kutusu.
 #include <chrono>
+#include <set>
 
 #include "app.h"
 #include "quickplay.h"
@@ -11,7 +12,7 @@ namespace hl {
 using namespace hl::ui;
 namespace {
 
-// Mod klasöründeki .jar sayısı: en çok 3 sn'de bir sayılır (yalnızca sayfa çizilirken).
+// Mod klasörlerindeki farklı .jar sayısı (aynı ad bir kez): en çok 3 sn'de bir sayılır (yalnızca sayfa çizilirken).
 int mod_count(App& a) {
     static std::string dir;
     static int n = 0;
@@ -20,9 +21,13 @@ int mod_count(App& a) {
     const auto now = std::chrono::steady_clock::now();
     if (U(d) != dir || now - at > std::chrono::seconds(3)) {
         dir = U(d), at = now, n = 0;
-        std::error_code ec;
-        for (fs::directory_iterator it(d, ec), end; !ec && it != end; it.increment(ec))
-            if (it->path().extension() == ".jar") ++n;
+        std::set<std::string> names;
+        for (const fs::path& m : a.mod_dirs()) {
+            std::error_code ec;
+            for (fs::directory_iterator it(m, ec), end; !ec && it != end; it.increment(ec))
+                if (it->path().extension() == ".jar") names.insert(U(it->path().filename()));
+        }
+        n = static_cast<int>(names.size());
     }
     return n;
 }

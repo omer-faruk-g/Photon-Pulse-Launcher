@@ -118,6 +118,15 @@ struct App {
     std::string joinAddr;  // bir sonraki başlatmada doğrudan bağlanılacak sunucu (host:port); başlatınca silinir
 
     fs::path user_dir() const { return category_mods_dir(cfg); }
+    // Oyunun gerçekten yüklediği tüm mod klasörleri: kategori klasörü + profilin mods/ klasörü (kurulum profilinde
+    // modlar yalnızca ikincisindedir).
+    std::vector<fs::path> mod_dirs() const {
+        std::vector<fs::path> v = {user_dir()};
+        const fs::path g = P(active_target(cfg).gameDir) / "mods";
+        std::error_code ec;
+        if (fs::is_directory(g, ec) && !fs::equivalent(g, v[0], ec)) v.push_back(g);
+        return v;
+    }
     std::set<std::string> approved() const { return {cfg.approvedMods.begin(), cfg.approvedMods.end()}; }
 
     // OYNA'nın ilk adımı: mod klasöründeki jar'lar Modrinth'te SHA-512 ile aranır (eşitlemeden önce).

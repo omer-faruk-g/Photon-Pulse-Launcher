@@ -36,7 +36,7 @@ void target_card(App& a) {
                T("Aktif kategorinin mod klasörünü, İndirilenler klasörünü ya da seçtiğin herhangi bir klasörü veya dosyayı (.jar, .exe, .zip ...) tarat. Klasörü ya da dosyayı bu pencereye sürükleyip bırakabilirsin."));
     const bool busy = g.scan.running(), game = game_running(a);
     ImGui::BeginDisabled(busy || game);
-    if (fx::button(T("Aktif kategorinin modları"), ImVec2(0, 0), true, Icon::Mods)) start(a, {a.user_dir()});
+    if (fx::button(T("Aktif kategorinin modları"), ImVec2(0, 0), true, Icon::Mods)) start(a, a.mod_dirs());
     ImGui::SameLine(0, 10);
     if (fx::button(T("İndirilenler klasörü"), ImVec2(0, 0), false, Icon::Download)) start(a, {downloads_dir()});
     ImGui::Dummy(ImVec2(0, 6));
