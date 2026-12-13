@@ -64,7 +64,7 @@ void apply_cape_preview(App& a) {
 void init(App& a) {
     if (a.look.inited) return;
     a.look.inited = true;
-    std::snprintf(a.look.keyBuf, sizeof(a.look.keyBuf), "%s", a.cfg.mineskinKey.c_str());
+    std::snprintf(a.look.keyBuf, sizeof(a.look.keyBuf), "%s", a.accs.mineskinKey.c_str());
     apply_cape_preview(a);
     refresh_library(a);
 }
@@ -153,7 +153,7 @@ void make_signed(App& a) {
     auto out = std::make_shared<SignedTexture>();
     auto err = std::make_shared<std::string>();
     a.job.start(T("İmzalı doku oluşturuluyor (MineSkin)"),
-                [png, slim = a.skin.slim, key = a.cfg.mineskinKey, name = std::string(a.look.label), out, err](Job& j) {
+                [png, slim = a.skin.slim, key = a.accs.mineskinKey, name = std::string(a.look.label), out, err](Job& j) {
                     return mineskin_generate(png, slim, key, name, *out, j, *err);
                 },
                 [&a, sha, out, err](bool ok) {
@@ -366,8 +366,9 @@ void publish_card(App& a) {
                                  ImGuiInputTextFlags_Password);
         ImGui::SameLine();
         if (ImGui::Button(T("Kaydet##msk"))) {
-            a.cfg.mineskinKey = l.keyBuf;
-            a.add(config_save(a.cfg) ? "MineSkin anahtarı kaydedildi (launcher.json)" : "launcher.json yazılamadı");
+            a.accs.mineskinKey = l.keyBuf;
+            a.save_accounts();
+            a.add("MineSkin anahtarı şifreli hesap dosyasına kaydedildi");
         }
         muted_wrapped(T("Skinler MineSkin'e 'unlisted' olarak gönderilir. Aynı skin bir kez dönüştürülüp önbelleğe alınır."));
     }

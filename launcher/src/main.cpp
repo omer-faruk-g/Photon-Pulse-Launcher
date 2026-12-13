@@ -54,7 +54,7 @@ static int dry_run() {
     if (!build_command(c, active_target(c), offline_auth(c.username), argv, err, warn)) out = "HATA: " + err + '\n';
     out += warn;
     for (const auto& a : argv) out += a + '\n';
-    write_text(data_file("launcher_dryrun.txt"), out);
+    write_text(data_file("launcher_dryrun.txt"), redact_secrets(out));  // v6.2: --accessToken maskelenir
     return argv.empty() ? 1 : 0;
 }
 

@@ -1,6 +1,8 @@
 // catalog_pack.cpp — v4.1 "Katalog için Paketle": tarama, Modrinth eşleştirme ve manifest (bkz. catalog_pack.h).
 #include "catalog_pack.h"
 
+#include "secure.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cstring>
@@ -131,7 +133,9 @@ CatalogPack catalog_pack_build(const PackScan& s, const Category& k, const std::
     p.mc = mc, p.loader = k.selLoader == "quilt" ? "quilt" : "fabric";
     p.xmxMb = std::clamp(k.xmxMb, 1024, 16384);
     p.hudFps = k.hudFps, p.hudCps = k.hudCps, p.hudPing = k.hudPing, p.hudZoom = k.hudZoom;
-    p.zoomKey = k.zoomKey, p.zoomFactor = k.zoomFactor, p.quick = k.quick;
+    p.zoomKey = k.zoomKey, p.zoomFactor = k.zoomFactor;
+    for (const auto& q : k.quick)  // v6.2: katalogun kabul etmeyeceği (yönetici/ekonomi) komutlar pakete girmez
+        if (pack_quick_cmd_safe(q.cmd)) p.quick.push_back(q);
     p.bench = bench;
     for (const auto& j : s.jars)
         if (j.known) p.mods.push_back(j.mod);

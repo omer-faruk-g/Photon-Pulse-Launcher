@@ -11,6 +11,7 @@
 
 #include "json.h"
 #include "props.h"
+#include "secure.h"
 #include "versions.h"
 
 namespace hl {
@@ -280,7 +281,7 @@ bool config_load(Config& c, std::string& err) {
     c.friendHub = j["friendHub"].str();
     if (c.friendHub.rfind("https://", 0) != 0) c.friendHub.clear();  // düz http ile cihaz anahtarı gönderilmez
     c.capeId      = j["capeId"].str();
-    c.mineskinKey = j["mineskinKey"].str();
+    c.mineskinKey = j["mineskinKey"].str();  // v6.2: yalnızca eski dosyadan taşımak için okunur, bir daha yazılmaz
     c.srBridge    = !(j["srBridge"].type == Json::Bool && !j["srBridge"].b);
     c.lookPublish = !(j["lookPublish"].type == Json::Bool && !j["lookPublish"].b);
     // v4.0: kategoriler. İlk açılışta yukarıdaki v3 ayarları varsayılan kategorilere kopyalanır.
@@ -341,7 +342,6 @@ bool config_save(const Config& cur) {
     s += "  \"lastCrashSeen\": \"" + json_escape(c.lastCrashSeen) + "\",\n";
     s += "  \"friendHub\": \"" + json_escape(c.friendHub) + "\",\n";
     s += "  \"capeId\": \"" + json_escape(c.capeId) + "\",\n";
-    s += "  \"mineskinKey\": \"" + json_escape(c.mineskinKey) + "\",\n";
     s += categories_json(c);
     s += std::string("  \"srBridge\": ") + (c.srBridge ? "true" : "false") + ",\n";
     s += std::string("  \"lookPublish\": ") + (c.lookPublish ? "true" : "false") + "\n}\n";
@@ -462,7 +462,13 @@ bool build_command(const Config& c, const LaunchTarget& t, const Auth& auth, std
     // Oyun içi hesap ekranı (yalnızca HybridEngine profili, ana menü): şifreli hesap dosyasının yolu.
     if (t.home) argv.push_back("-Dppl.accounts=" + U(mc / "photonpulse" / "accounts.bin"));
     if (j["arguments"].has("jvm")) {
-        add_args(j["arguments"]["jvm"], vars, argv);
+        // v6.2: sürüm/yükleyici JSON'u ajan, yerel kütüphane ya da çökme komutu enjekte edemez (-javaagent, -agentpath...).
+        std::vector<std::string> jvm;
+        add_args(j["arguments"]["jvm"], vars, jvm);
+        for (auto& a : jvm) {
+            if (jvm_arg_allowed(a)) argv.push_back(std::move(a));
+            else warn += "Guvensiz JVM argumani atlandi: " + a.substr(0, 60) + "\n";
+        }
     } else {
         argv.push_back("-Djava.library.path=" + vars.at("natives_directory"));
         argv.push_back("-cp");

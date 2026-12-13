@@ -10,7 +10,7 @@ namespace hl {
 
 // Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
 inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
-inline constexpr const char* kLauncherVersion = "v6.1.0";
+inline constexpr const char* kLauncherVersion = "v6.2.0";
 
 struct Config {
     std::string mcDir;            // .minecraft kökü (libraries, assets, versions)
@@ -47,7 +47,7 @@ struct Config {
     std::string friendHub;
     // v3.5 Görünüm stüdyosu
     std::string capeId;          // "" yok | "ppl:<anahtar>" (PPL pelerini; yalnızca HybridEngine modunda görünür)
-    std::string mineskinKey;     // isteğe bağlı MineSkin API anahtarı (boşsa anahtarsız, yavaş kuyruk)
+    std::string mineskinKey;     // v6.2: yalnızca eski launcher.json'dan okunur; açılışta şifreli accounts.bin'e taşınır
     bool        srBridge = true; // SkinsRestorer sunucularında imzalı skin otomatik uygulansın (mod: /skin url)
     bool        lookPublish = true;  // görünüm arkadaş sunucusunda yayınlansın (PPL oyuncuları birbirini görsün)
     // v3.6 arayüz: vurgu rengi (photon | emerald | ruby | violet) ve oyun başlayınca launcher'ı simge durumuna küçültme.

@@ -78,13 +78,21 @@ struct Parser {
                 case 'r': s += '\r'; break;
                 case 't': s += '\t'; break;
                 case 'u': {
-                    unsigned cp;
+                    unsigned cp = 0;
                     if (!hex4(cp)) return false;
                     if (cp >= 0xD800 && cp < 0xDC00 && end - p >= 6 && p[0] == '\\' && p[1] == 'u') {
                         p += 2;
-                        unsigned lo;
+                        unsigned lo = 0;
                         if (!hex4(lo)) return false;
-                        cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
+                        // v6.2: eşsiz/bozuk vekil U+FFFD olur (taşan kod noktası üretilmez)
+                        if (lo >= 0xDC00 && lo < 0xE000) {
+                            cp = 0x10000 + ((cp - 0xD800) << 10) + (lo - 0xDC00);
+                        } else {
+                            utf8(s, 0xFFFD);
+                            cp = lo >= 0xD800 && lo < 0xE000 ? 0xFFFD : lo;
+                        }
+                    } else if (cp >= 0xD800 && cp < 0xE000) {
+                        cp = 0xFFFD;
                     }
                     utf8(s, cp);
                     break;
@@ -140,9 +148,19 @@ struct Parser {
             case 'f': v.type = Json::Bool; v.b = false; return lit("false");
             case 'n': v.type = Json::Null; return lit("null");
             default: {
+                // v6.2: yalnızca JSON sayısı (strtod'un kabul ettiği inf/nan/0x.. reddedilir); büyüklük ±2^53'e kırpılır ki
+                // (long long)/(int) dönüşümleri tanımsız davranışa düşmesin.
+                if (*p != '-' && (*p < '0' || *p > '9')) return fail("gecersiz deger");
+                const char* q = p + (*p == '-');
+                if (q >= end || *q < '0' || *q > '9') return fail("gecersiz sayi");
                 char* e = nullptr;
-                v.n = std::strtod(p, &e);
-                if (e == p) return fail("gecersiz deger");
+                double d = std::strtod(p, &e);
+                if (e == p || e > end) return fail("gecersiz deger");
+                for (const char* c = p; c < e; ++c)
+                    if (*c == 'x' || *c == 'X' || *c == 'n' || *c == 'N' || *c == 'i' || *c == 'I') return fail("gecersiz sayi");
+                constexpr double kLim = 9007199254740992.0;
+                if (!(d == d)) return fail("gecersiz sayi");
+                v.n = d > kLim ? kLim : d < -kLim ? -kLim : d;
                 v.type = Json::Num;
                 p = e;
                 return true;

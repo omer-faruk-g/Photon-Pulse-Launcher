@@ -18,6 +18,7 @@
 namespace hl {
 
 constexpr const char* kCatalogRepo = "omer-faruk-g/PPL-Catalog";
+constexpr const char* kCatalogCdnHost = "modrinth.com";  // indirme yönlendirmeleri bu alanın dışına çıkamaz
 constexpr int         kCatMaxMods = 150;
 constexpr std::size_t kCatMaxManifest = 96 * 1024;
 constexpr std::size_t kCatMaxIndex = 512 * 1024;

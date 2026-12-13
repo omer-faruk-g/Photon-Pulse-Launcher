@@ -119,7 +119,9 @@ void LanWatcher::loop(std::intptr_t s) {
                 const bool local = known ? wasLocal : tcp_probe("127.0.0.1", port, 300);
                 std::lock_guard<std::mutex> l(m_);
                 auto it = std::find_if(list_.begin(), list_.end(), [&](const LanWorld& w) { return w.port == port && w.from == ip; });
-                if (it == list_.end()) list_.push_back({motd, port, ip, local, t});
+                if (it == list_.end()) {
+                    if (list_.size() < 32) list_.push_back({motd, port, ip, local, t});  // v6.2: sahte duyuru seli sınırı
+                }
                 else it->motd = motd, it->seenMs = t;
             }
         }

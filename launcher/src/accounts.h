@@ -56,6 +56,7 @@ struct AccountStore {
     std::string          active;  // Account::id
     std::string          deviceFip, deviceId;  // PhotonChat cihaz kimliği (fip_<16 hex>), launcher başına bir kez
     std::string          deviceSecret;  // v3.4 arkadaş sunucusu cihaz anahtarı (64 hex); sunucuya yalnızca HTTPS ile gider
+    std::string          mineskinKey;   // v6.2: MineSkin API anahtarı (launcher.json'da düz metin değil, burada şifreli)
     std::vector<Friend>    friends;
     std::vector<OwnInvite> invites;
     Account*       find(const std::string& id);

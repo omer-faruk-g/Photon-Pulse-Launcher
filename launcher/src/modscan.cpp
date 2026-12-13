@@ -10,7 +10,9 @@
 
 #include "json.h"
 #include "net.h"
+#include "secure.h"
 #include "sha256.h"
+#include "sha512.h"
 #include "stb_image.h"  // yalnızca zlib çözücü (uygulama skin.cpp'de)
 #include "versions.h"
 
@@ -28,6 +30,7 @@ std::string lower(std::string s) {
 }
 
 // ---- Jar (zip) okuyucu: merkezi dizin + stored/deflate. Zip64 desteklenmez (mod jar'larında yok). ----
+constexpr std::uintmax_t kMaxJarBytes = 512ull << 20;
 std::uint32_t rd16(const std::string& d, std::size_t o) {
     return static_cast<unsigned char>(d[o]) | static_cast<unsigned char>(d[o + 1]) << 8;
 }
@@ -69,12 +72,13 @@ public:
             out = d_.substr(start, en.csize);
             return true;
         }
-        if (en.method != 8) return false;
-        int len = 0;
-        char* p = stbi_zlib_decode_noheader_malloc(d_.data() + start, static_cast<int>(en.csize), &len);
-        if (!p) return false;
-        out.assign(p, static_cast<std::size_t>(len));
-        std::free(p);
+        if (en.method != 8 || en.csize > 0x7fffffffu) return false;
+        // v6.2 zip bombası koruması: çıktı, merkezi dizindeki boyutla (en çok 64 MB) sınırlı tampona açılır; akış daha
+        // fazlasını üretirse ya da boyut tutmazsa okuma reddedilir (sınırsız malloc yok).
+        out.assign(en.usize, '\0');
+        const int len = stbi_zlib_decode_noheader_buffer(out.empty() ? nullptr : &out[0], static_cast<int>(en.usize),
+                                                         d_.data() + start, static_cast<int>(en.csize));
+        if (len < 0 || static_cast<std::uint32_t>(len) != en.usize) return out.clear(), false;
         return true;
     }
 
@@ -158,7 +162,8 @@ std::string read_meta(const Zip& z, Meta& m) {
 // Gömülü jar'ların id'leri (fabric-api alt modülleri gibi), en çok 2 seviye.
 void nested_ids(const Zip& z, const std::vector<std::string>& jars, std::vector<std::string>& out, int depth) {
     if (depth > 2) return;
-    for (const auto& name : jars) {
+    for (std::size_t i = 0; i < jars.size() && i < 256; ++i) {  // v6.2: gömülü jar sayısı sınırlı
+        const std::string& name = jars[i];
         std::string data;
         Zip n;
         Meta m;
@@ -175,7 +180,10 @@ ModInfo scan_jar(const fs::path& p) {
     std::string data;
     Zip z;
     Meta m;
-    if (!read_text(p, data)) info.scanErr = "dosya okunamadı";
+    std::error_code sec;
+    const auto fsz = fs::file_size(p, sec);
+    if (!sec && fsz > kMaxJarBytes) info.scanErr = "jar 512 MB sınırını aşıyor";
+    else if (!read_text(p, data)) info.scanErr = "dosya okunamadı";
     else if (!z.open(std::move(data))) info.scanErr = "jar (zip) okunamadı";
     else info.scanErr = read_meta(z, m);
     info.id = m.id, info.name = m.name.empty() ? info.file : m.name, info.version = m.version;
@@ -296,15 +304,26 @@ bool download_dep(const std::string& id, const ModPlan& plan, const fs::path& us
     const Json* file = &(*ver)["files"][std::size_t{0}];
     for (const Json& f : (*ver)["files"].a)
         if (f["primary"].type == Json::Bool && f["primary"].b) file = &f;
-    const std::string name = (*file)["filename"].str(), dl = (*file)["url"].str(), sha1 = (*file)["hashes"]["sha1"].str();
-    if (name.empty() || name.find_first_of("/\\:") != std::string::npos || name.find("..") != std::string::npos ||
-        lower(name).size() < 5 || lower(name).compare(name.size() - 4, 4, ".jar") != 0)
+    const std::string name = (*file)["filename"].str(), dl = (*file)["url"].str(), sha1 = lower((*file)["hashes"]["sha1"].str());
+    const std::string sha512 = lower((*file)["hashes"]["sha512"].str());
+    if (!safe_name(name) || name.find("..") != std::string::npos || lower(name).size() < 5 ||
+        lower(name).compare(name.size() - 4, 4, ".jar") != 0)
         return err = "geçersiz dosya adı: " + name, false;
     if (dl.rfind("https://cdn.modrinth.com/", 0) != 0) return err = "beklenmeyen indirme adresi: " + dl, false;
-    if (sha1.size() != 40) return err = "SHA-1 yok", false;
+    if (sha1.size() != 40 || sha512.size() != 128) return err = "SHA-1/SHA-512 yok", false;
     const fs::path dst = userDir / P(name);
+    if (!path_within(userDir, dst)) return err = "geçersiz hedef: " + name, false;
     if (sha1_file(dst) == sha1) return true;
-    if (!http_download(dl, dst, sha1, err, &job.cancel)) return false;
+    NetPolicy pol;
+    pol.pinHost = "modrinth.com";
+    pol.maxBytes = 512u << 20;
+    if (!http_download(dl, dst, sha1, err, &job.cancel, &pol)) return false;
+    std::string h256, h512;
+    if (!hash_file_256_512(dst, h256, h512) || h512 != sha512) {  // v6.2: SHA-1 tek başına yetmez, SHA-512 de tutmalı
+        std::error_code ec;
+        fs::remove(dst, ec);
+        return err = "SHA-512 uyuşmuyor, dosya silindi: " + name, false;
+    }
     job.log("Bağımlılık indirildi: " + name + " (" + id + ", Modrinth)");
     return true;
 }

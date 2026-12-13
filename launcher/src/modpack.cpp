@@ -6,6 +6,7 @@
 #include <set>
 
 #include "json.h"
+#include "secure.h"
 #include "sha256.h"
 
 namespace hl {
@@ -36,7 +37,8 @@ bool load(const fs::path& game, std::vector<Entry>& out, std::string& err) {
         Entry e{f["path"].str(), lower(f["sha256"].str()), static_cast<std::uintmax_t>(f["size"].num(-1)),
                 f["seed"].type == Json::Bool && f["seed"].b};
         // Manifest oyun klasörü dışına yazdıramaz.
-        if (e.path.empty() || e.path.find("..") != std::string::npos || e.path[0] == '/' || e.path.find(':') != std::string::npos) {
+        // v6.2: \\sunucu, \\Windows (kök göreli), C:, "..", aygıt adları ve kontrol karakterleri de reddedilir.
+        if (!safe_rel_path(e.path) || e.path.find("..") != std::string::npos) {
             err = "manifest gecersiz yol: " + e.path;
             return false;
         }
@@ -120,6 +122,10 @@ bool modpack_repair(const fs::path& game, PackStatus& st, std::string& err) {
     const fs::path files = pack_dir(game) / "files";
     for (const auto& e : es) {
         const fs::path dst = game / P(e.path);
+        if (!path_within(game, dst)) {  // v6.2: oyun klasöründeki sembolik bağ dışarıya yazdıramaz
+            err = "manifest yolu oyun klasorunun disina cikiyor: " + e.path;
+            return false;
+        }
         if (matches(dst, e)) continue;
         const fs::path src = files / P(e.path);
         if (!matches(src, e)) {

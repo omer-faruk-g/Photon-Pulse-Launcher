@@ -179,6 +179,7 @@ std::string accounts_to_json(const AccountStore& s) {
         o += std::string(i ? "," : "") + "{\"code\":\"" + json_escape(s.invites[i].code) +
              "\",\"expires\":" + std::to_string(s.invites[i].expires) + "}";
     o += "]";
+    if (!s.mineskinKey.empty()) o += ",\"mineskinKey\":\"" + json_escape(s.mineskinKey) + "\"";
     o += ",\"accounts\":[";
     for (std::size_t i = 0; i < s.list.size(); ++i) {
         const Account& a = s.list[i];
@@ -215,6 +216,7 @@ bool accounts_from_json(const std::string& text, AccountStore& s, std::string& e
     s.deviceFip = j["deviceFip"].str();
     s.deviceId = j["deviceId"].str();
     s.deviceSecret = j["deviceSecret"].str();
+    s.mineskinKey = j["mineskinKey"].str();
     for (const Json& e : j["friends"].a) {
         Friend f;
         f.id = e["id"].str();

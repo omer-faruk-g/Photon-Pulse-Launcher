@@ -6,6 +6,8 @@
 #endif
 #include "sockutil.h"
 
+#include "secure.h"
+
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
@@ -222,7 +224,8 @@ PlainHttp http_plain(const std::string& method, const std::string& url, const st
     std::string host, path;
     int port = 80;
     std::uint32_t ip;
-    if (!split_http_url(url, host, port, path) || !ipv4_parse(host, ip)) {
+    // v6.2: yalnızca yerel ağ (localhost/özel IPv4); CR/LF/boşluk içeren yol HTTP başlığı ekleyemez.
+    if (!url_allowed(url, true) || !split_http_url(url, host, port, path) || !ipv4_parse(host, ip)) {
         r.err = "Geçersiz yerel adres: " + url;
         return r;
     }

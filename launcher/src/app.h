@@ -22,6 +22,7 @@
 #include "modpack.h"
 #include "modscan.h"
 #include "props.h"
+#include "secure.h"
 #include "skin.h"
 #include "social.h"
 #include "ui.h"
@@ -284,6 +285,13 @@ struct App {
             dirty = true;
         }
         if (!accs.find(accs.active)) accs.active = accs.list.front().id, dirty = true;
+        if (!cfg.mineskinKey.empty()) {  // v6.2: düz metin anahtar launcher.json'dan şifreli hesap dosyasına taşınır
+            if (accs.mineskinKey.empty()) accs.mineskinKey = cfg.mineskinKey;
+            cfg.mineskinKey.clear();
+            config_save(cfg);
+            add("MineSkin anahtarı launcher.json'dan şifreli hesap dosyasına taşındı");
+            dirty = true;
+        }
         if (dirty) save_accounts();
         sync_active_name();
     }
@@ -344,7 +352,7 @@ struct App {
         char ts[16];
         const std::time_t t = std::time(nullptr);
         std::strftime(ts, sizeof(ts), "%H:%M:%S ", std::localtime(&t));
-        log.push_back(ts + line);
+        log.push_back(ts + redact_secrets(line));  // v6.2: jeton/anahtar günlüğe ve launcher.log'a düşmez
         write_text(data_file("launcher.log"), [&] {
             std::string all;
             for (const auto& l : log) all += l + "\n";

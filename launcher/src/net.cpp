@@ -1,37 +1,69 @@
 // net.cpp — bkz. net.h
 #include "net.h"
 
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 
+#include "secure.h"
 #include "sha256.h"
 
 #ifdef _WIN32
 #include <windows.h>
 #include <winhttp.h>
+#include <io.h>
 #else
 #include <dlfcn.h>
+#include <unistd.h>
 #endif
 
 namespace hl {
 namespace {
 
-constexpr const char* kAgent = "PhotonPulseLauncher/4.1";
+constexpr const char* kAgent = "PhotonPulseLauncher/6.2";
 
-// Gövde alıcı: belleğe ya da dosyaya yazar (indirmede SHA-1 akış hâlinde hesaplanır).
+// Gövde alıcı: belleğe ya da dosyaya yazar (indirmede SHA-1 akış hâlinde hesaplanır). limit aşılırsa yazma durur.
 struct Sink {
     std::string* mem = nullptr;
     FILE*        file = nullptr;
     Sha1*        sha = nullptr;
     const std::atomic<bool>* cancel = nullptr;
+    std::size_t  limit = kNetMaxMemBody;
+    std::size_t  got = 0;
+    bool         tooBig = false;
     bool write(const char* p, std::size_t n) {
         if (cancel && cancel->load()) return false;
+        if (n > limit - got) return tooBig = true, false;
+        got += n;
         if (sha) sha->update(p, n);
         if (mem) mem->append(p, n);
         if (file && std::fwrite(p, 1, n, file) != n) return false;
         return true;
     }
+    // Yönlendirme yanıtının gövdesi atılır: yeni adreste baştan başlanır.
+    bool reset() {
+        got = 0, tooBig = false;
+        if (mem) mem->clear();
+        if (sha) sha->reset();
+        if (file) {
+            std::fflush(file);
+            if (std::fseek(file, 0, SEEK_SET) != 0) return false;
+#ifdef _WIN32
+            if (_chsize_s(_fileno(file), 0) != 0) return false;
+#else
+            if (ftruncate(fileno(file), 0) != 0) return false;
+#endif
+        }
+        return true;
+    }
 };
+
+bool is_redirect(int st) { return st == 301 || st == 302 || st == 303 || st == 307 || st == 308; }
+
+std::string lower_s(std::string v) {
+    for (auto& c : v) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return v;
+}
 
 #ifdef _WIN32
 std::wstring W(const std::string& s) {
@@ -50,8 +82,9 @@ HINTERNET session() {
     return s;
 }
 
+// Tek adım (yönlendirme izlenmez): 3xx'te location doldurulur.
 int request(const char* method, const std::string& url, const std::string* body, const std::vector<std::string>& headers,
-            Sink& sink, std::string& err) {
+            Sink& sink, std::string& err, std::string& location) {
     const std::wstring wurl = W(url);
     URL_COMPONENTS uc{};
     uc.dwStructSize = sizeof(uc);
@@ -84,6 +117,9 @@ int request(const char* method, const std::string& url, const std::string* body,
         WinHttpCloseHandle(c);
         return 0;
     }
+    // Yönlendirmeler elle izlenir (net_url_ok); TLS doğrulama bayrakları hiçbir yerde gevşetilmez.
+    DWORD never = WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
+    WinHttpSetOption(r, WINHTTP_OPTION_REDIRECT_POLICY, &never, sizeof(never));
     std::wstring hdr;
     for (const auto& h : headers) hdr += W(h) + L"\r\n";
     const DWORD blen = body ? static_cast<DWORD>(body->size()) : 0;
@@ -96,6 +132,24 @@ int request(const char* method, const std::string& url, const std::string* body,
         WinHttpQueryHeaders(r, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &code,
                             &sz, WINHTTP_NO_HEADER_INDEX);
         status = static_cast<int>(code);
+        if (is_redirect(status)) {
+            DWORD len = 0;
+            WinHttpQueryHeaders(r, WINHTTP_QUERY_LOCATION, WINHTTP_HEADER_NAME_BY_INDEX, WINHTTP_NO_OUTPUT_BUFFER, &len,
+                                WINHTTP_NO_HEADER_INDEX);
+            if (len > 0 && len < 16384) {
+                std::wstring loc(len / sizeof(wchar_t) + 1, L'\0');
+                if (WinHttpQueryHeaders(r, WINHTTP_QUERY_LOCATION, WINHTTP_HEADER_NAME_BY_INDEX, loc.data(), &len,
+                                        WINHTTP_NO_HEADER_INDEX)) {
+                    loc.resize(len / sizeof(wchar_t));
+                    const int n = WideCharToMultiByte(CP_UTF8, 0, loc.data(), static_cast<int>(loc.size()), nullptr, 0, nullptr, nullptr);
+                    location.assign(static_cast<std::size_t>(n), '\0');
+                    WideCharToMultiByte(CP_UTF8, 0, loc.data(), static_cast<int>(loc.size()), location.data(), n, nullptr, nullptr);
+                }
+            }
+            WinHttpCloseHandle(r);
+            WinHttpCloseHandle(c);
+            return status;
+        }
         char buf[65536];
         for (;;) {
             DWORD got = 0;
@@ -106,7 +160,7 @@ int request(const char* method, const std::string& url, const std::string* body,
             }
             if (got == 0) break;
             if (!sink.write(buf, got)) {
-                err = "iptal edildi ya da yazilamadi";
+                err = sink.tooBig ? "yanit boyut sinirini asiyor" : "iptal edildi ya da yazilamadi";
                 status = 0;
                 break;
             }
@@ -166,13 +220,16 @@ Curl& curl() {
 enum : int {
     kOptWriteData = 10001, kOptUrl = 10002, kOptPostFields = 10015, kOptUserAgent = 10018, kOptHttpHeader = 10023,
     kOptCustomRequest = 10036, kOptWriteFunction = 20011, kOptTimeout = 13, kOptFollow = 52, kOptPostFieldSize = 60,
-    kOptConnectTimeout = 78, kOptNoSignal = 99, kInfoResponseCode = 0x200002
+    kOptConnectTimeout = 78, kOptNoSignal = 99, kInfoResponseCode = 0x200002, kInfoRedirectUrl = 0x100000 + 31,
+    kOptSslVerifyPeer = 64, kOptSslVerifyHost = 81, kOptProtocols = 181, kOptRedirProtocols = 182, kOptProtocolsStr = 10318,
+    kOptRedirProtocolsStr = 10319, kOptMaxFileSizeLarge = 30117
 };
+constexpr long kProtoHttp = 1, kProtoHttps = 2;
 std::size_t on_write(char* p, std::size_t sz, std::size_t n, void* ud) {
     return static_cast<Sink*>(ud)->write(p, sz * n) ? sz * n : 0;
 }
 int request(const char* method, const std::string& url, const std::string* body, const std::vector<std::string>& headers,
-            Sink& sink, std::string& err) {
+            Sink& sink, std::string& err, std::string& location) {
     Curl& c = curl();
     if (!c.ok) {
         err = c.err;
@@ -187,7 +244,11 @@ int request(const char* method, const std::string& url, const std::string* body,
     for (const auto& x : headers) list = c.slist_append(list, x.c_str());
     c.setopt(h, kOptUrl, url.c_str());
     c.setopt(h, kOptUserAgent, kAgent);
-    c.setopt(h, kOptFollow, 1L);
+    c.setopt(h, kOptFollow, 0L);  // yönlendirmeler elle izlenir (net_url_ok)
+    c.setopt(h, kOptSslVerifyPeer, 1L);
+    c.setopt(h, kOptSslVerifyHost, 2L);
+    if (c.setopt(h, kOptProtocolsStr, "http,https") != 0) c.setopt(h, kOptProtocols, kProtoHttp | kProtoHttps);
+    if (c.setopt(h, kOptRedirProtocolsStr, "https") != 0) c.setopt(h, kOptRedirProtocols, kProtoHttps);
     c.setopt(h, kOptNoSignal, 1L);
     c.setopt(h, kOptConnectTimeout, 15L);
     c.setopt(h, kOptTimeout, 600L);
@@ -201,59 +262,112 @@ int request(const char* method, const std::string& url, const std::string* body,
     if (std::strcmp(method, "GET") != 0 && std::strcmp(method, "POST") != 0) c.setopt(h, kOptCustomRequest, method);
     const int rc = c.perform(h);
     long code = 0;
-    if (rc == 0) c.getinfo(h, kInfoResponseCode, &code);
-    else err = c.strerror_(rc);
+    if (rc == 0) {
+        c.getinfo(h, kInfoResponseCode, &code);
+        if (is_redirect(static_cast<int>(code))) {
+            const char* loc = nullptr;
+            if (c.getinfo(h, kInfoRedirectUrl, &loc) == 0 && loc) location = loc;
+        }
+    } else {
+        err = sink.tooBig ? "yanit boyut sinirini asiyor" : c.strerror_(rc);
+    }
     if (list) c.slist_free(list);
     c.cleanup(h);
     return rc == 0 ? static_cast<int>(code) : 0;
 }
 #endif
 
-} // namespace
+// Politika + elle yönlendirme: her adımda adres denetlenir, ana makine değişirse kimlik başlıkları düşer.
+int follow(std::string method, const std::string& url0, const std::string* body, std::vector<std::string> headers, Sink& sink,
+           std::string& err, const NetPolicy& pol) {
+    std::string url = url0, from;
+    for (int hop = 0;; ++hop) {
+        if (!net_url_ok(from, url, pol, err)) return 0;
+        std::string loc;
+        const int st = request(method.c_str(), url, body, headers, sink, err, loc);
+        if (!is_redirect(st)) return st;
+        if (hop >= kNetMaxRedirects) return err = "cok fazla yonlendirme", 0;
+        const std::string next = net_resolve_location(url, loc);
+        if (next.empty()) return err = "gecersiz yonlendirme adresi", 0;
+        if (url_host(next) != url_host(url)) {
+            std::vector<std::string> keep;
+            for (const auto& hd : headers) {
+                const std::string l = lower_s(hd);
+                if (l.rfind("authorization:", 0) != 0 && l.rfind("x-ppl-device:", 0) != 0) keep.push_back(hd);
+            }
+            headers.swap(keep);
+        }
+        if (st == 303 || ((st == 301 || st == 302) && method == "POST")) method = "GET", body = nullptr;
+        if (!sink.reset()) return err = "gecici dosya sifirlanamadi", 0;
+        from = url, url = next;
+    }
+}
 
-HttpResult http_get(const std::string& url, const std::vector<std::string>& headers) {
+HttpResult mem_request(const char* method, const std::string& url, const std::string* body, const std::vector<std::string>& h) {
     HttpResult r;
     Sink s;
     s.mem = &r.body;
-    r.status = request("GET", url, nullptr, headers, s, r.err);
+    r.status = follow(method, url, body, h, s, r.err, NetPolicy{});
     if (r.status && !r.ok() && r.err.empty()) r.err = "HTTP " + std::to_string(r.status);
     return r;
+}
+
+} // namespace
+
+std::string net_resolve_location(const std::string& base, const std::string& loc) {
+    if (loc.empty() || loc.size() > 8192) return "";
+    if (loc.rfind("https://", 0) == 0 || loc.rfind("http://", 0) == 0) return loc;
+    const std::size_t scheme = base.find("://");
+    if (scheme == std::string::npos) return "";
+    if (loc.rfind("//", 0) == 0) return base.substr(0, scheme + 1) + loc;  // şemaya göreli
+    const std::size_t pathAt = base.find('/', scheme + 3);
+    const std::string origin = base.substr(0, pathAt);
+    if (loc[0] == '/') return origin + loc;
+    if (loc.find(':') != std::string::npos && loc.find(':') < loc.find_first_of("/?#")) return "";  // başka şema (file:, data:)
+    std::string dir = pathAt == std::string::npos ? "/" : base.substr(pathAt, base.find_first_of("?#", pathAt) - pathAt);
+    dir = dir.substr(0, dir.rfind('/') + 1);
+    return origin + dir + loc;
+}
+
+bool net_url_ok(const std::string& fromUrl, const std::string& url, const NetPolicy& pol, std::string& err) {
+    if (!url_allowed(url, true)) return err = "guvensiz adres reddedildi (yalnizca https): " + url.substr(0, 200), false;
+    if (!fromUrl.empty() && fromUrl.rfind("https://", 0) == 0 && url.rfind("https://", 0) != 0)
+        return err = "https'ten http'ye yonlendirme reddedildi", false;
+    if (!pol.pinHost.empty() && (url.rfind("https://", 0) != 0 || !host_matches(url_host(url), pol.pinHost)))
+        return err = "izin verilmeyen sunucu reddedildi (yalnizca " + pol.pinHost + "): " + url_host(url), false;
+    return true;
+}
+
+HttpResult http_get(const std::string& url, const std::vector<std::string>& headers) {
+    return mem_request("GET", url, nullptr, headers);
 }
 
 HttpResult http_post(const std::string& url, const std::string& body, const std::string& contentType,
                      const std::vector<std::string>& headers) {
-    HttpResult r;
-    Sink s;
-    s.mem = &r.body;
     std::vector<std::string> h = headers;
     h.push_back("Content-Type: " + contentType);
-    r.status = request("POST", url, &body, h, s, r.err);
-    if (r.status && !r.ok() && r.err.empty()) r.err = "HTTP " + std::to_string(r.status);
-    return r;
+    return mem_request("POST", url, &body, h);
 }
 
 HttpResult http_send(const std::string& method, const std::string& url, const std::string& body,
                      const std::string& contentType, const std::vector<std::string>& headers) {
-    HttpResult r;
-    Sink s;
-    s.mem = &r.body;
     std::vector<std::string> h = headers;
     const bool hasBody = !body.empty() || !contentType.empty();
     if (!contentType.empty()) h.push_back("Content-Type: " + contentType);
-    r.status = request(method.c_str(), url, hasBody ? &body : nullptr, h, s, r.err);
-    if (r.status && !r.ok() && r.err.empty()) r.err = "HTTP " + std::to_string(r.status);
-    return r;
+    return mem_request(method.c_str(), url, hasBody ? &body : nullptr, h);
 }
 
 bool http_download(const std::string& url, const fs::path& dst, const std::string& sha1, std::string& err,
-                   const std::atomic<bool>* cancel) {
+                   const std::atomic<bool>* cancel, const NetPolicy* pol) {
+    const NetPolicy p = pol ? *pol : NetPolicy{};
+    if (!net_url_ok("", url, p, err)) return false;
     std::error_code ec;
     fs::create_directories(dst.parent_path(), ec);
     const fs::path tmp = dst.string() + ".part";
 #ifdef _WIN32
-    FILE* f = _wfopen(tmp.wstring().c_str(), L"wb");
+    FILE* f = _wfopen(tmp.wstring().c_str(), L"w+b");
 #else
-    FILE* f = std::fopen(tmp.c_str(), "wb");
+    FILE* f = std::fopen(tmp.c_str(), "w+b");
 #endif
     if (!f) {
         err = "Yazilamadi: " + U(tmp);
@@ -264,7 +378,8 @@ bool http_download(const std::string& url, const fs::path& dst, const std::strin
     s.file = f;
     s.sha = &sha;
     s.cancel = cancel;
-    const int st = request("GET", url, nullptr, {}, s, err);
+    s.limit = p.maxBytes ? p.maxBytes : kNetMaxFileBody;
+    const int st = follow("GET", url, nullptr, {}, s, err, p);
     std::fclose(f);
     if (st < 200 || st >= 300) {
         if (err.empty()) err = "HTTP " + std::to_string(st) + ": " + url;

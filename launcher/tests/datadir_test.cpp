@@ -33,8 +33,10 @@ int main() {
     CHECK(data_dir_for(exe, true, fake_env) == exe);
 
     // Linux: XDG_STATE_HOME (mutlak yol), yoksa ~/.local/state
+#ifndef _WIN32  // "/home/x/.st" Windows'ta mutlak yol sayılmaz (sürücü harfi yok): bu dal yalnızca Linux'ta anlamlı
     g_env = {{"XDG_STATE_HOME", "/home/x/.st"}, {"HOME", "/home/x"}};
     CHECK(data_dir_for(exe, false, fake_env) == P("/home/x/.st") / "photonpulse-launcher");
+#endif
     g_env = {{"XDG_STATE_HOME", "goreli"}, {"HOME", "/home/x"}};
     CHECK(data_dir_for(exe, false, fake_env) == P("/home/x") / ".local" / "state" / "photonpulse-launcher");
 

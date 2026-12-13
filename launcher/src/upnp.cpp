@@ -13,6 +13,7 @@
 #include <cstring>
 #include <random>
 
+#include "secure.h"
 #include "sockutil.h"
 
 #ifdef _WIN32
@@ -196,7 +197,8 @@ std::string ssdp_location(const std::string& response) {
             std::string v = line.substr(9);
             v.erase(0, v.find_first_not_of(" \t"));
             v.erase(v.find_last_not_of(" \t") + 1);
-            return v.rfind("http://", 0) == 0 ? v : "";
+            // v6.2: yalnızca yerel ağdaki (özel IPv4) modem; kontrol karakteri/CRLF içeren adres reddedilir.
+            return v.rfind("http://", 0) == 0 && url_allowed(v, true) ? v : "";
         }
         p = e + 2;
     }
@@ -249,6 +251,8 @@ bool upnp_find_service(const std::string& xml, const std::string& location, std:
                 if (!split_http_url(base, host, port, path)) return false;
                 ctl = "http://" + host + ":" + std::to_string(port) + (ctl[0] == '/' ? "" : "/") + ctl;
             }
+            // v6.2: kontrol adresi, açıklamayı veren modemin kendisinde olmalı (SSRF / başlık ekleme yok).
+            if (!url_allowed(ctl, true) || url_host(ctl) != url_host(location)) return false;
             controlUrl = ctl;
             serviceType = type;
             return true;

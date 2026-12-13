@@ -9,6 +9,7 @@
 #include "json.h"
 #include "launch.h"
 #include "net.h"
+#include "secure.h"
 #include "sha256.h"
 
 #ifndef _WIN32
@@ -92,7 +93,19 @@ bool fetch_all(const std::vector<Item>& items, Job& job, std::string& err) {
     return true;
 }
 
+#ifndef _WIN32
+// Java çalışma ortamındaki sembolik bağ: göreli olmalı ve çözüldüğünde runtime klasöründe kalmalı.
+bool link_target_ok(const fs::path& root, const std::string& path, const std::string& target) {
+    if (target.empty() || target[0] == '/' || target[0] == '\\' || target.find(':') != std::string::npos) return false;
+    const fs::path at = (root / P(path)).parent_path() / P(target);
+    const fs::path norm = at.lexically_normal(), r = root.lexically_normal();
+    const auto rel = norm.lexically_relative(r);
+    return !rel.empty() && *rel.begin() != "..";
+}
+#endif
+
 bool install_vanilla(const fs::path& mc, const McVersion& v, Job& job, Json& vj, std::string& err) {
+    if (!safe_name(v.id)) return err = "Gecersiz surum kimligi: " + v.id, false;  // v6.2: versions/<id> dışına yazılmaz
     const fs::path dir = mc / "versions" / v.id;
     job.stage("Surum bilgisi: " + v.id);
     if (!ensure(v.url, dir / (v.id + ".json"), v.sha1, -1, job, err)) return false;
@@ -109,11 +122,13 @@ bool install_vanilla(const fs::path& mc, const McVersion& v, Job& job, Json& vj,
         if (!rules_allow(lib["rules"])) continue;
         const Json& a = lib["downloads"]["artifact"];
         if (a.type != Json::Obj || a["url"].str().empty()) continue;
+        if (!safe_rel_path(a["path"].str())) return err = "Gecersiz kutuphane yolu: " + a["path"].str(), false;
         items.push_back({a["url"].str(), a["sha1"].str(), static_cast<long long>(a["size"].num(-1)),
                          mc / "libraries" / P(a["path"].str())});
     }
     // Ses/doku dizini ve nesneleri
     const Json& ai = vj["assetIndex"];
+    if (!safe_name(ai["id"].str() + ".json")) return err = "Gecersiz asset dizini: " + ai["id"].str(), false;
     const fs::path idx = mc / "assets" / "indexes" / (ai["id"].str() + ".json");
     if (!ensure(ai["url"].str(), idx, ai["sha1"].str(), static_cast<long long>(ai["size"].num(-1)), job, err)) return false;
     Json aj;
@@ -124,7 +139,7 @@ bool install_vanilla(const fs::path& mc, const McVersion& v, Job& job, Json& vj,
     for (const auto& [name, o] : aj["objects"].o) {
         (void)name;
         const std::string h = o["hash"].str();
-        if (h.size() < 2) continue;
+        if (h.size() != 40 || h.find_first_not_of("0123456789abcdef") != std::string::npos) continue;  // yalnızca SHA-1 adı
         items.push_back({kAssetBase + h.substr(0, 2) + "/" + h, h, static_cast<long long>(o["size"].num(-1)),
                          mc / "assets" / "objects" / h.substr(0, 2) / h});
     }
@@ -148,7 +163,9 @@ bool install_runtime(const fs::path& mc, const std::string& component, Job& job,
     const fs::path root = mc / "runtime" / component / runtime_platform() / component;
     std::vector<Item> items;
     std::error_code ec;
+    if (!safe_name(component)) return err = "Gecersiz Java bileseni: " + component, false;
     for (const auto& [path, f] : man["files"].o) {
+        if (!safe_rel_path(path)) return err = "Gecersiz Java dosya yolu: " + path, false;  // v6.2: runtime dışına yazılmaz
         const std::string type = f["type"].str();
         if (type == "directory") {
             fs::create_directories(root / P(path), ec);
@@ -162,7 +179,8 @@ bool install_runtime(const fs::path& mc, const std::string& component, Job& job,
     if (!fetch_all(items, job, err)) return false;
 #ifndef _WIN32
     for (const auto& [path, f] : man["files"].o)
-        if (f["type"].str() == "link") fs::create_symlink(f["target"].str(), root / path, ec);
+        if (f["type"].str() == "link" && link_target_ok(root, path, f["target"].str()))
+            fs::create_symlink(f["target"].str(), root / path, ec);
 #endif
     if (runtime_java(mc, component).empty()) {
         err = "Java kuruldu ama bulunamadi: " + U(root);
@@ -205,6 +223,7 @@ bool install_loader(const fs::path& mc, const std::string& ver, const std::strin
         std::string base = lib["url"].str("https://maven.fabricmc.net/");
         if (!base.empty() && base.back() != '/') base += '/';
         if (rel.empty()) continue;
+        if (!safe_rel_path(rel) || !url_allowed(base, false)) return err = "Gecersiz yukleyici kutuphanesi: " + base + rel, false;
         items.push_back({base + rel, lib["sha1"].str(), static_cast<long long>(lib["size"].num(-1)), mc / "libraries" / P(rel)});
     }
     job.done = 0, job.total = static_cast<int>(items.size());

@@ -11,6 +11,7 @@
 #include "i18n.h"
 #include "json.h"
 #include "launch.h"
+#include "secure.h"
 #include "sha256.h"
 
 namespace hl {
@@ -126,7 +127,7 @@ bool catalog_valid_id(const std::string& id) {
 
 bool catalog_valid_file(const std::string& f) {
     return !f.empty() && f.size() <= 128 && only(f, "._+-") && f.find("..") == std::string::npos && f.front() != '.' &&
-           lower(f).size() > 4 && lower(f).compare(f.size() - 4, 4, ".jar") == 0;
+           lower(f).size() > 4 && lower(f).compare(f.size() - 4, 4, ".jar") == 0 && safe_name(f);  // safe_name: CON.jar vb.
 }
 
 bool catalog_valid_mc(const std::string& mc) { return !mc.empty() && mc.size() <= 32 && only(lower(mc), ".-") && lower(mc) == mc; }
@@ -218,6 +219,8 @@ bool catalog_parse_pack(const std::string& body, CatalogPack& p, std::string& er
     for (const Json& x : s["quick"].a) {
         QuickCmd c{x["key"].str(), x["cmd"].str()};
         if (!valid_quick_cmd(c.cmd) || (!c.key.empty() && !valid_zoom_key(c.key))) return err = "geçersiz kısa komut", false;
+        std::string why;
+        if (!pack_quick_cmd_safe(c.cmd, &why)) return err = "güvensiz kısa komut: " + why, false;
         p.quick.push_back(c);
     }
     p.bench.avgFps = j["bench"]["avgFps"].num(0), p.bench.low1Fps = j["bench"]["low1Fps"].num(0);

@@ -8,6 +8,7 @@
 
 #include "json.h"
 #include "modscan.h"
+#include "secure.h"
 #include "sha512.h"
 
 namespace hl {
@@ -22,7 +23,11 @@ HttpResult do_post(const StoreNet& n, const std::string& url, const std::string&
 }
 bool do_download(const StoreNet& n, const std::string& url, const fs::path& dst, const std::string& sha1, std::string& err,
                  const std::atomic<bool>* cancel) {
-    return n.download ? n.download(url, dst, sha1, err) : http_download(url, dst, sha1, err, cancel);
+    if (n.download) return n.download(url, dst, sha1, err);
+    NetPolicy pol;  // v6.2: yönlendirmeler dahil yalnızca *.modrinth.com
+    pol.pinHost = "modrinth.com";
+    pol.maxBytes = 512u << 20;
+    return http_download(url, dst, sha1, err, cancel, &pol);
 }
 
 std::string lower(std::string s) {
@@ -165,8 +170,7 @@ bool store_pick_version(const std::string& body, const std::string& mc, const st
 
 bool store_safe_file(const StoreFile& f, std::string& err) {
     const std::string n = lower(f.name);
-    if (n.empty() || f.name.find_first_of("/\\:") != std::string::npos || f.name.find("..") != std::string::npos ||
-        n.size() < 5 || n.compare(n.size() - 4, 4, ".jar") != 0)
+    if (!safe_name(f.name) || f.name.find("..") != std::string::npos || n.size() < 5 || n.compare(n.size() - 4, 4, ".jar") != 0)
         return err = "geçersiz dosya adı: " + f.name, false;
     if (f.url.rfind("https://cdn.modrinth.com/", 0) != 0) return err = "beklenmeyen indirme adresi: " + f.url, false;
     if (f.sha512.size() != 128 || f.sha1.size() != 40) return err = "Modrinth dosya özeti eksik: " + f.name, false;
@@ -271,7 +275,7 @@ bool store_check_updates(const StoreNet& net, const StoreInstalled& inst, const 
 }
 
 bool store_apply_update(const StoreNet& net, const fs::path& userDir, const StoreUpdate& u, std::string& err) {
-    if (u.oldFile.empty() || u.oldFile.find_first_of("/\\:") != std::string::npos || u.oldFile.find("..") != std::string::npos)
+    if (!safe_name(u.oldFile) || u.oldFile.find("..") != std::string::npos)
         return err = "geçersiz dosya adı: " + u.oldFile, false;
     // Önce yenisi iner ve doğrulanır; eski jar ancak sonra .ppl_old/ altına taşınır (indirme başarısızsa dokunulmaz).
     StoreFile f = u.ver.file;

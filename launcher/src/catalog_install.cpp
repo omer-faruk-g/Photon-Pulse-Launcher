@@ -11,6 +11,8 @@
 #include <thread>
 
 #include "launch.h"
+#include "net.h"
+#include "secure.h"
 #include "sha512.h"
 
 namespace hl {
@@ -18,9 +20,13 @@ namespace {
 
 constexpr int kParallel = 4;  // Modrinth CDN'e aynı anda en çok 4 bağlantı
 
-bool do_download(const CatalogNet& n, const std::string& url, const fs::path& dst, const std::string& sha1, std::string& err,
-                 const std::atomic<bool>* cancel) {
-    return n.download ? n.download(url, dst, sha1, err) : http_download(url, dst, sha1, err, cancel);
+// v6.2: ilk adres ve tüm yönlendirmeler *.modrinth.com içinde kalmalı (https), gövde manifestteki boyutu aşamaz.
+bool do_download(const CatalogNet& n, const CatalogMod& m, const fs::path& dst, std::string& err, const std::atomic<bool>* cancel) {
+    if (n.download) return n.download(m.url, dst, m.sha1, err);
+    NetPolicy pol;
+    pol.pinHost = kCatalogCdnHost;
+    pol.maxBytes = static_cast<std::size_t>(m.size);
+    return http_download(m.url, dst, m.sha1, err, cancel, &pol);
 }
 
 std::string lower(std::string s) {
@@ -32,15 +38,17 @@ std::string lower(std::string s) {
 bool fetch_one(const CatalogNet& net, const CatalogMod& m, const fs::path& modsDir, Job* job, bool& reused, std::string& err) {
     std::string e;
     if (!catalog_safe_url(m, e)) return err = e, false;  // manifest zaten denetlendi; yine de son kapı
+    if (!catalog_valid_file(m.file)) return err = "geçersiz dosya adı: " + m.file, false;  // son kapı (Zip Slip / yol aşımı)
     const fs::path dst = modsDir / P(m.file);
     std::error_code ec;
+    if (!path_within(modsDir, dst) || fs::is_symlink(dst, ec)) return err = m.file + ": hedef mod klasörünün dışında", false;
     std::string s256, s512;
     reused = false;
     if (fs::is_regular_file(dst, ec) && static_cast<long long>(fs::file_size(dst, ec)) == m.size &&
         hash_file_256_512(dst, s256, s512) && s256 == m.sha256 && s512 == m.sha512)
         return reused = true, true;
     const fs::path tmp = modsDir / ".ppl_dl" / P(m.file);
-    if (!do_download(net, m.url, tmp, m.sha1, e, job ? &job->cancel : nullptr)) return err = m.file + ": " + e, false;
+    if (!do_download(net, m, tmp, e, job ? &job->cancel : nullptr)) return err = m.file + ": " + e, false;
     const long long got = static_cast<long long>(fs::file_size(tmp, ec));
     if (ec || got != m.size) {
         fs::remove(tmp, ec);
