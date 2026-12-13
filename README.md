@@ -2,7 +2,7 @@
 
 Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft (Fabric): one universal jar for 1.21.4, 1.21.7-1.21.8, 1.21.11 and 26.4, on Windows, Linux and Android ARM64.
 
-Core version: **v6.3.0** (launcher + HybridEngine 6.3.0: PPL Guard, LAN Fair-Play, Pro Client UI; see [docs/pplg.md](docs/pplg.md). Security hardening: [docs/security.md](docs/security.md))
+Core version: **v6.4.0** (launcher + HybridEngine 6.4.0: v6.3 PPL Guard, LAN Fair-Play, Pro Client UI + v6.4 security hardening; see [docs/pplg.md](docs/pplg.md). Security hardening: [docs/security.md](docs/security.md))
 
 [English](#english) | [Türkçe](#türkçe)
 
@@ -34,6 +34,13 @@ If you find this project useful, you can support its development on **[Buy Me a 
 | `mobile/` | Bash | Android ARM64 (NDK) engine build and ARM64 tests; guide for Zalith / PojavLauncher |
 | `bundled_modpack/` | config | Configuration and manifest of the bundled performance modpack |
 | `tools/` | PowerShell / Bash | Build and install scripts |
+
+### What's new in v6.4
+
+- **Security audit and hardening** of everything added in v6.3, plus a re-check of v6.2 (paths, downloads, commands, memory, tokens). Details in [docs/security.md](docs/security.md)
+- Multi-core culling: fixed a race where a late worker thread could write into the previous call's visibility buffer (memory corruption risk). Verified with ThreadSanitizer
+- PPL Guard: Quarantine and Delete only work on a regular file inside the folder you scanned (a fake antivirus output line, `..` or a symlink cannot point them elsewhere). Quarantine never deletes the original if the copy is incomplete, and Restore checks SHA-256 and never writes through a symlink. Correct Windows argument quoting for Defender
+- Fair-Play: the guest only signs a 16-byte challenge, the host rejects malformed mod lists (control characters, more than 1024 mods, unsorted) and keeps pending challenges in a small, expiring table
 
 ### What's new in v6.3
 
@@ -220,6 +227,13 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
 | `mobile/` | Bash | Android ARM64 (NDK) motor derlemesi ve ARM64 testleri; Zalith / PojavLauncher rehberi |
 | `bundled_modpack/` | config | Paketle gelen performans modpack'inin ayarları ve manifesti |
 | `tools/` | PowerShell / Bash | Derleme ve kurulum betikleri |
+
+### v6.4'teki yenilikler
+
+- v6.3'te gelen her şeyin **güvenlik denetimi ve sertleştirmesi**, ayrıca v6.2 yüzeylerinin (yollar, indirmeler, komutlar, bellek, jetonlar) yeniden denetimi. Ayrıntılar: [docs/security.md](docs/security.md)
+- Çok çekirdekli culling: geç uyanan bir iş parçacığının bir önceki çağrının görünürlük tamponuna yazabildiği yarış durumu düzeltildi (bellek bozulması riski). ThreadSanitizer ile doğrulandı
+- PPL Guard: Karantinaya Al ve Sil yalnızca taradığın klasörün içindeki sıradan bir dosyada çalışır (sahte antivirüs çıktısı, `..` ya da sembolik bağ onları başka yere yönlendiremez). Kopya eksikse asıl dosya silinmez; Geri Yükle SHA-256'yı denetler ve sembolik bağın üzerinden yazmaz. Defender için Windows argüman tırnaklaması düzeltildi
+- Fair-Play: konuk yalnızca 16 baytlık meydan okumayı imzalar; dünya sahibi biçim dışı mod listesini (denetim karakteri, 1024'ten çok mod, sırasız) reddeder ve bekleyen el sıkışmaları küçük, süreli bir tabloda tutar
 
 ### v6.3'teki yenilikler
 

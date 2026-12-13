@@ -5,7 +5,9 @@
 #include <string>
 
 #include "guard.h"
+#include "json.h"
 #include "quarantine.h"
+#include "sha256.h"
 
 using namespace hl;
 
@@ -14,6 +16,8 @@ static void check(bool ok, const char* what) {
     std::printf("%s %s\n", ok ? "OK  " : "HATA", what);
     if (!ok) ++g_fail;
 }
+
+static std::string json_escape_q(const std::string& v) { return "\"" + json_escape(v) + "\""; }
 
 static std::string slurp(const fs::path& p) {
     std::ifstream f(p, std::ios::binary);
@@ -42,7 +46,47 @@ int main() {
     check(b && b->rules.size() == 1 && b->rules[0].inner == "b.jar!/X.class" && b->sha256 == "aa", "kural + ic yol + sha");
     check(r.findings[0].level == "malware" && r.findings[1].level == "malware", "zararlilar ustte");
     check(r.sum.done && r.sum.osRan && r.sum.malware == 2 && r.sum.osEngine == "Microsoft Defender", "done ozeti");
-    check(guard_vt_url("ab12") == "https://www.virustotal.com/gui/file/ab12", "VirusTotal adresi");
+    const std::string h64(64, 'a');
+    check(guard_vt_url(h64) == "https://www.virustotal.com/gui/file/" + h64, "VirusTotal adresi");
+    // v6.4 negatif: özet olmayan değer adrese eklenmez (sahte "sha256" ile başka bir sayfa açılamaz).
+    check(guard_vt_url("ab12").empty() && guard_vt_url(std::string(63, 'a') + "/").empty() &&
+              guard_vt_url(std::string(64, 'g')).empty(), "VT: 64 hex olmayan ozet reddedildi");
+
+    // v6.4 negatif: hedef dışı bulgu (sahte clamscan satırı, ".." ile kaçış) karta dönüşmez; Karantina/Sil yalnızca
+    // hedefin içindeki sıradan dosyada mümkündür.
+    {
+        const fs::path t = fs::temp_directory_path() / "ppl_guard_hedef";
+        std::error_code e;
+        fs::remove_all(t, e);
+        fs::create_directories(t / "mods");
+        std::ofstream(t / "mods" / "a.jar", std::ios::binary) << "x";
+        std::ofstream(t / "disarida.txt", std::ios::binary) << "korunmali";
+        GuardReport g;
+        g.targets.push_back(U(t / "mods"));
+        auto fnd = [&](const std::string& path) {
+            return std::string(R"({"ev":"finding","engine":"clamav","level":"malware","threat":"X","path":)") + json_escape_q(path) + "}";
+        };
+        guard_apply_line(g, fnd(U(t / "mods" / "a.jar")));
+        guard_apply_line(g, fnd(U(t / "disarida.txt")));
+        guard_apply_line(g, fnd(U(t / "mods") + "/../disarida.txt"));
+        guard_apply_line(g, fnd(U(t / "mods") + "/x.jar\n" + U(t / "disarida.txt")));
+        guard_apply_line(g, fnd("/etc/passwd"));
+        check(g.findings.size() == 1 && g.findings[0].path == U(t / "mods" / "a.jar"), "hedef disi / '..' / satir sonu iceren bulgular atildi");
+        std::string why;
+        check(guard_path_actionable(g, U(t / "mods" / "a.jar"), &why), "hedefteki sıradan dosya: islem izinli");
+        check(!guard_path_actionable(g, U(t / "disarida.txt"), &why), "hedef disi dosya: Karantina/Sil reddedildi");
+        check(!guard_path_actionable(g, U(t / "mods") + "/../disarida.txt", &why), "'..' ile hedef disi: reddedildi");
+#ifndef _WIN32
+        fs::create_symlink(t / "disarida.txt", t / "mods" / "bag.jar", e);
+        check(!e && !guard_path_actionable(g, U(t / "mods" / "bag.jar"), &why), "hedefteki sembolik bag: reddedildi");
+        fs::create_directory_symlink(t, t / "mods" / "dongu", e);
+        check(!e && !guard_path_actionable(g, U(t / "mods" / "dongu" / "disarida.txt"), &why), "klasor bagi ile disari cikis: reddedildi");
+#endif
+        check(!guard_path_actionable(g, U(t / "mods" / "yok.jar"), &why), "olmayan dosya: reddedildi");
+        GuardReport bos;
+        check(!guard_path_actionable(bos, U(t / "mods" / "a.jar"), &why), "hedefsiz rapor: islem yok");
+        fs::remove_all(t, e);
+    }
 
     // Karantina döngüsü (geçici klasörde; gerçek veri klasörüne dokunulmaz).
     const fs::path tmp = fs::temp_directory_path() / "ppl_guard_test";
@@ -69,6 +113,35 @@ int main() {
     fs::remove(src, ec);
     check(quarantine_restore(id, err, q) && slurp(src) == body, "geri yukle: baytlar ayni");
     check(quarantine_list(q).empty(), "geri yuklenince listeden cikti");
+    // v6.4 negatif: geri yükleme hedefinde (boşa çıkmış) sembolik bağ varsa üzerinden yazılmaz; .pplq değiştirilmişse
+    // (SHA-256 tutmuyor) geri yüklenmez.
+    {
+        Sha256 hs;
+        hs.update(body.data(), body.size());
+        const std::string sha = hs.hex();
+        check(quarantine_add(src, sha, "x", "malware", id, err, q), "ozetli karantina");
+#ifndef _WIN32
+        const fs::path hedef = tmp / "bag-hedefi.txt";
+        fs::create_symlink(hedef, src, ec);
+        check(!ec && !quarantine_restore(id, err, q) && !fs::exists(hedef), "bosa cikmis sembolik bag uzerinden geri yazilmadi");
+        fs::remove(src, ec);
+#endif
+        {
+            std::fstream f(q / (id + ".pplq"), std::ios::in | std::ios::out | std::ios::binary);
+            f.seekp(3);
+            f.put('\x00');
+        }
+        check(!quarantine_restore(id, err, q) && !fs::exists(src) && quarantine_list(q).size() == 1,
+              "degistirilmis karantina kopyasi geri yuklenmedi (SHA-256)");
+        check(quarantine_remove(id, err, q) && quarantine_list(q).empty(), "bozuk kopya kalici silindi");
+        // index.json elle bozulsa da kimlik klasör dışına çıkamaz ve göreli asıl yol kabul edilmez.
+        std::ofstream(q / "index.json") << R"({"items":[{"id":"../../../../tmp/x","orig":"/tmp/a"},)"
+                                           R"({"id":"0123456789abcdef0123456789abcdef","orig":"goreli/yol.jar"}]})";
+        check(quarantine_list(q).size() == 1, "index.json: gecersiz kimlik atlandi");
+        check(!quarantine_restore("0123456789abcdef0123456789abcdef", err, q) && !fs::exists("goreli"), "goreli asil yol reddedildi");
+        fs::remove(q / "index.json", ec);
+        std::ofstream(src, std::ios::binary) << body;  // karantinaya giden dosya, son adım için yeniden
+    }
     check(quarantine_add(src, "aa", "x", "suspicious", id, err, q) && quarantine_remove(id, err, q), "kalici sil");
     check(quarantine_list(q).empty() && !fs::exists(src), "silindi");
     fs::remove_all(tmp, ec);

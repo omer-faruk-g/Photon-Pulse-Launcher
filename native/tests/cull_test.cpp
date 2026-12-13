@@ -11,8 +11,8 @@
 #ifdef _WIN32
 #include <malloc.h>
 #else
-// Linux: aligned_alloc (boyut hizanın katı olmalı; tüm çağrılar 64'ün katı).
-static void* _aligned_malloc(std::size_t n, std::size_t a) { return std::aligned_alloc(a, n); }
+// Linux: aligned_alloc (boyut hizanın katı olmalı; v6.4: maske boyutu 64'ün katı olmayabilir, yukarı yuvarlanır).
+static void* _aligned_malloc(std::size_t n, std::size_t a) { return std::aligned_alloc(a, (n + a - 1) / a * a); }
 #endif
 
 #include "../src/cull.h"
@@ -203,9 +203,54 @@ int main() {
     const double tMt = bench_ns([&] { cull_mt(simd, f, b.axis, kCount, ma); });
     std::printf("[4] cok cekirdek (%u isci): %s | %.1f us | tek cekirdege gore x%.1f\n", cull_mt_workers(),
                 ok4 ? "OK" : "BASARISIZ", tMt / 1000, tAvx / tMt);
+
+    // 5) v6.4 güvenlik: art arda gelen çağrılar her seferinde YENİ tamponla (oyun tamponu büyütüp eskisini bırakabilir).
+    // Geç uyanan bir işçi eski işin işaretçisiyle yeni işin bloklarını yazamamalı. Önceki tampon her çağrıdan sonra
+    // 0xEE ile doldurulup serbest bırakılır; maske dışına (koruma baytları) yazılırsa ya da sonuç farklıysa hata.
+    // ThreadSanitizer derlemesinde (docs/security.md, "Testler") veri yarışı da yakalanır.
+    bool ok5 = true;
+    std::mt19937 r5(77);
+    for (int k = 0; k < 400 && ok5; ++k) {
+        const std::uint32_t n = kCullMtMin + static_cast<std::uint32_t>(r5() % (kCount - kCullMtMin));
+        const std::uint32_t mb = (n + 7) / 8;
+        auto* m1 = static_cast<std::uint8_t*>(std::malloc(mb + 64));
+        auto* m2 = static_cast<std::uint8_t*>(std::malloc(mb));
+        std::memset(m1, 0xC3, mb + 64);
+        const Frustum fk = camera_frustum(U(rng) * 8, 70 + U(rng) * 30, U(rng) * 8, U(rng) * 3.14159f, U(rng) * 1.4f);
+        cull_mt(simd, fk, b.axis, n, m1, 1 + static_cast<unsigned>(k % 4));
+        simd(fk, b.axis, n, m2);
+        if (std::memcmp(m1, m2, mb) != 0) { std::printf("  HATA: ardisik cagri farki n=%u\n", n); ok5 = false; }
+        for (int g = 0; g < 64; ++g)
+            if (m1[mb + g] != 0xC3) { std::printf("  HATA: maske disina yazildi n=%u\n", n); ok5 = false; break; }
+        std::memset(m1, 0xEE, mb + 64);
+        std::free(m1);
+        std::free(m2);
+    }
+    std::printf("[5] ardisik cagri + koruma baytlari (400 tur): %s\n", ok5 ? "OK" : "BASARISIZ");
+    // Küçük işler (2 blok) art arda: çağıran iş parçacığı çoğu zaman işi işçiler uyanmadan bitirir, böylece "geç uyanan
+    // işçi" yolu binlerce kez denenir. Her turda maske tamponu değişir (iki tampon dönüşümlü, biri hep çöp doldurulur).
+    bool ok6 = true;
+    {
+        const std::uint32_t n = kCullMtMin;
+        std::uint8_t* bufs[2] = {static_cast<std::uint8_t*>(std::malloc(n / 8 + 64)), static_cast<std::uint8_t*>(std::malloc(n / 8 + 64))};
+        auto* ref = static_cast<std::uint8_t*>(std::malloc(n / 8));
+        simd(f, b.axis, n, ref);
+        for (int k = 0; k < 20000 && ok6; ++k) {
+            std::uint8_t* cur = bufs[k & 1];
+            std::uint8_t* old = bufs[(k + 1) & 1];
+            std::memset(cur, 0xC3, n / 8 + 64);
+            std::memset(old, 0xC3, n / 8 + 64);
+            cull_mt(simd, f, b.axis, n, cur, 4);
+            if (std::memcmp(cur, ref, n / 8) != 0) ok6 = false;
+            for (std::uint32_t g = 0; g < n / 8 + 64 && ok6; ++g)
+                if (old[g] != 0xC3) ok6 = false;  // önceki turun tamponuna sonradan yazıldı
+        }
+        std::free(bufs[0]), std::free(bufs[1]), std::free(ref);
+    }
+    std::printf("[6] gec uyanan isci + tampon degisimi (20000 tur): %s\n", ok6 ? "OK" : "BASARISIZ");
     cull_mt_shutdown();
 
-    const bool all = ok && ok2 && ok4;
+    const bool all = ok && ok2 && ok4 && ok5 && ok6;
     std::printf("%s\n", all ? "SONUC: BASARILI" : "SONUC: BASARISIZ");
     return all ? 0 : 1;
 }

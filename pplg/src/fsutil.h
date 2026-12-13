@@ -20,4 +20,12 @@ bool read_file(const fs::path& p, std::string& out, std::uintmax_t maxBytes);
 // launcher pplg'yi zaten kapatır; bu yalnızca tarama sırasında masaüstünü akıcı tutar.
 void lower_priority();
 
+// v6.4: p, base'in içinde mi (ya da kendisi mi)? İki yol da mutlak/kanonik biçime çevrilir (".." ve sembolik bağlar
+// çözülür). OS motorunun (Defender/ClamAV) bildirdiği yol tarama hedefi dışındaysa bulgu yok sayılır.
+bool path_inside(const fs::path& base, const fs::path& p);
+
+// v6.4: Windows komut satırı için tek argümanı CommandLineToArgvW kurallarıyla tırnaklar (sondaki ters eğik çizgiler
+// ve gömülü tırnak doğru kaçar). Böylece "C:\klasor\" gibi bir hedef sonraki argümanları yutamaz.
+std::wstring quote_windows_arg(const std::wstring& a);
+
 } // namespace pplg

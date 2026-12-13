@@ -50,6 +50,13 @@ void guard_apply_line(GuardReport& r, const std::string& line);
 // pplg ikilisi: launcher'ın klasöründe pplg.exe / pplg.
 fs::path pplg_path();
 
+// v6.4: p, tarama hedeflerinden birinin içinde mi (ya da kendisi mi)? ".." ve sembolik bağlar çözülür; Windows'ta
+// büyük/küçük harf duyarsız. guard_apply_line hedef dışı bulguları atar.
+bool guard_within_targets(const std::vector<std::string>& targets, const std::string& path);
+// v6.4: Karantinaya Al / Sil yalnızca bu true ise yapılır: yol raporun hedeflerinden birinin içinde ve şu an sıradan
+// bir dosya (sembolik bağ, klasör ya da aygıt değil). why: reddetme nedeni.
+bool guard_path_actionable(const GuardReport& r, const std::string& path, std::string* why = nullptr);
+
 class GuardScan {
 public:
     ~GuardScan() { cancel(); }
@@ -82,7 +89,8 @@ struct GuardUi {
     std::string status;          // son kullanıcı işleminin sonucu
 };
 
-// Rapor kartında gösterilen VirusTotal bağlantısı (dosya yüklenmez, yalnızca özet aranır).
+// Rapor kartında gösterilen VirusTotal bağlantısı (dosya yüklenmez, yalnızca özet aranır). v6.4: özet 64 haneli
+// onaltılık değilse boş döner (düğme gizlenir).
 std::string guard_vt_url(const std::string& sha256);
 
 } // namespace hl

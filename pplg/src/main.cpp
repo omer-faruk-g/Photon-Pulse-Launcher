@@ -19,7 +19,7 @@
 
 namespace {
 
-constexpr const char* kVersion = "6.3.0";
+constexpr const char* kVersion = "6.4.0";
 
 void out_line(const std::string& s) {
     std::fwrite(s.data(), 1, s.size(), stdout);
@@ -30,7 +30,7 @@ void out_line(const std::string& s) {
 int run(const std::vector<std::string>& args) {
     using namespace pplg;
     if (args.empty() || args[0] == "--help" || args[0] == "-h") {
-        std::puts("PPL Guard (pplg) " "6.3.0" "\nKullanim: pplg scan [--no-os] <yol>... | pplg rules | pplg --version");
+        std::puts("PPL Guard (pplg) " "6.4.0" "\nKullanim: pplg scan [--no-os] [--] <yol>... | pplg rules | pplg --version");
         return args.empty() ? kError : kClean;
     }
     if (args[0] == "--version") return std::printf("pplg %s\n", kVersion), kClean;
@@ -45,8 +45,13 @@ int run(const std::vector<std::string>& args) {
 
     ScanOptions opt;
     std::string targets = "[";
+    bool onlyPaths = false;  // v6.4: "--" sonrası her şey yoldur ("-" ile başlayan klasör adı bayrak sanılmaz)
     for (std::size_t i = 1; i < args.size(); ++i) {
-        if (args[i] == "--no-os") {
+        if (!onlyPaths && args[i] == "--") {
+            onlyPaths = true;
+            continue;
+        }
+        if (!onlyPaths && args[i] == "--no-os") {
             opt.osEngine = false;
             continue;
         }

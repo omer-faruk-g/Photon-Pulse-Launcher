@@ -47,6 +47,12 @@ public final class FairPlayProof {
         }
     }
 
+    /**
+     * v6.4: istemci yalnızca tam 16 baytlık nonce'u imzalar. Kötü niyetli bir sunucunun boş ya da dev nonce ile
+     * imzalayıcıyı istisnaya düşürmesi (bağlantı iş parçacığında çökme) engellenir.
+     */
+    public static boolean validNonce(byte[] nonce) { return nonce != null && nonce.length == NONCE_BYTES; }
+
     public static boolean verify(byte[] nonce, String canonical, byte[] mac) {
         return mac != null && nonce != null && nonce.length == NONCE_BYTES && MessageDigest.isEqual(sign(nonce, canonical), mac);
     }

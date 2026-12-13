@@ -55,6 +55,41 @@ bool read_file(const fs::path& p, std::string& out, std::uintmax_t maxBytes) {
     return true;
 }
 
+bool path_inside(const fs::path& base, const fs::path& p) {
+    std::error_code e1, e2;
+    const fs::path b = fs::weakly_canonical(fs::absolute(base, e1), e1);
+    const fs::path q = fs::weakly_canonical(fs::absolute(p, e2), e2);
+    if (e1 || e2 || b.empty() || q.empty()) return false;
+    auto bi = b.begin(), qi = q.begin();
+    for (; bi != b.end(); ++bi, ++qi) {
+        if (bi->empty()) continue;  // "/a/b/" sonundaki boş parça
+        if (qi == q.end()) return false;
+#ifdef _WIN32
+        if (lower(to_utf8(*bi)) != lower(to_utf8(*qi))) return false;  // NTFS büyük/küçük harf duyarsız
+#else
+        if (*bi != *qi) return false;
+#endif
+    }
+    return true;
+}
+
+std::wstring quote_windows_arg(const std::wstring& a) {
+    std::wstring o = L"\"";
+    std::size_t bs = 0;
+    for (const wchar_t c : a) {
+        if (c == L'\\') {
+            ++bs;
+            continue;
+        }
+        if (c == L'"') o.append(bs * 2 + 1, L'\\');
+        else o.append(bs, L'\\');
+        bs = 0;
+        o += c;
+    }
+    o.append(bs * 2, L'\\');  // kapanış tırnağından önceki ters eğik çizgiler ikilenir
+    return o + L'"';
+}
+
 void lower_priority() {
 #ifdef _WIN32
     SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);

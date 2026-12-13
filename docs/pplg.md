@@ -11,7 +11,7 @@ costs 0 CPU / RAM during play. The process runs at below-normal priority (Window
 ### Commands
 
 ```
-pplg scan [--no-os] <file-or-folder>...   # JSON lines on stdout, exit 0 clean, 1 suspicious, 2 malware, 3 error
+pplg scan [--no-os] [--] <file-or-folder>...# JSON lines on stdout, exit 0 clean, 1 suspicious, 2 malware, 3 error
 pplg rules                                # list embedded rules
 pplg --version
 ```

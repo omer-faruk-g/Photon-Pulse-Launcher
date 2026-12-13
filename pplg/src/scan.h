@@ -33,6 +33,10 @@ struct Verdict {
 // Bellekteki tek bir dosyayı değerlendirir (test için de kullanılır).
 Verdict scan_buffer(const YaraEngine& y, const std::string& data, const ScanOptions& opt, std::string& err);
 
+// v6.4: OS motorunun bildirdiği yol kabul edilir mi: mutlak, satır sonu içermez, sıradan dosya (sembolik bağ değil)
+// ve tarama hedeflerinden birinin içinde.
+bool os_hit_acceptable(const std::string& path, const std::vector<fs::path>& targets);
+
 enum ExitCode { kClean = 0, kSuspicious = 1, kMalware = 2, kError = 3 };
 
 int run_scan(const ScanOptions& opt, const YaraEngine& y, const std::function<void(const std::string&)>& emit,

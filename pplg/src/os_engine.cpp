@@ -2,6 +2,7 @@
 // Linux'ta PR_SET_PDEATHSIG. Böylece launcher pplg'yi kapattığında Defender/ClamAV taraması da durur.
 #include "os_engine.h"
 
+#include <algorithm>
 #include <cctype>
 #include <chrono>
 #include <cstdlib>
@@ -30,6 +31,13 @@ std::string trim(const std::string& s) {
     return s.substr(a, b - a);
 }
 
+// v6.4: alt süreç çıktısı en çok bu kadar tutulur (fazlası atılır, süreç yine sonuna kadar beklenir).
+constexpr std::size_t kMaxOutput = 32u << 20;
+
+void append_capped(std::string& out, const char* buf, std::size_t n) {
+    if (out.size() < kMaxOutput) out.append(buf, std::min(n, kMaxOutput - out.size()));
+}
+
 // Komutu çalıştırır, stdout+stderr'i toplar. Dönüş: çıkış kodu, -1 başlatılamadı, -2 iptal.
 int run_capture(const std::vector<std::string>& argv, std::string& out, const std::function<bool()>& cancelled) {
 #ifdef _WIN32
@@ -37,7 +45,7 @@ int run_capture(const std::vector<std::string>& argv, std::string& out, const st
     for (const std::string& a : argv) {
         const std::wstring w = from_utf8(a).native();
         if (!cmd.empty()) cmd += L' ';
-        cmd += L'"' + w + L'"';
+        cmd += quote_windows_arg(w);  // v6.4: sondaki "\" sonraki argümanı yutmasın
     }
     SECURITY_ATTRIBUTES sa{sizeof(sa), nullptr, TRUE};
     HANDLE rd = nullptr, wr = nullptr;
@@ -70,7 +78,7 @@ int run_capture(const std::vector<std::string>& argv, std::string& out, const st
         DWORD avail = 0;
         if (PeekNamedPipe(rd, nullptr, 0, nullptr, &avail, nullptr) && avail > 0) {
             DWORD got = 0;
-            if (ReadFile(rd, buf, sizeof(buf), &got, nullptr) && got > 0) out.append(buf, got);
+            if (ReadFile(rd, buf, sizeof(buf), &got, nullptr) && got > 0) append_capped(out, buf, got);
             continue;
         }
         if (cancelled && cancelled()) {
@@ -81,7 +89,7 @@ int run_capture(const std::vector<std::string>& argv, std::string& out, const st
             DWORD got = 0;
             while (PeekNamedPipe(rd, nullptr, 0, nullptr, &avail, nullptr) && avail > 0 &&
                    ReadFile(rd, buf, sizeof(buf), &got, nullptr) && got > 0)
-                out.append(buf, got);
+                append_capped(out, buf, got);
             DWORD code = 0;
             GetExitCodeProcess(pi.hProcess, &code);
             rc = static_cast<int>(code);
@@ -117,7 +125,7 @@ int run_capture(const std::vector<std::string>& argv, std::string& out, const st
         if (poll(&p, 1, 100) > 0) {
             const ssize_t n = read(fds[0], buf, sizeof(buf));
             if (n > 0) {
-                out.append(buf, static_cast<std::size_t>(n));
+                append_capped(out, buf, static_cast<std::size_t>(n));
                 continue;
             }
         }
@@ -129,7 +137,7 @@ int run_capture(const std::vector<std::string>& argv, std::string& out, const st
         int st = 0;
         if (waitpid(pid, &st, WNOHANG) == pid) {
             ssize_t n;
-            while ((n = read(fds[0], buf, sizeof(buf))) > 0) out.append(buf, static_cast<std::size_t>(n));
+            while ((n = read(fds[0], buf, sizeof(buf))) > 0) append_capped(out, buf, static_cast<std::size_t>(n));
             rc = WIFEXITED(st) ? WEXITSTATUS(st) : 128 + WTERMSIG(st);
             break;
         }

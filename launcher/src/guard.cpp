@@ -22,11 +22,52 @@ std::string key_of(const std::string& path) {
 
 int rank(const std::string& l) { return l == "malware" ? 2 : l == "suspicious" ? 1 : 0; }
 
+// pplg'nin tek bir JSON satırı en çok bu kadar olabilir; daha uzunu bozuk sayılıp atılır (bellek şişmesin).
+constexpr std::size_t kMaxLine = 1u << 20;
+
+bool inside(const fs::path& base, const fs::path& p) {
+    std::error_code e1, e2;
+    const fs::path b = fs::weakly_canonical(fs::absolute(base, e1), e1);
+    const fs::path q = fs::weakly_canonical(fs::absolute(p, e2), e2);
+    if (e1 || e2 || b.empty() || q.empty()) return false;
+    auto bi = b.begin(), qi = q.begin();
+    for (; bi != b.end(); ++bi, ++qi) {
+        if (bi->empty()) continue;  // sondaki ayırıcı
+        if (qi == q.end() || key_of(U(*bi)) != key_of(U(*qi))) return false;
+    }
+    return true;
+}
+
 } // namespace
+
+bool guard_within_targets(const std::vector<std::string>& targets, const std::string& path) {
+    if (path.empty() || path.find_first_of("\r\n") != std::string::npos) return false;
+    for (const std::string& t : targets)
+        if (!t.empty() && inside(P(t), P(path))) return true;
+    return false;
+}
+
+bool guard_path_actionable(const GuardReport& r, const std::string& path, std::string* why) {
+    auto no = [&](const char* m) {
+        if (why) *why = m;
+        return false;
+    };
+    if (!guard_within_targets(r.targets, path)) return no("dosya tarama hedefinin dışında");
+    std::error_code ec;
+    const fs::file_status st = fs::symlink_status(P(path), ec);
+    if (ec || !fs::exists(st)) return no("dosya artık yok");
+    if (!fs::is_regular_file(st)) return no("sıradan bir dosya değil (sembolik bağ ya da klasör)");
+    return true;
+}
 
 fs::path pplg_path() { return exe_dir() / (is_windows() ? "pplg.exe" : "pplg"); }
 
-std::string guard_vt_url(const std::string& sha256) { return "https://www.virustotal.com/gui/file/" + sha256; }
+std::string guard_vt_url(const std::string& sha256) {
+    if (sha256.size() != 64) return {};
+    for (const char c : sha256)
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) return {};
+    return "https://www.virustotal.com/gui/file/" + sha256;
+}
 
 void guard_apply_line(GuardReport& r, const std::string& line) {
     Json j;
@@ -46,6 +87,8 @@ void guard_apply_line(GuardReport& r, const std::string& line) {
     } else if (ev == "finding") {
         const std::string path = j["path"].str();
         if (path.empty()) return;
+        // v6.4: hedef dışı yol (bozuk/sahte OS motoru çıktısı) karta dönüşmez; böylece Karantina/Sil'e de ulaşmaz.
+        if (!r.targets.empty() && !guard_within_targets(r.targets, path)) return;
         GuardFinding* f = nullptr;
         for (GuardFinding& x : r.findings)
             if (key_of(x.path) == key_of(path)) f = &x;
@@ -102,6 +145,7 @@ bool GuardScan::start(const std::vector<fs::path>& targets, bool osEngine, std::
         fs::remove(out, e2);
         std::vector<std::string> argv = {U(exe), "scan"};
         if (!osEngine) argv.push_back("--no-os");
+        argv.push_back("--");  // v6.4: bundan sonrası yalnızca yol ("-" ile başlayan klasör adı bayrak sanılmaz)
         for (const fs::path& t : targets) argv.push_back(U(t));
         std::string err;
         ProcHandle h = 0;
@@ -136,9 +180,10 @@ bool GuardScan::start(const std::vector<fs::path>& targets, bool osEngine, std::
             if (any) {
                 std::lock_guard<std::mutex> l(st->m);
                 while ((nl = pending.find('\n')) != std::string::npos) {
-                    guard_apply_line(st->rep, pending.substr(0, nl));
+                    if (nl <= kMaxLine) guard_apply_line(st->rep, pending.substr(0, nl));
                     pending.erase(0, nl + 1);
                 }
+                if (pending.size() > kMaxLine) pending.clear();  // satır sonu gelmeyen dev satır atılır
             }
             if (any && wake) wake();
             if (!finished) std::this_thread::sleep_for(std::chrono::milliseconds(150));

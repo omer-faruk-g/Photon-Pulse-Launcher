@@ -34,6 +34,16 @@ std::string hits_json(const Verdict& v) {
 
 } // namespace
 
+bool os_hit_acceptable(const std::string& path, const std::vector<fs::path>& targets) {
+    if (path.empty() || path.find_first_of("\r\n") != std::string::npos) return false;
+    const fs::path p = from_utf8(path);
+    std::error_code ec;
+    if (!p.is_absolute() || !fs::is_regular_file(fs::symlink_status(p, ec)) || ec) return false;
+    for (const fs::path& t : targets)
+        if (path_inside(t, p)) return true;
+    return false;
+}
+
 Verdict scan_buffer(const YaraEngine& y, const std::string& data, const ScanOptions& opt, std::string& err) {
     Verdict v;
     std::set<std::string> seen;
@@ -142,6 +152,13 @@ int run_scan(const ScanOptions& opt, const YaraEngine& y, const std::function<vo
         const OsResult r = os_scan(scanned, cancelled);
         osEngine = r.engine, osNote = r.note, osAvail = r.available, osRan = r.ran;
         for (const OsHit& h : r.hits) {
+            // v6.4: OS motorunun çıktısı metindir; Linux'ta dosya adı satır sonu içerebilir ve clamscan çıktısında sahte
+            // "<yol>: X FOUND" satırı üretebilir. Launcher bulguyu Karantina/Sil'e bağladığından, tarama hedefi dışındaki
+            // ya da sıradan dosya olmayan (sembolik bağ, klasör) her yol yok sayılır.
+            if (!os_hit_acceptable(h.path, scanned)) {
+                emit(JObj().str("ev", "error").str("path", h.path).str("msg", "OS motoru hedef disi yol bildirdi, yok sayildi").done());
+                continue;
+            }
             if (!flagged.count(lower(h.path))) ++malware;
             std::string sha, data;
             if (read_file(from_utf8(h.path), data, opt.maxFileBytes)) sha = sha256_hex(data);

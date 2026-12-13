@@ -93,6 +93,8 @@ int main(int argc, char** argv) {
     if (!err.empty()) std::printf("  %s\n", err.c_str());
     check(y.rule_count() >= 15, "en az 15 kural");
     check(embedded_rules().find("rule PPLG_Fractureiser_Markers") != std::string::npos, "kural metni cozulur");
+    // v6.4: kurallar hiçbir libyara modülü (pe, elf, math...) içe aktarmaz; modül ayrıştırıcıları taranan veriye dokunmaz.
+    check(embedded_rules().find("import \"") == std::string::npos, "kurallar modul ice aktarmaz (pe/elf ayristirici kapali)");
 
     // 1) Temiz mod
     const std::string clean = make_zip({{"fabric.mod.json", kMeta},
@@ -164,6 +166,37 @@ int main(int argc, char** argv) {
     const auto ch = parse_clamscan("/home/a/mods/x.jar: Java.Malware.Fractureiser-1 FOUND\n/home/a/ok.jar: OK\n");
     check(ch.size() == 1 && ch[0].path == "/home/a/mods/x.jar" && ch[0].threat == "Java.Malware.Fractureiser-1",
           "clamscan ciktisi ayristirilir");
+
+    // 7b) v6.4 negatif: dosya adına gömülü satır sonu clamscan çıktısında sahte "FOUND" satırı üretir. Ayrıştırıcı onu
+    // görür, ama os_hit_acceptable hedef dışı / olmayan / sembolik bağ yolları reddeder (Karantina/Sil'e ulaşmaz).
+    {
+        const fs::path t = fs::temp_directory_path() / "pplg_test_hedef";
+        std::error_code e;
+        fs::remove_all(t, e);
+        fs::create_directories(t / "mods");
+        std::ofstream(t / "mods" / "a.jar", std::ios::binary) << "x";
+        std::ofstream(t / "disarida.txt", std::ios::binary) << "x";
+        const std::string tm = to_utf8(t / "mods");
+        const auto sp = parse_clamscan(tm + "/kotu\n" + to_utf8(t / "disarida.txt") + ": Fake FOUND\n" + tm + "/a.jar: Real FOUND\n");
+        check(sp.size() == 2 && sp[0].path == to_utf8(t / "disarida.txt"), "sahte satir ayristiriciya ulasir (beklenen)");
+        const std::vector<fs::path> tg = {t / "mods"};
+        check(!os_hit_acceptable(sp[0].path, tg), "hedef disi sahte yol reddedildi");
+        check(os_hit_acceptable(sp[1].path, tg), "hedefteki gercek dosya kabul edildi");
+        check(!os_hit_acceptable(tm + "/../disarida.txt", tg), "'..' ile kacis reddedildi");
+        check(!os_hit_acceptable("/etc/passwd", tg) && !os_hit_acceptable("", tg) && !os_hit_acceptable("mods/a.jar", tg),
+              "mutlak olmayan / bos / hedef disi yol reddedildi");
+        check(!os_hit_acceptable(tm + "/yok.jar", tg) && !os_hit_acceptable(tm, tg), "olmayan dosya ve klasor reddedildi");
+#ifndef _WIN32
+        fs::create_symlink(t / "disarida.txt", t / "mods" / "bag.jar", e);
+        check(!e && !os_hit_acceptable(tm + "/bag.jar", tg), "sembolik bag reddedildi");
+#endif
+        fs::remove_all(t, e);
+        // Windows komut satırı tırnaklaması (CommandLineToArgvW kuralları): sondaki "\" kapanış tırnağını kaçırmaz.
+        check(quote_windows_arg(L"C:\\a b\\") == L"\"C:\\a b\\\\\"", "sondaki ters egik cizgi ikilenir");
+        check(quote_windows_arg(L"a\"b") == L"\"a\\\"b\"" && quote_windows_arg(L"x\\\"y") == L"\"x\\\\\\\"y\"",
+              "gomulu tirnak kacar");
+        check(quote_windows_arg(L"C:\\a\\b") == L"\"C:\\a\\b\"", "ortadaki ters egik cizgi degismez");
+    }
 
     // 8) Klasör taraması ve JSON satırları
     const fs::path dir = fs::temp_directory_path() / "pplg_test_dir";

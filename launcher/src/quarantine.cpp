@@ -6,6 +6,7 @@
 #include <random>
 
 #include "json.h"
+#include "sha256.h"
 
 namespace hl {
 namespace {
@@ -13,8 +14,12 @@ namespace {
 constexpr unsigned char kKey[16] = {0x50, 0x50, 0x4C, 0x47, 0x9E, 0x37, 0xC1, 0x5A, 0x2D, 0xB4, 0x71, 0x0F, 0xE8, 0x63, 0x95, 0xAA};
 constexpr std::uintmax_t kMaxBytes = 1ull << 30;
 
-// src -> dst, her bayt anahtarla XOR'lanır (simetrik: aynı işlem geri çevirir).
-bool xor_copy(const fs::path& src, const fs::path& dst, std::string& err) {
+// src -> dst, her bayt anahtarla XOR'lanır (simetrik: aynı işlem geri çevirir). v6.4: okuma hatası (yarım kopya)
+// başarı sayılmaz; kopyalanan bayt sayısı copied'a yazılır (çağıran beklenen boyutla karşılaştırır). dst zaten varsa
+// (sembolik bağ dahil) üzerine yazılmaz.
+bool xor_copy(const fs::path& src, const fs::path& dst, std::string& err, std::uint64_t* copied = nullptr) {
+    std::error_code ec;
+    if (fs::symlink_status(dst, ec).type() != fs::file_type::not_found) return err = "hedef zaten var: " + U(dst), false;
     std::ifstream in(src, std::ios::binary);
     if (!in) return err = "dosya açılamadı: " + U(src), false;
     std::ofstream out(dst, std::ios::binary | std::ios::trunc);
@@ -27,9 +32,24 @@ bool xor_copy(const fs::path& src, const fs::path& dst, std::string& err) {
         for (std::streamsize i = 0; i < n; ++i, ++pos) buf[i] = static_cast<char>(buf[i] ^ kKey[pos & 15]);
         out.write(buf, n);
     }
+    if (in.bad()) return err = "okuma hatası: " + U(src), false;
     out.close();
     if (!out) return err = "yazma hatası: " + U(dst), false;
+    if (copied) *copied = pos;
     return true;
+}
+
+bool is_hex64(const std::string& s) {
+    if (s.size() != 64) return false;
+    for (char c : s)
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'))) return false;
+    return true;
+}
+
+std::string lower_hex(std::string s) {
+    for (char& c : s)
+        if (c >= 'A' && c <= 'F') c = static_cast<char>(c - 'A' + 'a');
+    return s;
 }
 
 std::vector<QEntry> load(const fs::path& dir) {
@@ -89,7 +109,10 @@ bool quarantine_add(const fs::path& src, const std::string& sha256, const std::s
     fs::create_directories(dir, ec);
     id = new_id();
     const fs::path dst = dir / (id + ".pplq");
-    if (!xor_copy(src, dst, err)) return fs::remove(dst, ec), false;
+    std::uint64_t copied = 0;
+    if (!xor_copy(src, dst, err, &copied)) return fs::remove(dst, ec), false;
+    // v6.4: kopya tam değilse asıl dosya silinmez (yarım karantina = veri kaybı).
+    if (copied != size) return fs::remove(dst, ec), err = "kopya eksik (dosya taşınırken değişti), asıl dosyaya dokunulmadı", false;
     fs::remove(src, ec);
     if (ec) {
         fs::remove(dst, ec);
@@ -111,9 +134,21 @@ bool quarantine_restore(const std::string& id, std::string& err, const fs::path&
         if (v[i].id != id) continue;
         const fs::path orig = P(v[i].orig);
         std::error_code ec;
-        if (fs::exists(orig, ec)) return err = "aynı adda dosya var: " + v[i].orig, false;
+        if (!orig.is_absolute() || orig.filename().empty()) return err = "geçersiz asıl yol: " + v[i].orig, false;
+        // v6.4: symlink_status — hedefte (boşa çıkmış olsa da) bir sembolik bağ varsa üzerinden yazılmaz.
+        if (fs::symlink_status(orig, ec).type() != fs::file_type::not_found)
+            return err = "aynı adda dosya var: " + v[i].orig, false;
         fs::create_directories(orig.parent_path(), ec);
-        if (!xor_copy(dir / (id + ".pplq"), orig, err)) return fs::remove(orig, ec), false;
+        // Önce yanına geçici dosyaya çözülür, özet tutarsa asıl adına taşınır (değiştirilmiş .pplq geri yüklenmez).
+        const fs::path tmp = orig.parent_path() / (orig.filename().native() + P(".pplq-geri").native());
+        fs::remove(tmp, ec);
+        if (!xor_copy(dir / (id + ".pplq"), tmp, err)) return fs::remove(tmp, ec), false;
+        if (is_hex64(v[i].sha256) && lower_hex(sha256_file(tmp)) != lower_hex(v[i].sha256))
+            return fs::remove(tmp, ec), err = "karantina kopyası bozulmuş ya da değiştirilmiş (SHA-256 tutmuyor)", false;
+        if (fs::symlink_status(orig, ec).type() != fs::file_type::not_found)
+            return fs::remove(tmp, ec), err = "aynı adda dosya var: " + v[i].orig, false;
+        fs::rename(tmp, orig, ec);
+        if (ec) return fs::remove(tmp, ec), err = "geri yazılamadı: " + v[i].orig, false;
         fs::remove(dir / (id + ".pplq"), ec);
         v.erase(v.begin() + static_cast<long>(i));
         return save(dir, v) || (err = "karantina listesi yazılamadı", false);

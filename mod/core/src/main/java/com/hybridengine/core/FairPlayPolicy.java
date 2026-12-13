@@ -75,6 +75,30 @@ public final class FairPlayPolicy {
         return new ArrayList<>(names);
     }
 
+    /**
+     * v6.4: konuğun gönderdiği kanonik listeyi (FairPlayProof.canonical) ayrıştırır. Biçim dışı her şey reddedilir (null):
+     * en çok MAX_MODS kimlik, her kimlik 1-64 karakter [a-z0-9_.-] (Fabric mod kimliği), son satır "jar:" + boş ya da
+     * 64 hex, satırlar sıralı ve tekrarsız. Böylece konuğun metni dünya sahibinin günlüğüne ya da ret mesajına
+     * denetim karakteri, ANSI kaçışı ya da sınırsız uzunlukta girmez.
+     */
+    public static List<String> parseReport(String canonical) {
+        if (canonical == null || canonical.length() > 64 * 1024) return null;
+        String[] lines = canonical.split("\n", -1);
+        if (lines.length < 2 || lines.length > FairPlayProof.MAX_MODS + 1) return null;  // en az bir mod (HybridEngine)
+        String jar = lines[lines.length - 1];
+        if (!jar.startsWith("jar:") || !(jar.length() == 4 || jar.substring(4).matches("[0-9a-f]{64}"))) return null;
+        List<String> ids = new ArrayList<>(lines.length - 1);
+        String prev = null;
+        for (int i = 0; i < lines.length - 1; i++) {
+            String id = lines[i];
+            if (!id.matches("[a-z0-9_.-]{1,64}")) return null;
+            if (prev != null && prev.compareTo(id) >= 0) return null;  // sıralı + tekrarsız (kanonik biçim)
+            ids.add(id);
+            prev = id;
+        }
+        return ids;
+    }
+
     /** Reddetme mesajı (istemcinin bağlantı ekranında görünür): Türkçe + İngilizce. */
     public static String rejectMessage(List<String> names) {
         String list = String.join(", ", names);

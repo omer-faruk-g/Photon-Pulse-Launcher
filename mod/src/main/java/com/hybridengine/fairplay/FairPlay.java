@@ -6,16 +6,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Map;
 import java.util.Properties;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 import com.hybridengine.core.FairPlayPolicy;
 import com.hybridengine.core.FairPlayProof;
+import com.hybridengine.core.NonceBook;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -45,7 +42,7 @@ public final class FairPlay {
     static final Logger LOG = LoggerFactory.getLogger("HybridEngine/FairPlay");
     private static Path props;
     private static volatile FairPlayPolicy policy;
-    private static final Map<UUID, byte[]> pending = new ConcurrentHashMap<>();  // bağlantı başına nonce
+    private static final NonceBook pending = new NonceBook();  // v6.4: bağlantı başına nonce (sınırlı, 60 sn)
     private static String jarSha;
 
     private FairPlay() {}
@@ -61,6 +58,7 @@ public final class FairPlay {
     // ---- Konuk tarafı: dünya sahibi sorarsa mod listesini imzalayıp gönderir ----
     private static void initClient() {
         ClientConfigurationNetworking.registerGlobalReceiver(FairPlayPayloads.Challenge.TYPE, (payload, ctx) -> {
+            if (!FairPlayProof.validNonce(payload.nonce())) return;  // v6.4: bozuk/kötü niyetli sunucu: yanıt yok, çökme yok
             String canonical = FairPlayProof.canonical(modIds(), jarSha256());
             ctx.responseSender().sendPacket(new FairPlayPayloads.Report(canonical, FairPlayProof.sign(payload.nonce(), canonical)));
         });
@@ -125,18 +123,18 @@ public final class FairPlay {
                 return;
             }
             byte[] nonce = FairPlayProof.nonce();
-            pending.put(handler.getOwner().getId(), nonce);
+            pending.put(handler.getOwner().getId().toString(), nonce, System.currentTimeMillis());
             handler.addTask(new FairPlayTask(nonce));
         });
         ServerConfigurationNetworking.registerGlobalReceiver(FairPlayPayloads.Report.TYPE, (payload, ctx) -> {
             var handler = ctx.networkHandler();
-            byte[] nonce = pending.remove(handler.getOwner().getId());
-            if (!FairPlayProof.verify(nonce, payload.canonical(), payload.mac())) {
+            byte[] nonce = pending.take(handler.getOwner().getId().toString(), System.currentTimeMillis());
+            // v6.4: imza + biçim birlikte denetlenir; biçim dışı liste (denetim karakteri, 1024'ten çok mod) reddedilir.
+            List<String> ids = FairPlayPolicy.parseReport(payload.canonical());
+            if (ids == null || !FairPlayProof.verify(nonce, payload.canonical(), payload.mac())) {
                 handler.disconnect(Component.literal(FairPlayPolicy.BAD_PROOF_MESSAGE));
                 return;
             }
-            List<String> ids = new ArrayList<>(Arrays.asList(payload.canonical().split("\n")));
-            ids.removeIf(s -> s.startsWith("jar:"));
             List<String> bad = policy().blocked(ids);
             if (!bad.isEmpty()) {
                 LOG.info("[FairPlay] {} reddedildi: {}", handler.getOwner().getName(), bad);
@@ -146,6 +144,8 @@ public final class FairPlay {
             LOG.info("[FairPlay] {} kabul edildi ({} mod)", handler.getOwner().getName(), ids.size());
             handler.completeTask(FairPlayTask.KEY);
         });
+        // v6.4: yapılandırmada kopan konuğun nonce'u hemen silinir (NonceBook ayrıca sınırlı ve süreli).
+        ServerConfigurationConnectionEvents.DISCONNECT.register((handler, server) -> pending.forget(handler.getOwner().getId().toString()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> FairPlayGuard.forget(handler.getPlayer().getUUID()));
         ServerTickEvents.END_SERVER_TICK.register(FairPlayGuard::tick);
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) ->

@@ -35,6 +35,11 @@ public final class MoveCheck {
         sinceViolation++;
         if (sinceViolation > VIOLATION_MEMORY_TICKS) violations = 0;
         double h = Math.hypot(t.dx(), t.dz());
+        // v6.4: sonlu olmayan değer (NaN/sonsuz) pencereyi kalıcı olarak NaN yapıp denetimi susturamaz.
+        if (!Double.isFinite(h) || !Double.isFinite(t.dy())) {
+            reset();
+            return Result.OK;
+        }
         if (t.exempt() || h > TELEPORT_JUMP) {  // muaf durum ya da ışınlanma (inci, komut, boyut geçişi): pencere sıfırlanır
             reset();
             return Result.OK;

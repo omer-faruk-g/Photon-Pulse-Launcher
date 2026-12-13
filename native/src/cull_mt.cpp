@@ -43,21 +43,25 @@ public:
     void run(const Job& job) {
         std::lock_guard<std::mutex> serial(callMu_);  // aynı anda tek iş (oyun tek render thread'inden çağırır)
         {
-            std::lock_guard<std::mutex> lk(m_);
+            std::unique_lock<std::mutex> lk(m_);
+            // v6.4: önceki işin geç uyanan işçisi hâlâ eski işin kopyasıyla dolaşıyorsa sayaçlar sıfırlanmadan önce
+            // çıkmasını bekle; yoksa yeni işin blok numarasını eski (serbest kalmış olabilecek) tamponlara yazabilirdi.
+            idleCv_.wait(lk, [&] { return active_ == 0; });
             job_ = job;
             next_.store(0, std::memory_order_relaxed);
             done_.store(0, std::memory_order_relaxed);
             ++gen_;
         }
         cv_.notify_all();
-        work();  // çağıran iş parçacığı da çalışır
+        work(job);  // çağıran iş parçacığı da çalışır
         std::unique_lock<std::mutex> lk(m_);
-        doneCv_.wait(lk, [&] { return done_.load(std::memory_order_acquire) >= job_.chunks; });
+        // Tüm bloklar bitti VE işe katılan her işçi çıktı: dönüşten sonra tamponlara kimse dokunmaz.
+        doneCv_.wait(lk, [&] { return done_.load(std::memory_order_acquire) >= job.chunks && active_ == 0; });
     }
 
 private:
-    void work() {
-        const Job j = job_;
+    // j: işin kilit altında alınmış kopyası (paylaşılan job_ kilitsiz okunmaz).
+    void work(const Job& j) {
         for (;;) {
             const std::uint32_t c = next_.fetch_add(1, std::memory_order_relaxed);
             if (c >= j.chunks) break;
@@ -76,22 +80,32 @@ private:
     void loop() {
         std::uint64_t seen = 0;
         for (;;) {
+            Job j;
             {
                 std::unique_lock<std::mutex> lk(m_);
                 cv_.wait(lk, [&] { return quit_ || gen_ != seen; });
                 if (quit_) return;
                 seen = gen_;
+                j = job_;   // kopya kilit altında: yarım yazılmış iş görülmez
+                ++active_;  // run() bu işçi çıkmadan dönmez ve yeni iş başlatmaz
             }
-            work();
+            work(j);
+            {
+                std::lock_guard<std::mutex> lk(m_);
+                --active_;
+            }
+            doneCv_.notify_all();
+            idleCv_.notify_all();
         }
     }
 
     std::mutex callMu_, m_;
-    std::condition_variable cv_, doneCv_;
+    std::condition_variable cv_, doneCv_, idleCv_;
     std::vector<std::thread> threads_;
     Job job_;
     std::atomic<std::uint32_t> next_{0}, done_{0};
     std::uint64_t gen_ = 0;
+    unsigned active_ = 0;  // m_ altında: şu an work() içindeki işçi sayısı
     bool quit_ = false;
 };
 

@@ -90,7 +90,9 @@ void finding_card(App& a, const GuardFinding& f, int idx) {
     if (fx::button(T("Karantinaya Al"), ImVec2(0, 0), true, Icon::Lock)) {
         std::string id, err;
         const std::string why = f.threat.empty() && !f.rules.empty() ? f.rules.front().family : f.threat;
-        if (quarantine_add(P(f.path), f.sha256, why, f.level, id, err)) {
+        if (!guard_path_actionable(g.scan.snapshot(), f.path, &err)) {  // v6.4: hedef dışı / sembolik bağ reddedilir
+            g.status = Ts("Karantinaya alınamadı: ") + err;
+        } else if (quarantine_add(P(f.path), f.sha256, why, f.level, id, err)) {
             g.scan.set_state(f.path, GuardFinding::Quarantined);
             a.add("Karantinaya alındı: " + f.path);
         } else {
@@ -99,7 +101,7 @@ void finding_card(App& a, const GuardFinding& f, int idx) {
     }
     ImGui::SameLine(0, 8);
     if (fx::button(T("Sil"), ImVec2(0, 0), false, Icon::Close)) g.confirmDelete = f.path;
-    if (!f.sha256.empty()) {
+    if (!guard_vt_url(f.sha256).empty()) {
         ImGui::SameLine(0, 8);
         if (fx::button(T("VirusTotal raporu"), ImVec2(0, 0), false, Icon::Globe)) {
             std::string err;
@@ -120,8 +122,10 @@ void delete_popup(App& a) {
     hint(T("Silinen dosya geri getirilemez. Emin değilsen Karantinaya Al seçeneğini kullan."));
     if (fx::button(T("Kalıcı olarak sil"), ImVec2(0, 0), true, Icon::Close)) {
         std::error_code ec;
-        fs::remove(P(g.confirmDelete), ec);
-        if (ec) g.status = Ts("Silinemedi: ") + ec.message();
+        std::string why;
+        // v6.4: silmeden hemen önce yeniden denetlenir (onay penceresi açıkken dosya sembolik bağa dönüşmüş olabilir).
+        if (!guard_path_actionable(g.scan.snapshot(), g.confirmDelete, &why)) g.status = Ts("Silinemedi: ") + why;
+        else if (fs::remove(P(g.confirmDelete), ec), ec) g.status = Ts("Silinemedi: ") + ec.message();
         else g.scan.set_state(g.confirmDelete, GuardFinding::Deleted), a.add("PPL Guard: silindi " + g.confirmDelete);
         g.confirmDelete.clear();
         ImGui::CloseCurrentPopup();
