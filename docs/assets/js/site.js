@@ -61,6 +61,8 @@
   var adsParam = new URLSearchParams(location.search).get("ads");
   if (cfg.ads || adsParam === "preview") root.classList.add("ads-on");
   if (adsParam === "preview") root.classList.add("ads-preview");
+  // A slot without an ad unit inside stays hidden (Auto ads place their own ads), except in preview.
+  if (adsParam !== "preview") document.querySelectorAll(".ad-slot").forEach(function (s) { if (!s.querySelector("ins")) s.classList.add("ad-empty"); });
 
   // Version labels and repository links come from config.js.
   document.querySelectorAll("[data-version]").forEach(function (el) { el.textContent = cfg.version || el.textContent; });

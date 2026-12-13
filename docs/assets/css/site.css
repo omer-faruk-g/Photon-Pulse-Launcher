@@ -229,3 +229,4 @@ html.ads-preview .ad-side .ad-frame::after { height: 230px; }
   .panel { padding: 18px; }
   body { font-size: 15.5px; }
 }
+html.ads-on .ad-slot.ad-empty { display: none; }

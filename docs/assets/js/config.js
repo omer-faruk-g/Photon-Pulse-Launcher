@@ -12,5 +12,5 @@ window.PPL_CONFIG = {
   turnstileSiteKey: "",
 
   // Ad slots stay hidden until this is true. Open any page with ?ads=preview to see the empty frames.
-  ads: false
+  ads: true
 };
