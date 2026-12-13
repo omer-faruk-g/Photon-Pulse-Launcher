@@ -116,7 +116,7 @@ static void child() {
     std::printf("     alt surec yoklamasi: %s\n", gfx_probe_summary(p).c_str());
     check(p.status != 100, "--gfx-probe alt sureci calisti ve JSON yazdi");
     std::string t;
-    check(read_text(exe_dir() / "gfx-probe.json", t) && t.find("\"status\"") != std::string::npos, "gfx-probe.json");
+    check(read_text(data_file("gfx-probe.json"), t) && t.find("\"status\"") != std::string::npos, "gfx-probe.json (v6.1: veri klasöründe)");
 }
 
 int main(int argc, char** argv) {

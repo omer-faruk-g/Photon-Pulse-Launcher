@@ -1,6 +1,6 @@
 // gfx_probe.h — v5.0 Vulkan yoklaması, launcher'ın kendi alt sürecinde (HybridLauncher --gfx-probe <çıktı.json>).
 // Bozuk bir sürücü yoklamada çökerse yalnızca alt süreç ölür; launcher "Vulkan kullanılamıyor" kaydeder.
-// Açılışta bir kez, arka plan thread'inde çalışır (arayüzü bekletmez); sonuç exe klasöründe gfx-probe.json.
+// Açılışta bir kez, arka plan thread'inde çalışır (arayüzü bekletmez); sonuç veri klasöründe (platform.h data_dir) gfx-probe.json.
 #pragma once
 #include <atomic>
 #include <functional>

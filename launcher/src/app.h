@@ -345,7 +345,7 @@ struct App {
         const std::time_t t = std::time(nullptr);
         std::strftime(ts, sizeof(ts), "%H:%M:%S ", std::localtime(&t));
         log.push_back(ts + line);
-        write_text(exe_dir() / "launcher.log", [&] {
+        write_text(data_file("launcher.log"), [&] {
             std::string all;
             for (const auto& l : log) all += l + "\n";
             return all;
@@ -522,10 +522,10 @@ struct App {
         }
         // v3.3 çökme doktoru: game_output.log'un bu çalışmaya ait kısmı başlatma anındaki boyuttan sonrası.
         std::error_code sec;
-        const auto outSize = fs::file_size(exe_dir() / "game_output.log", sec);
+        const auto outSize = fs::file_size(data_file("game_output.log"), sec);
         const long long startAt = static_cast<long long>(std::time(nullptr));
         ProcHandle proc = 0;
-        const long pid = spawn_detached(argv, P(t.gameDir), exe_dir() / "game_output.log", err, true, &proc);  // ABOVE_NORMAL
+        const long pid = spawn_detached(argv, P(t.gameDir), data_file("game_output.log"), err, true, &proc);  // ABOVE_NORMAL
         if (niced) {
             int ignored = 0;
             std::string nerr;

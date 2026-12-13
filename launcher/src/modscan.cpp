@@ -563,7 +563,7 @@ bool open_folder(const fs::path& dir) {
 #else
     const std::string x = find_in_path("xdg-open");
     std::string err;
-    return !x.empty() && spawn_detached({x, U(dir)}, dir, exe_dir() / "xdg-open.log", err) > 0;
+    return !x.empty() && spawn_detached({x, U(dir)}, dir, data_file("xdg-open.log"), err) > 0;
 #endif
 }
 

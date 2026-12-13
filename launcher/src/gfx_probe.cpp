@@ -17,13 +17,13 @@ int gfx_probe_child(const fs::path& out) {
 GfxProbe gfx_probe_run(int timeoutMs) {
     GfxProbe p;
     p.status = 100;
-    const fs::path out = exe_dir() / "gfx-probe.json";
-    const fs::path tmp = exe_dir() / "gfx-probe.json.tmp";
+    const fs::path out = data_file("gfx-probe.json");
+    const fs::path tmp = data_file("gfx-probe.json.tmp");
     std::error_code ec;
     fs::remove(tmp, ec);
     std::string err;
     ProcHandle h = 0;
-    const long pid = spawn_detached({U(exe_path()), "--gfx-probe", U(tmp)}, exe_dir(), exe_dir() / "gfx-probe.log", err,
+    const long pid = spawn_detached({U(exe_path()), "--gfx-probe", U(tmp)}, exe_dir(), data_file("gfx-probe.log"), err,
                                     false, &h);
     if (!pid) return p;
     int code = -1;

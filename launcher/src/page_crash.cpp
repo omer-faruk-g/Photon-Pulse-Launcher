@@ -47,7 +47,7 @@ void analyze(App& a, const GameExit& e) {
         config_save(a.cfg);
         return a.add("Oyun kapandı.");
     }
-    CrashDiag d = crash_analyze(crash_sources(P(e.gameDir), e.startAt, exe_dir() / "game_output.log", e.outOffset),
+    CrashDiag d = crash_analyze(crash_sources(P(e.gameDir), e.startAt, data_file("game_output.log"), e.outOffset),
                                 e.exitCode);
     crash_resolve_jar(a.user_dir(), d);
     a.add("Oyun hata koduyla kapandı (" + std::to_string(e.exitCode) + "). Çökme doktoru: " + summary(d));

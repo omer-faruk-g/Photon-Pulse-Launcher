@@ -18,6 +18,19 @@ fs::path exe_dir();  // çalışan launcher'ın klasörü
 fs::path exe_path();  // v5.0: çalışan launcher'ın tam yolu (--gfx-probe alt süreci için)
 bool     is_windows();
 
+// v6.1: launcher'ın ürettiği dosyalar (günlükler, gfx-probe.json, game_output.log, tanı çıktıları) exe'nin yanına
+// (ör. Masaüstü) değil bu klasöre yazılır. launcher.json ve kullanıcı ayarları yerinde kalır.
+//   PPL_DATA_DIR ortam değişkeni > exe yanında portable.txt varsa <exe>/ppl-veri >
+//   Windows: %LOCALAPPDATA%\PhotonPulse\Launcher, Linux: $XDG_STATE_HOME (ya da ~/.local/state)/photonpulse-launcher.
+// Klasör oluşturulamazsa exe klasörü kullanılır. İlk çağrıda oluşturulur ve önbelleğe alınır.
+fs::path data_dir();
+fs::path data_file(const char* name);  // data_dir() / name
+// Saf karar fonksiyonu (test için): env(ad) ortam değişkenini ya da "" döndürür.
+fs::path data_dir_for(const fs::path& exeDir, bool windows, std::string (*env)(const char*));
+// Eski sürümlerin exe yanına bıraktığı üretilmiş dosyaları data_dir()'e taşır; taşınan dosya sayısı.
+int migrate_generated_files();
+extern const char* const kGeneratedFiles[];  // taşınan dosya adları (nullptr ile biter)
+
 // Linux: PATH'teki çalıştırılabilir dosyanın tam yolu; yoksa "" (Windows'ta her zaman "").
 std::string find_in_path(const std::string& name);
 // Linux: çağıran thread'in nice değerini ayarlar; posix_spawn ile başlatılan süreç bunu devralır. Eski değer old'a.

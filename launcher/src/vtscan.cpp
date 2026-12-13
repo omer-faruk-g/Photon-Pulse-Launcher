@@ -75,7 +75,7 @@ bool open_in_browser(const std::string& url, std::string& err) {
 #else
     const std::string x = find_in_path("xdg-open");
     if (x.empty()) return err = "xdg-open bulunamadı", false;
-    return spawn_detached({x, url}, exe_dir(), exe_dir() / "xdg-open.log", err) > 0;
+    return spawn_detached({x, url}, exe_dir(), data_file("xdg-open.log"), err) > 0;
 #endif
 }
 

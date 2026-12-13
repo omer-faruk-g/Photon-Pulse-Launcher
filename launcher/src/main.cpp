@@ -54,7 +54,7 @@ static int dry_run() {
     if (!build_command(c, active_target(c), offline_auth(c.username), argv, err, warn)) out = "HATA: " + err + '\n';
     out += warn;
     for (const auto& a : argv) out += a + '\n';
-    write_text(exe_dir() / "launcher_dryrun.txt", out);
+    write_text(data_file("launcher_dryrun.txt"), out);
     return argv.empty() ? 1 : 0;
 }
 
@@ -71,7 +71,7 @@ static int install_cli(const char* mc, const char* loader) {
     std::string out;
     job.poll([&](const std::string& l) { out += l + "\n"; });
     out += ok ? "OK " + profile_id(loader, mc) + "\n" : "HATA: " + err + "\n";
-    write_text(exe_dir() / "launcher_install.txt", out);
+    write_text(data_file("launcher_install.txt"), out);
     return ok ? 0 : 1;
 }
 
@@ -93,7 +93,7 @@ static int mods_cli(bool apply) {
         out += m.file + " | " + m.id + " " + m.version + " | " + m.loader + " | provides " + std::to_string(m.provides.size()) +
                " | " + (m.problem.empty() ? "UYUMLU" : m.problem) + "\n";
     out += ok ? "OK\n" : "HATA: " + r.err + "\n";
-    write_text(exe_dir() / "launcher_mods.txt", out);
+    write_text(data_file("launcher_mods.txt"), out);
     return ok ? 0 : 1;
 }
 
@@ -114,7 +114,7 @@ static int translate_cli(const char* lang) {
     std::string out = ok ? "OK " + U(file) + "\n" : "HATA: " + err + "\n";
     if (ok && !i18n_save(file, table)) out = "HATA: yazilamadi " + U(file) + "\n", ok = false;
     for (const auto& [k, v] : table) out += k + " => " + v + "\n";
-    write_text(exe_dir() / "launcher_i18n.txt", out);
+    write_text(data_file("launcher_i18n.txt"), out);
     return ok ? 0 : 1;
 }
 
@@ -125,7 +125,7 @@ static int pack_cli(const char* game, bool repair) {
     for (const auto& b : st.bad) out += "  " + b + "\n";
     if (repair && !st.clean())
         out += modpack_repair(P(game), st, err) ? "onarildi: " + modpack_summary(st) + "\n" : "HATA: " + err + "\n";
-    write_text(exe_dir() / "launcher_pack.txt", out);
+    write_text(data_file("launcher_pack.txt"), out);
     return st.clean() ? 0 : 1;
 }
 
@@ -154,6 +154,7 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--welcome") == 0 && i + 1 < argc) welcomeArg = std::atoi(argv[i + 1]);
         if (std::strcmp(argv[i], "--analysis") == 0 && i + 1 < argc) analysisArg = argv[i + 1];
     }
+    hl::migrate_generated_files();  // v6.1: eski sürümlerin exe yanına bıraktığı günlükler veri klasörüne
     if (!glfwInit()) return 1;
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);

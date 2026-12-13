@@ -37,7 +37,7 @@ long bg_watch_spawn(long gamePid, const fs::path& statePath, std::string& err) {
     }
     const std::vector<std::string> argv = {U(fs::path(std::wstring(self, n))), "--watch", std::to_string(gamePid),
                                            U(statePath)};
-    return spawn_detached(argv, exe_dir(), exe_dir() / "bgwatch.log", err);
+    return spawn_detached(argv, exe_dir(), data_file("bgwatch.log"), err);
 }
 
 int bg_watch_main() {

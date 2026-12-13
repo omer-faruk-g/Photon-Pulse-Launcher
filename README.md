@@ -2,7 +2,7 @@
 
 Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft (Fabric): one universal jar for 1.21.4, 1.21.7-1.21.8, 1.21.11 and 26.4, on Windows, Linux and Android ARM64.
 
-Core version: **v6.0.0**
+Core version: **v6.1.0** (launcher; HybridEngine jar stays 6.0.0)
 
 [English](#english) | [Türkçe](#türkçe)
 
@@ -37,6 +37,7 @@ If you find this project useful, you can support its development on **[Buy Me a 
 
 ### What's new in v5.1
 
+- **Tidy launcher folder (v6.1)**: files the launcher generates (`gfx-probe.json` / `.log`, `launcher.log`, `game_output.log`, `bgwatch.log`, test outputs) no longer land next to the exe (for example on the Desktop). They go to `%LOCALAPPDATA%\PhotonPulse\Launcher` on Windows and `~/.local/state/photonpulse-launcher` on Linux; old copies next to the exe are moved there on the next start. `launcher.json` stays where it was. A `portable.txt` next to the exe keeps everything in `ppl-veri/` beside it; `PPL_DATA_DIR` overrides the folder. The path is shown in Settings > General
 - **Two signature themes** (Settings > General, live previews): **Calm Obsidian** (default: deep charcoal-navy `#181A20`, sage `#8BA888` and terracotta `#E07A5F` accents, soft off-white text `#F4F1EA`) and **Warm Daylight** (cream `#FAF8F5`, charcoal text `#2D3142`). Sage and terracotta are too light to read as text on cream (2.5:1 and 2.8:1), so in Warm Daylight text, links and focus rings use their darker tones (`#4F6B4D`, `#A84E36`, both above 4.5:1). A unit test checks every theme and accent against WCAG contrast. The v3.6 accents (Photon Blue, Emerald, Ruby, Violet) are still available; the old default Photon Blue becomes Sage on upgrade
 - **Frosted glass cards** with 18 px corners, thin translucent borders and roomier padding. The frosted look comes from a pre-blurred copy of the backdrop (soft organic sage and terracotta shapes) that is rebuilt only when the window size, theme or accent changes, so there is no per-frame blur pass
 - **150 ms transitions** between sidebar sections, settings tabs and categories, 150 ms theme color blending, hover lift on buttons, category pills and Catalog Market cards, and a keyboard focus ring (Tab / arrow keys). "Reduce animations" turns sliding off. While the game runs every animation stops and the launcher loop sleeps (0 FPS cost, unchanged)
@@ -210,6 +211,7 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
 
 ### v5.1'deki yenilikler
 
+- **Düzenli launcher klasörü (v6.1)**: launcher'ın ürettiği dosyalar (`gfx-probe.json` / `.log`, `launcher.log`, `game_output.log`, `bgwatch.log`, test çıktıları) artık exe'nin yanına (ör. Masaüstü) yazılmaz. Windows'ta `%LOCALAPPDATA%\PhotonPulse\Launcher`, Linux'ta `~/.local/state/photonpulse-launcher` klasörüne gider; exe yanındaki eski kopyalar bir sonraki açılışta oraya taşınır. `launcher.json` yerinde kalır. Exe'nin yanına `portable.txt` koyarsan her şey yanındaki `ppl-veri/` klasöründe tutulur; `PPL_DATA_DIR` klasörü değiştirir. Yol Ayarlar > Genel'de görünür
 - **İki imza tema** (Ayarlar > Genel, canlı önizleme): **Sakin Gece** (varsayılan: derin kömür-lacivert `#181A20`, adaçayı `#8BA888` ve terakota `#E07A5F` vurgular, kırık beyaz metin `#F4F1EA`) ve **Sıcak Gün Işığı** (krem `#FAF8F5`, kömür metin `#2D3142`). Adaçayı ve terakota krem zeminde metin olarak okunamayacak kadar açıktır (2,5:1 ve 2,8:1). Bu yüzden Sıcak Gün Işığı'nda metin, bağlantı ve odak halkası bu renklerin koyu tonlarını kullanır (`#4F6B4D`, `#A84E36`, ikisi de 4,5:1 üstü). Bir birim testi her tema ve vurgu için WCAG kontrastını denetler. v3.6 vurguları (Photon Mavi, Zümrüt, Yakut, Mor) seçilebilir kalır, eski varsayılan Photon Mavi güncellemede Adaçayı olur
 - **Buzlu cam kartlar**: 18 px köşe, ince yarı saydam kenarlık, daha ferah iç boşluk. Buzlu görünüm, zeminin (yumuşak organik adaçayı ve terakota lekeleri) önceden bulanıklaştırılmış kopyasından gelir. Bu kopya yalnızca pencere boyutu, tema ya da vurgu değişince yeniden üretilir, kare başına bulanıklık işi yoktur
 - **150 ms geçişler**: sol menü bölümleri, Ayarlar sekmeleri ve kategoriler arasında solma ve kayma, 150 ms tema renk geçişi, butonlarda, kategori haplarında ve Katalog Pazarı kartlarında hover yükselmesi ve klavyeyle gezinirken odak halkası. "Animasyonları azalt" kaymayı kapatır. Oyun açıkken tüm animasyonlar durur ve launcher döngüsü uyur (0 FPS maliyeti, değişmedi)

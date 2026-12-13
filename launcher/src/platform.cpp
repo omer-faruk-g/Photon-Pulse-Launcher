@@ -139,6 +139,76 @@ fs::path exe_dir() {
 #endif
 }
 
+const char* const kGeneratedFiles[] = {"gfx-probe.json", "gfx-probe.log", "launcher.log", "game_output.log",
+    "bgwatch.log", "xdg-open.log", "launcher_dryrun.txt", "launcher_install.txt", "launcher_mods.txt",
+    "launcher_i18n.txt", "launcher_pack.txt", nullptr};
+
+static std::string env_utf8(const char* name) {
+#ifdef _WIN32
+    const std::wstring w(name, name + std::strlen(name));
+    const wchar_t* v = _wgetenv(w.c_str());
+    return v ? U(fs::path(v)) : std::string();
+#else
+    const char* v = std::getenv(name);
+    return v ? std::string(v) : std::string();
+#endif
+}
+
+fs::path data_dir_for(const fs::path& exeDir, bool windows, std::string (*env)(const char*)) {
+    const std::string over = env("PPL_DATA_DIR");
+    if (!over.empty()) return P(over);
+    std::error_code ec;
+    if (fs::exists(exeDir / "portable.txt", ec)) return exeDir / "ppl-veri";
+    if (windows) {
+        const std::string la = env("LOCALAPPDATA");
+        if (!la.empty()) return P(la) / "PhotonPulse" / "Launcher";
+        const std::string ad = env("APPDATA");
+        if (!ad.empty()) return P(ad) / "PhotonPulse" / "Launcher";
+        return exeDir;
+    }
+    const std::string xdg = env("XDG_STATE_HOME");
+    if (!xdg.empty() && P(xdg).is_absolute()) return P(xdg) / "photonpulse-launcher";
+    const std::string home = env("HOME");
+    if (!home.empty()) return P(home) / ".local" / "state" / "photonpulse-launcher";
+    return exeDir;
+}
+
+fs::path data_dir() {
+    static const fs::path dir = [] {
+        const fs::path exe = exe_dir();
+        fs::path d = data_dir_for(exe, is_windows(), env_utf8);
+        std::error_code ec;
+        fs::create_directories(d, ec);
+        if (ec || !fs::is_directory(d, ec)) return exe;  // yazılamıyorsa eski davranış
+        return d;
+    }();
+    return dir;
+}
+
+fs::path data_file(const char* name) { return data_dir() / name; }
+
+int migrate_generated_files() {
+    const fs::path from = exe_dir(), to = data_dir();
+    std::error_code ec;
+    if (fs::equivalent(from, to, ec)) return 0;
+    int moved = 0;
+    for (int i = 0; kGeneratedFiles[i]; ++i) {
+        const fs::path src = from / kGeneratedFiles[i];
+        if (!fs::is_regular_file(src, ec)) continue;
+        const fs::path dst = to / kGeneratedFiles[i];
+        fs::remove(dst, ec);
+        fs::rename(src, dst, ec);  // aynı sürücü değilse kopyala + sil
+        if (ec) {
+            ec.clear();
+            if (!fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec)) continue;
+            fs::remove(src, ec);
+        }
+        ++moved;
+    }
+    fs::remove(from / "gfx-probe.json.tmp", ec);
+    return moved;
+}
+
 fs::path exe_path() {
 #ifdef _WIN32
     wchar_t buf[MAX_PATH * 2];

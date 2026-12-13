@@ -207,6 +207,7 @@ void page_settings(App& a) {
         if (mcChanged) a.load_accounts();  // hesap dosyası .minecraft altında
     }
     muted_wrapped((Ts("Ayar dosyası: ") + U(config_path())).c_str());
+    muted_wrapped((Ts("Günlükler ve tanı dosyaları: ") + U(data_dir())).c_str());  // v6.1
     card_end();
 
     card_begin("##dil", T("Dil"), T("Arayüz dili. Türkçe dışındaki diller ilk seçimde Google çeviri ile bir kez çevrilir ve bu bilgisayarda saklanır."));

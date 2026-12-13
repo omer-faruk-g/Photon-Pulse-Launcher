@@ -31,8 +31,9 @@ cp "$WORK/HybridLauncher" "$OUT/"
 "$WORK/benchcard_test" | tail -n 1
 "$WORK/gfx_select_test" | tail -n 1
 "$WORK/theme_test" | tail -n 1
+"$WORK/datadir_test" | tail -n 1
 echo "--- bagimliliklar ---"
 objdump -p "$OUT/HybridLauncher" | grep NEEDED
 echo "en yeni glibc surumu: $(objdump -T "$OUT/HybridLauncher" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)"
-"$OUT/HybridLauncher" --dry-run && head -n 3 "$OUT/launcher_dryrun.txt" || echo "(dry-run: ~/.minecraft yok, beklenen)"
+PPL_DATA_DIR="$OUT" "$OUT/HybridLauncher" --dry-run && head -n 3 "$OUT/launcher_dryrun.txt" || echo "(dry-run: ~/.minecraft yok, beklenen)"
 echo "HybridLauncher (Linux) hazir: $OUT/HybridLauncher ($(( $(stat -c %s "$OUT/HybridLauncher") / 1024 )) KB)"

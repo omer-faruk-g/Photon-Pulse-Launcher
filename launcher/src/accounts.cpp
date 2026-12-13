@@ -312,7 +312,7 @@ bool open_url(const std::string& url) {
 #else
     const std::string x = find_in_path("xdg-open");
     std::string err;
-    return !x.empty() && spawn_detached({x, url}, exe_dir(), exe_dir() / "xdg-open.log", err) > 0;
+    return !x.empty() && spawn_detached({x, url}, exe_dir(), data_file("xdg-open.log"), err) > 0;
 #endif
 }
 

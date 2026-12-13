@@ -168,6 +168,11 @@ if(WIN32)
 endif()
 
 # Birim testi (pencere yok): v3.6 — arayüz metinlerinde emoji yok + oyun süreci izleyicisi (çizim duraklatma/uyanma).
+# v6.1: üretilen dosyalar için veri klasörü (data_dir) ve eski dosyaların taşınması
+add_executable(datadir_test tests/datadir_test.cpp src/platform.cpp)
+target_include_directories(datadir_test PRIVATE src)
+target_compile_options(datadir_test PRIVATE -O2 -Wall -Wextra)
+
 add_executable(ui_test tests/ui_test.cpp src/platform.cpp)
 add_dependencies(ui_test i18n_gen)
 target_include_directories(ui_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")
