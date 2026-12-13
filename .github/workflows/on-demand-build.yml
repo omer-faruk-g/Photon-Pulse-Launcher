@@ -75,6 +75,14 @@ jobs:
       - name: Toolchain on PATH
         shell: pwsh
         run: Add-Content $env:GITHUB_PATH (Join-Path $env:RUNNER_TEMP 'llvm-mingw\bin')
+      # The runner has Git's sh.exe/bash.exe on PATH. mingw32-make then runs LuaJIT's cmd.exe recipes in bash, and
+      # CMake's "MinGW Makefiles" refuses to run at all. The build steps below drop those folders from PATH
+      # (like a normal Windows PC, where tools/build_*.ps1 are tested).
+      - name: PATH without Git's shell
+        shell: pwsh
+        run: |
+          $p = ($env:PATH -split ';' | Where-Object { $_ -and $_ -notmatch '\\Git\\(usr\\)?bin\\?$' -and $_ -notmatch '\\msys64\\' }) -join ';'
+          Add-Content $env:GITHUB_ENV "WINPATH=$p"
       - uses: actions/cache@v6
         with:
           path: third_party
@@ -84,13 +92,19 @@ jobs:
         run: bash tools/fetch_third_party.sh
       - name: LuaJIT + engine.dll (gfx_test)
         shell: pwsh
-        run: ./tools/build_native.ps1
+        run: |
+          $env:PATH = $env:WINPATH
+          ./tools/build_native.ps1
       - name: HybridLauncher.exe (unit tests)
         shell: pwsh
-        run: ./tools/build_launcher.ps1
+        run: |
+          $env:PATH = $env:WINPATH
+          ./tools/build_launcher.ps1
       - name: pplg.exe (pplg_test)
         shell: pwsh
-        run: ./tools/build_pplg.ps1
+        run: |
+          $env:PATH = $env:WINPATH
+          ./tools/build_pplg.ps1
       - uses: actions/upload-artifact@v7
         with:
           name: ondemand-tmp-windows
