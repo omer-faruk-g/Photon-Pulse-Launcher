@@ -2,7 +2,7 @@
 
 Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft (Fabric): one universal jar for 1.21.4, 1.21.7-1.21.8, 1.21.11 and 26.4, on Windows, Linux and Android ARM64.
 
-Core version: **v5.1.0**
+Core version: **v6.0.0**
 
 [English](#english) | [Türkçe](#türkçe)
 

@@ -1,12 +1,17 @@
-# PPL v5.1.0 Mobil (Android ARM64) / Mobile (Android ARM64)
+# PPL v6.0.0 Mobil (Android ARM64) / Mobile (Android ARM64)
 
 ## Türkçe
 
-PPL telefonda ayrı bir uygulama (APK) olarak gelmez. Bunun yerine:
+v6.0.0 ile PPL'nin kendi Android uygulaması var: **Photon Pulse Launcher (Android)**, ayrı depo
+[omer-faruk-g/PPL-Android](https://github.com/omer-faruk-g/PPL-Android) (Zalith Launcher 2 tabanlı, GPL-3.0, resmi olmayan
+değiştirilmiş sürüm). Uygulama `hybridengine-6.0.0.jar`'ı içinde taşır ve yeni kategorilerde kendiliğinden açar;
+Katalog Pazarı'ndan paket kurar. APK GitHub'da yayınlanmaz, kaynaktan derlenir (PPL-Android `tools/build_apk.sh`).
 
-1. **HybridEngine evrensel jar'ı** (`hybridengine-5.1.0.jar`) Android ARM64 motorunu (`natives/android-arm64/libengine.so`) içinde taşır. Zalith Launcher ya da PojavLauncher'da oyun açılınca mod Android'i algılar ve bu motoru yükler.
-2. **Launcher'da ".mrpack Dışa Aktar"** düğmesi (Ana Ekran'daki kategori çubuğu, indirme simgesi ya da kategoriye sağ tık) seçili kategoriyi tek dosya yapar: `<.minecraft>/photonpulse/exports/<kategori>-<tarih>.mrpack`.
-3. Dosyayı telefona at ve Zalith ya da PojavLauncher'da **modpack içe aktar** ile aç. Modrinth'te kayıtlı modlar telefonda Modrinth'ten iner. Diğerleri (HybridEngine dahil) paketin içindedir. Ayarlar, HUD kutuları ve kısa komutlar da paketle gelir.
+Eski yol da çalışır:
+
+1. **HybridEngine evrensel jar'ı** (`hybridengine-6.0.0.jar`) Android ARM64 motorunu (`natives/android-arm64/libengine.so`) içinde taşır. Zalith Launcher ya da PojavLauncher'da oyun açılınca mod Android'i algılar ve bu motoru yükler.
+2. **Launcher'da ".mrpack Dışa Aktar"** düğmesi seçili kategoriyi tek dosya yapar: `<.minecraft>/photonpulse/exports/<kategori>-<tarih>.mrpack`.
+3. Dosyayı telefonda **modpack içe aktar** ile aç.
 
 ### Telefonda neler çalışır
 
@@ -16,7 +21,8 @@ PPL telefonda ayrı bir uygulama (APK) olarak gelmez. Bunun yerine:
 | Kısa komut tuşları (/hub, /spawn, /lobby) | Evet (fiziksel klavye ya da ekran tuşu eşlemesi) |
 | Mod FPS Analizi ve F9 kart verisi | Evet (kart PNG'si masaüstü launcher'da çizilir) |
 | LuaJIT LOD denetleyicisi, NEON culling çekirdeği | Evet |
-| Render ölçeği, CAS, kare üretimi, Hi-Z | Hayır: ham OpenGL 3.3/4.2 ister, mobil GL katmanları (GL4ES, Zink, ANGLE) bunları güvenle sağlamaz |
+| Render ölçeği, CAS | Yalnız Vulkan (26.4) ya da Zink çizicisinde; güvenli modda kapalı (MobileGate) |
+| Kare üretimi, Hi-Z | Hayır: ham OpenGL 3.3/4.2 ister, mobil GL katmanları bunları güvenle sağlamaz |
 | Arka plan süreç kısıcı | Hayır: Android başka uygulamaları durdurmaya izin vermez |
 
 ### Derleme (geliştirici)
@@ -27,11 +33,13 @@ PPL telefonda ayrı bir uygulama (APK) olarak gelmez. Bunun yerine:
 
 ## English
 
-PPL does not ship its own Android app (APK). Instead:
+Since v6.0.0 PPL has its own Android app: **Photon Pulse Launcher (Android)** in the separate repository
+[omer-faruk-g/PPL-Android](https://github.com/omer-faruk-g/PPL-Android) (based on Zalith Launcher 2, GPL-3.0, unofficial
+modified version). It embeds `hybridengine-6.0.0.jar`, turns it on in new categories and installs Catalog packs. The APK is
+not published on GitHub; build it from source (PPL-Android `tools/build_apk.sh`).
 
-1. The **universal HybridEngine jar** (`hybridengine-5.1.0.jar`) carries the Android ARM64 engine (`natives/android-arm64/libengine.so`). In Zalith Launcher or PojavLauncher, the mod detects Android and loads it.
-2. The launcher's **".mrpack Export"** button (download icon on the Home category bar, or right-click a category) turns the selected category into one file: `<.minecraft>/photonpulse/exports/<category>-<date>.mrpack`.
-3. Copy it to the phone and open it with **import modpack** in Zalith or PojavLauncher. Mods that are on Modrinth download from Modrinth. Everything else (HybridEngine included) is inside the pack, together with configs, HUD boxes and quick commands.
+The old route still works: the universal jar carries the ARM64 engine, and ".mrpack Export" in the desktop launcher
+creates a pack you can import in Zalith or PojavLauncher.
 
 ### What works on the phone
 
@@ -41,7 +49,8 @@ PPL does not ship its own Android app (APK). Instead:
 | Quick command keys (/hub, /spawn, /lobby) | Yes (physical keyboard or on-screen key mapping) |
 | Mod FPS Analysis and F9 card data | Yes (the PNG card is drawn by the desktop launcher) |
 | LuaJIT LOD controller, NEON culling core | Yes |
-| Render scale, CAS, frame generation, Hi-Z | No: they need raw OpenGL 3.3/4.2, which mobile GL layers (GL4ES, Zink, ANGLE) don't provide safely |
+| Render scale, CAS | Only on Vulkan (26.4) or the Zink renderer; off in safe mode (MobileGate) |
+| Frame generation, Hi-Z | No: they need raw OpenGL 3.3/4.2, which mobile GL layers don't provide safely |
 | Background process throttler | No: Android does not allow pausing other apps |
 
 ### Building (developers)

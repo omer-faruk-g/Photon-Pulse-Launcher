@@ -27,14 +27,17 @@ if (!engineSo.exists()) logger.warn("UYARI: ${engineSo} yok -> jar yalnizca Wind
 processResources {
 	def version = project.version
 	inputs.property "version", version
-	inputs.file engineDll
+	// v6.0: Android istemcisi (PPL-Android CI) jar'ı Windows motoru olmadan da derleyebilsin diye engine.dll isteğe bağlı.
+	if (engineDll.exists()) inputs.file engineDll
 	if (engineSo.exists()) inputs.file engineSo
 
 	filesMatching("fabric.mod.json") {
 		expand "version": version
 	}
-	from(engineDll) {
-		into "natives/win64"
+	if (engineDll.exists()) {
+		from(engineDll) {
+			into "natives/win64"
+		}
 	}
 	if (engineSo.exists()) {
 		from(engineSo) {

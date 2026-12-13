@@ -43,7 +43,8 @@ cmake --build "$WORK/build" -j"$(nproc 2>/dev/null || echo 4)" --target engine
 
 SO="$WORK/build/libengine.so"
 echo "--- dogrulama ---"
-"$BIN/llvm-readelf" -h "$SO" | grep -q "AArch64" || { echo "libengine.so AArch64 degil"; exit 1; }
+HDR="$("$BIN/llvm-readelf" -h "$SO")"  # grep -q + pipefail: readelf SIGPIPE ile 141 donup isi kirmizi yapiyordu
+[[ "$HDR" == *AArch64* ]] || { echo "libengine.so AArch64 degil"; exit 1; }
 NEEDED="$("$BIN/llvm-readelf" -d "$SO" | grep NEEDED | grep -o '\[.*\]' | tr -d '[]' | sort | tr '\n' ' ')"
 echo "bagimliliklar: $NEEDED"
 for n in $NEEDED; do

@@ -43,9 +43,10 @@ public final class FeatureGate {
         GlInfo gl = b == Backend.OPENGL ? h.glInfo() : GlInfo.NONE;  // Vulkan'da GL bağlamı yok: GL'e dokunma
         int req = h.gfxFeatures();
         String device = b == Backend.VULKAN_MOD ? "" : h.gpu();
-        apply(h, b, select(b, req, gl, device, false), false);
+        MobileGate.Profile mp = MobileGate.Profile.fromSystem(NativeBridge.isAndroid());
+        apply(h, b, MobileGate.restrict(select(b, req, gl, device, false), b, mp), false);
         if (b != Backend.OPENGL) {  // oyun zaten Vulkan'da çalışıyor: sürücü yoklaması güvenli, ama arka planda
-            Thread t = new Thread(() -> apply(h, b, select(b, req, gl, device, true), true), "HybridEngine-gfx");
+            Thread t = new Thread(() -> apply(h, b, MobileGate.restrict(select(b, req, gl, device, true), b, mp), true), "HybridEngine-gfx");
             t.setDaemon(true);
             t.start();
         }

@@ -106,6 +106,20 @@ public final class CoreTest {
         check(Json.field(vm.json(), "backend").equals("Vulkan") && Json.strings(vm.json(), "disabled").size() == 4
                 && Json.strings("{\"disabled\":[\"a\\\"b\",\"\\u00e7\"]}", "disabled").equals(java.util.List.of("a\"b", "\u00e7")), "json okuma");
 
+        // v6.0 Android kapisi: yalnizca kapatir, masaustunde dokunmaz
+        var desk = new MobileGate.Profile(false, "", "", false);
+        check(MobileGate.restrict(FeatureGate.fallback(OGL, all, gl46), OGL, desk).allowed() == all, "mobil kapi: masaustu degismez");
+        var gl4es = new MobileGate.Profile(true, "nggl4es", "adreno", false);
+        var mg = MobileGate.restrict(FeatureGate.fallback(OGL, all, gl46), OGL, gl4es);
+        check(mg.allowed() == (FeatureGate.F_PLAYER_CULL | FeatureGate.F_ZOOM) && mg.json().contains("\"mobile\":true")
+                && mg.json().contains("\"allowed\":" + mg.allowed()), "mobil kapi: GL4ES'te yalniz culling + zoom");
+        var mz = MobileGate.restrict(FeatureGate.fallback(OGL, all, zink), OGL, new MobileGate.Profile(true, "zink", "mali", false));
+        check((mz.allowed() & FeatureGate.F_RENDER_SCALE) != 0 && (mz.allowed() & (FeatureGate.F_HIZ | FeatureGate.F_FRAMEGEN)) == 0, "mobil kapi: Zink'te olcek acik, Hi-Z/kare uretimi kapali");
+        var mv = MobileGate.restrict(vk, GraphicsBackendDetector.Backend.VULKAN, new MobileGate.Profile(true, "vulkan", "adreno", false));
+        check((mv.allowed() & FeatureGate.F_RENDER_SCALE) != 0, "mobil kapi: yerel Vulkan'da olcek acik");
+        var ms = MobileGate.restrict(FeatureGate.fallback(OGL, all, gl46), OGL, new MobileGate.Profile(true, "zink", "adreno", true));
+        check(ms.allowed() == 0 && ms.disabled().stream().anyMatch(w -> w.contains("guvenli mod")), "mobil kapi: guvenli modda motor ozellikleri kapali");
+
         java.util.Properties rp = new java.util.Properties();
         check(RenderProps.parse(rp).equals(RenderProps.OFF) && RenderProps.load(dir.resolve("yok")).equals(RenderProps.OFF), "render ayari yokken olcek %100");
         rp.setProperty("render.scale", " 50 ");
