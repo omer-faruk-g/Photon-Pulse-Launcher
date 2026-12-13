@@ -157,6 +157,10 @@ int main(int argc, char** argv) {
     const auto mh = parse_mpcmdrun(mp);
     check(mh.size() == 2 && mh[0].threat == "Trojan:Win32/Example!ml" && mh[0].path == "C:\\Users\\a\\Downloads\\x.exe",
           "MpCmdRun ciktisi ayristirilir");
+    check(mpcmdrun_failure(mp).empty(), "tehdit ciktisi hata sayilmaz");
+    const std::string mpFail = "[Failed][0x80004005] Belirtilmemis hata\r\nCmdTool: Failed with hr = 0x80004005. Check C:\\x.log\r\n";
+    check(mpcmdrun_failure(mpFail) == "0x80004005" && parse_mpcmdrun(mpFail).empty(),
+          "Defender kapali (cikis kodu 2): hata, tehdit degil");
     const auto ch = parse_clamscan("/home/a/mods/x.jar: Java.Malware.Fractureiser-1 FOUND\n/home/a/ok.jar: OK\n");
     check(ch.size() == 1 && ch[0].path == "/home/a/mods/x.jar" && ch[0].threat == "Java.Malware.Fractureiser-1",
           "clamscan ciktisi ayristirilir");

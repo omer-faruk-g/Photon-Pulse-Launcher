@@ -26,6 +26,9 @@ OsResult os_scan(const std::vector<std::filesystem::path>& targets, const std::f
 
 // Çıktı ayrıştırıcıları (birim testi için ayrı).
 std::vector<OsHit> parse_mpcmdrun(const std::string& out);
+// MpCmdRun hata çıktısındaki kod ("0x80004005"), hata yoksa boş. MpCmdRun hem "tehdit bulundu" hem "tarama
+// başarısız" için 2 ile çıkar; ayrım yalnızca çıktıdan yapılabilir (ör. Defender kapalı, başka antivirüs etkin).
+std::string mpcmdrun_failure(const std::string& out);
 std::vector<OsHit> parse_clamscan(const std::string& out);
 
 } // namespace pplg

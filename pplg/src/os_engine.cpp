@@ -2,6 +2,7 @@
 // Linux'ta PR_SET_PDEATHSIG. Böylece launcher pplg'yi kapattığında Defender/ClamAV taraması da durur.
 #include "os_engine.h"
 
+#include <cctype>
 #include <chrono>
 #include <cstdlib>
 #include <thread>
@@ -183,6 +184,20 @@ std::vector<OsHit> parse_mpcmdrun(const std::string& out) {
     return hits;
 }
 
+std::string mpcmdrun_failure(const std::string& out) {
+    // "[Failed][0x80004005] ..." ve/veya "CmdTool: Failed with hr = 0x80004005. Check ..."
+    for (const char* mark : {"[Failed]", "Failed with hr"}) {
+        const std::size_t at = out.find(mark);
+        if (at == std::string::npos) continue;
+        const std::size_t hx = out.find("0x", at);
+        if (hx == std::string::npos) return "bilinmeyen hata";
+        std::size_t e = hx + 2;
+        while (e < out.size() && std::isxdigit(static_cast<unsigned char>(out[e]))) ++e;
+        return out.substr(hx, e - hx);
+    }
+    return {};
+}
+
 std::vector<OsHit> parse_clamscan(const std::string& out) {
     // "/yol/dosya.jar: Win.Trojan.Example-1 FOUND"
     std::vector<OsHit> hits;
@@ -220,6 +235,10 @@ OsResult os_scan(const std::vector<fs::path>& targets, const std::function<bool(
             return r;
         }
         std::vector<OsHit> hs = parse_mpcmdrun(out);
+        if (rc == 2 && hs.empty()) {
+            const std::string fail = mpcmdrun_failure(out);
+            if (!fail.empty()) return r.note = "Defender kullanilamiyor (" + fail + ")", r;
+        }
         if (rc == 2 && hs.empty()) hs.push_back({to_utf8(t), "Defender: tehdit bulundu"});  // biçim değişirse yine de bildir
         for (OsHit& h : hs) r.hits.push_back(std::move(h));
     }
