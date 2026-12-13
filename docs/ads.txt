@@ -1,0 +1,4 @@
+# Google AdSense authorized seller line goes here once the account is approved, for example:
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+# Note: ads.txt is only read at the root of a domain. On a github.io project path it has no effect;
+# use a custom domain (docs/CNAME) for AdSense.

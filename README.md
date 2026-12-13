@@ -18,6 +18,8 @@ The ready-to-use HybridEngine mod (`.jar`) will be published on **[Modrinth](htt
 
 This repository contains source code only. No prebuilt binaries are published here or in GitHub Releases.
 
+**Website:** [omer-faruk-g.github.io/Photon-Pulse-Launcher](https://omer-faruk-g.github.io/Photon-Pulse-Launcher/) (English / Türkçe) with guides and **Live Build & Download**: GitHub Actions compiles the current source on demand (`.github/workflows/on-demand-build.yml`), runs the tests and hands you a ZIP with SHA-256 fingerprints. The build exists only as a workflow artifact that GitHub deletes after one day. Website source: `docs/` (published by `.github/workflows/pages.yml`); build bridge: `bridge/`.
+
 ### Support the project
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-support-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/ohe1017fgb)
@@ -210,6 +212,8 @@ Minecraft is a trademark of Mojang Studios. This project is not affiliated with 
 Kullanıma hazır HybridEngine mod dosyası (`.jar`) çok yakında **[Modrinth](https://modrinth.com/mod/MODRINTH_SLUG)** üzerinde yayınlanacaktır. O zamana kadar kaynaktan derleyebilirsiniz (aşağıya bakın).
 
 Bu repoda yalnızca kaynak kodu bulunur. Hazır derlenmiş dosyalar ne burada ne de GitHub Releases'te yayınlanır.
+
+**Web sitesi:** [omer-faruk-g.github.io/Photon-Pulse-Launcher](https://omer-faruk-g.github.io/Photon-Pulse-Launcher/) (English / Türkçe), rehberler ve **Canlı Derle ve İndir**: GitHub Actions güncel kaynağı istek üzerine derler (`.github/workflows/on-demand-build.yml`), testleri çalıştırır ve SHA-256 parmak izleriyle bir ZIP verir. Derleme yalnızca GitHub'ın bir gün sonra sildiği bir iş akışı artifact'ı olarak bulunur. Site kaynağı: `docs/` (`.github/workflows/pages.yml` ile yayınlanır), derleme köprüsü: `bridge/`.
 
 ### Projeyi destekle
 

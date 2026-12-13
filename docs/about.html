@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en" data-title-en="About Photon Pulse Launcher - Open Source, AGPL-3.0, Security First" data-title-tr="Photon Pulse Launcher Hakkında - Açık Kaynak, AGPL-3.0, Önce Güvenlik" data-desc-en="The vision behind Photon Pulse Launcher: an AGPL-3.0 open-source Minecraft launcher, how the project grew from v1.0 to v6.4, and the security principles it follows." data-desc-tr="Photon Pulse Launcher&#x27;ın vizyonu: AGPL-3.0 lisanslı açık kaynak bir Minecraft launcher&#x27;ı, projenin v1.0&#x27;dan v6.4&#x27;e nasıl büyüdüğü ve izlediği güvenlik ilkeleri.">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- GOOGLE_ADSENSE_HEAD_SCRIPT -->
+<title>About Photon Pulse Launcher - Open Source, AGPL-3.0, Security First</title>
+<meta name="description" content="The vision behind Photon Pulse Launcher: an AGPL-3.0 open-source Minecraft launcher, how the project grew from v1.0 to v6.4, and the security principles it follows.">
+<link rel="canonical" href="https://omer-faruk-g.github.io/Photon-Pulse-Launcher/about.html">
+<meta name="theme-color" content="#0F1115">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Photon Pulse Launcher">
+<meta property="og:title" content="About Photon Pulse Launcher - Open Source, AGPL-3.0, Security First">
+<meta property="og:description" content="The vision behind Photon Pulse Launcher: an AGPL-3.0 open-source Minecraft launcher, how the project grew from v1.0 to v6.4, and the security principles it follows.">
+<meta property="og:url" content="https://omer-faruk-g.github.io/Photon-Pulse-Launcher/about.html">
+<meta property="og:image" content="https://omer-faruk-g.github.io/Photon-Pulse-Launcher/assets/img/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/site.css">
+<script src="assets/js/config.js"></script>
+<script src="assets/js/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="tr">İçeriğe geç</span></a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img class="brand-mark" src="assets/img/favicon.svg" alt="" width="30" height="30">Photon Pulse <small>v<span data-version>6.4.0</span></small></a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><svg class="icon"><use href="assets/icons/sprite.svg#i-menu"/></svg><span class="skip">Menu</span></button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="index.html"><span lang="en">Home</span><span lang="tr">Ana sayfa</span></a>
+      <a href="guides.html"><span lang="en">Guides</span><span lang="tr">Rehberler</span></a>
+      <a href="build.html"><span lang="en">Build &amp; Install</span><span lang="tr">Derle ve Kur</span></a>
+      <a href="about.html" aria-current="page"><span lang="en">About</span><span lang="tr">Hakkında</span></a>
+      <a href="contact.html"><span lang="en">Contact &amp; FAQ</span><span lang="tr">İletişim ve SSS</span></a>
+      <div class="lang-toggle" role="group" aria-label="Language / Dil"><button type="button" data-lang-set="en" aria-pressed="true">EN</button><button type="button" data-lang-set="tr" aria-pressed="false">TR</button></div>
+    </nav>
+  </div>
+</header>
+<div class="ad-slot ad-leader" data-ad-slot="top" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_TOP --></div></div>
+<main id="main">
+<div class="wrap page-head">
+  <p class="eyebrow"><span lang="en">About</span><span lang="tr">Hakkında</span></p>
+  <h1><span lang="en">Built in the open, for players who want to know what runs on their PC</span><span lang="tr">Bilgisayarında ne çalıştığını bilmek isteyen oyuncular için, açıkta geliştirildi</span></h1>
+</div>
+<div class="wrap layout single">
+<article class="prose">
+<div lang="en">
+<h2 id="vision">Our vision</h2>
+<p>Photon Pulse Launcher started from a simple frustration: getting good frame rates in Minecraft usually means collecting a pile of mods from different places, hoping none of them is malicious, and repeating the work for every version and every server you play on. PPL puts that work into one launcher. It installs the game, keeps a separate setup for each way you play, ships its own performance engine and checks the mods you add.</p>
+<p>The second idea is just as important: none of this should require trust on faith. Every line of the launcher, the HybridEngine mod, the native C++ engine and the PPL Guard scanner is public under the GNU Affero General Public License v3.0 (AGPL-3.0). You can read how a feature works, build it yourself and compare the result.</p>
+
+<h2 id="agpl">Why AGPL-3.0</h2>
+<p>We chose the AGPL because it keeps improvements open. Anyone may use, study, change and share PPL. If you distribute a modified version, or run one for users over a network, you must publish your full source code under the same license. That protects players: a fork cannot quietly add tracking or remove a safety check while still benefiting from the community's work. Third-party parts keep their own licenses: LuaJIT, GLFW, Dear ImGui and stb (MIT, zlib or public domain), the AMD FidelityFX CAS algorithm (MIT) and libyara (BSD-3-Clause, used only inside the pplg scanner).</p>
+
+<h2 id="story">How the project grew</h2>
+<p>PPL grew quickly, one focused release at a time. Each row below summarises releases recorded in the repository history and README.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Version</th><th>What it added</th></tr></thead>
+<tbody>
+<tr><td>v1.0 - v2.0</td><td>The native C++ launcher with modpack verification, and the first HybridEngine with render scale, CAS sharpening and AVX2 culling.</td></tr>
+<tr><td>v3.x</td><td>The VirusTotal bridge for unknown mods, the PvP HUD, the Modrinth store, the crash doctor, friends with invite codes, mod-free LAN sharing and the skin and cape studio.</td></tr>
+<tr><td>v4.0 - v4.1</td><td>Smart categories, one universal jar for several Minecraft versions, Mod FPS Analysis with the F9 card, and the zero-storage Catalog Market.</td></tr>
+<tr><td>v5.0 - v5.1</td><td>OpenGL and Vulkan detection with safe fallback, render scale on 26.4, new themes and the first-run wizard.</td></tr>
+<tr><td>v6.0 - v6.2</td><td>The PPL Android client and a full security audit with fixes.</td></tr>
+<tr><td>v6.3 - v6.4</td><td>PPL Guard, LAN Fair-Play, multi-core culling, the Pro Client look, then a second audit that hardened all of them.</td></tr>
+</tbody></table></div>
+<p>The developer behind Photon Pulse is a Minecraft player first. Most features began as a problem met in a real PvP or SMP session: a mod that broke after an update, a friend who joined a LAN world with an x-ray client, a download that looked suspicious. The project is developed in Turkey, so the launcher speaks Turkish natively, and English is always kept complete.</p>
+
+<h2 id="principles">Security principles</h2>
+<ul>
+<li><strong>No compiled files kept on GitHub.</strong> The repository and the Releases page contain source code only. Downloads are built on demand by GitHub Actions from public source, listed with SHA-256 fingerprints and deleted after one day.</li>
+<li><strong>Nothing runs behind your back.</strong> The scanner is a separate program that only runs when you press Scan, never while the game is open, and shares no code with the FPS engine. The launcher stops drawing while you play.</li>
+<li><strong>Nothing is deleted without you.</strong> PPL Guard never quarantines or deletes a file on its own, and the crash doctor moves a mod aside only after you confirm.</li>
+<li><strong>Every download is checked.</strong> Mods from Modrinth are verified with SHA-512; catalog packs add SHA-1 and SHA-256 and a size check.</li>
+<li><strong>Your accounts stay on your computer.</strong> They are stored encrypted (Windows DPAPI, ChaCha20-Poly1305 on Linux). There is no PPL account server.</li>
+<li><strong>Honest limits.</strong> Every feature is described with what it does not do. Fair-Play is a deterrent, not anti-cheat. PPL Guard catches known patterns, not every new threat. Multi-core culling speeds up one step of the frame, not the whole game.</li>
+<li><strong>Regular audits.</strong> v6.2 and v6.4 were dedicated security releases. Findings and fixes are documented in <a href="https://github.com/omer-faruk-g/Photon-Pulse-Launcher/blob/main/docs/security.md" rel="noopener">docs/security.md</a>.</li>
+</ul>
+
+<h2 id="contribute">Contribute and support</h2>
+<p>Bug reports, translations, catalog packs and pull requests are welcome on <a href="https://github.com/omer-faruk-g/Photon-Pulse-Launcher" rel="noopener">GitHub</a>. If you would like to support the time that goes into reviews and releases, you can <a href="https://buymeacoffee.com/ohe1017fgb" rel="noopener">buy the project a coffee</a>. Minecraft is a trademark of Mojang Studios; PPL is an independent project and is not affiliated with Mojang Studios or Microsoft.</p>
+</div>
+
+<div lang="tr">
+<h2 id="vision-tr">Vizyonumuz</h2>
+<p>Photon Pulse Launcher basit bir sıkıntıdan doğdu: Minecraft'ta iyi kare hızı almak genellikle farklı yerlerden bir yığın mod toplamak, hiçbirinin zararlı olmamasını ummak ve bu işi oynadığın her sürüm ve her sunucu için tekrarlamak demek. PPL bu işi tek bir launcher'da toplar. Oyunu kurar, her oyun tarzın için ayrı bir kurulum tutar, kendi performans motoruyla gelir ve eklediğin modları kontrol eder.</p>
+<p>İkinci fikir de aynı derecede önemli: bunların hiçbiri körü körüne güven gerektirmemeli. Launcher'ın, HybridEngine modunun, yerel C++ motorunun ve PPL Guard tarayıcısının her satırı GNU Affero Genel Kamu Lisansı v3.0 (AGPL-3.0) ile herkese açık. Bir özelliğin nasıl çalıştığını okuyabilir, kendin derleyebilir ve sonucu karşılaştırabilirsin.</p>
+
+<h2 id="agpl-tr">Neden AGPL-3.0</h2>
+<p>AGPL'yi iyileştirmeleri açık tuttuğu için seçtik. Herkes PPL'yi kullanabilir, inceleyebilir, değiştirebilir ve paylaşabilir. Değiştirilmiş bir sürümü dağıtırsan ya da ağ üzerinden kullanıcılara sunarsan, tüm kaynak kodunu aynı lisansla yayımlaman gerekir. Bu oyuncuları korur: bir çatal (fork), topluluğun emeğinden yararlanırken sessizce izleme ekleyemez ya da bir güvenlik kontrolünü kaldıramaz. Üçüncü taraf parçalar kendi lisanslarını korur: LuaJIT, GLFW, Dear ImGui ve stb (MIT, zlib ya da kamu malı), AMD FidelityFX CAS algoritması (MIT) ve libyara (BSD-3-Clause, yalnızca pplg tarayıcısında kullanılır).</p>
+
+<h2 id="story-tr">Proje nasıl büyüdü</h2>
+<p>PPL hızlı büyüdü, her seferinde odaklı tek bir sürümle. Aşağıdaki her satır, depo geçmişinde ve README'de kayıtlı sürümleri özetler.</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Sürüm</th><th>Neler ekledi</th></tr></thead>
+<tbody>
+<tr><td>v1.0 - v2.0</td><td>Modpack doğrulamalı yerel C++ launcher ve render ölçeği, CAS keskinleştirme ve AVX2 culling içeren ilk HybridEngine.</td></tr>
+<tr><td>v3.x</td><td>Bilinmeyen modlar için VirusTotal köprüsü, PvP HUD, Modrinth mağazası, çökme doktoru, davet kodlu arkadaşlar, modsuz LAN paylaşımı ve skin ile pelerin stüdyosu.</td></tr>
+<tr><td>v4.0 - v4.1</td><td>Akıllı kategoriler, birden çok Minecraft sürümü için tek evrensel jar, F9 kartlı Mod FPS Analizi ve dosya barındırmayan Katalog Pazarı.</td></tr>
+<tr><td>v5.0 - v5.1</td><td>Güvenli geri dönüşlü OpenGL ve Vulkan algılama, 26.4'te render ölçeği, yeni temalar ve ilk açılış sihirbazı.</td></tr>
+<tr><td>v6.0 - v6.2</td><td>PPL Android istemcisi ve düzeltmeleriyle birlikte kapsamlı bir güvenlik denetimi.</td></tr>
+<tr><td>v6.3 - v6.4</td><td>PPL Guard, LAN Fair-Play, çok çekirdekli culling, Pro Client görünümü ve ardından hepsini sertleştiren ikinci denetim.</td></tr>
+</tbody></table></div>
+<p>Photon Pulse'un arkasındaki geliştirici her şeyden önce bir Minecraft oyuncusu. Özelliklerin çoğu gerçek bir PvP ya da SMP oturumunda yaşanan bir sorundan doğdu: güncellemeden sonra bozulan bir mod, LAN dünyasına x-ray istemcisiyle giren bir arkadaş, şüpheli görünen bir indirme. Proje Türkiye'de geliştiriliyor. Bu yüzden launcher'ın ana dili Türkçe, İngilizcesi de her zaman eksiksiz tutuluyor.</p>
+
+<h2 id="principles-tr">Güvenlik ilkeleri</h2>
+<ul>
+<li><strong>GitHub'da derlenmiş dosya tutulmaz.</strong> Depo ve Releases sayfası yalnızca kaynak kod içerir. İndirmeler, herkese açık kaynaktan GitHub Actions ile istek üzerine derlenir, SHA-256 parmak izleriyle listelenir ve bir gün sonra silinir.</li>
+<li><strong>Arkandan hiçbir şey çalışmaz.</strong> Tarayıcı, yalnızca Tara'ya bastığında çalışan ayrı bir programdır. Oyun açıkken asla çalışmaz ve FPS motoruyla hiçbir kodu paylaşmaz. Oyun sırasında launcher çizim yapmayı bırakır.</li>
+<li><strong>Sen olmadan hiçbir şey silinmez.</strong> PPL Guard bir dosyayı kendi başına karantinaya almaz ya da silmez. Çökme doktoru da bir modu ancak sen onaylayınca kenara taşır.</li>
+<li><strong>Her indirme kontrol edilir.</strong> Modrinth'ten gelen modlar SHA-512 ile doğrulanır. Katalog paketleri buna SHA-1, SHA-256 ve boyut kontrolü ekler.</li>
+<li><strong>Hesapların bilgisayarında kalır.</strong> Şifreli saklanırlar (Windows DPAPI, Linux'ta ChaCha20-Poly1305). PPL'nin bir hesap sunucusu yoktur.</li>
+<li><strong>Dürüst sınırlar.</strong> Her özellik neyi yapmadığıyla birlikte anlatılır. Fair-Play caydırıcıdır, hile karşıtı sistem değildir. PPL Guard bilinen kalıpları yakalar, her yeni tehdidi değil. Çok çekirdekli culling karenin bir adımını hızlandırır, oyunun tamamını değil.</li>
+<li><strong>Düzenli denetimler.</strong> v6.2 ve v6.4 yalnızca güvenliğe ayrılmış sürümlerdi. Bulgular ve düzeltmeler <a href="https://github.com/omer-faruk-g/Photon-Pulse-Launcher/blob/main/docs/security.md" rel="noopener">docs/security.md</a> dosyasında belgelenir.</li>
+</ul>
+
+<h2 id="contribute-tr">Katkı ve destek</h2>
+<p>Hata bildirimleri, çeviriler, katalog paketleri ve pull request'ler <a href="https://github.com/omer-faruk-g/Photon-Pulse-Launcher" rel="noopener">GitHub</a>'da memnuniyetle karşılanır. İncelemelere ve sürümlere giden zamanı desteklemek istersen projeye <a href="https://buymeacoffee.com/ohe1017fgb" rel="noopener">bir kahve ısmarlayabilirsin</a>. Minecraft, Mojang Studios'un ticari markasıdır. PPL bağımsız bir projedir ve Mojang Studios ya da Microsoft ile bağlantılı değildir.</p>
+</div>
+</article>
+</div>
+</main>
+<div class="ad-slot ad-leader" data-ad-slot="bottom" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_BOTTOM --></div></div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="index.html"><img class="brand-mark" src="assets/img/favicon.svg" alt="" width="30" height="30">Photon Pulse Launcher</a>
+        <p style="margin-top:12px"><span lang="en">Open-source Minecraft launcher and performance engine. Licensed under AGPL-3.0.</span><span lang="tr">Açık kaynak Minecraft launcher'ı ve performans motoru. AGPL-3.0 lisanslı.</span></p>
+      </div>
+      <div><h4><span lang="en">Project</span><span lang="tr">Proje</span></h4><ul>
+        <li><a href="guides.html"><span lang="en">Guides</span><span lang="tr">Rehberler</span></a></li>
+        <li><a href="build.html"><span lang="en">Build &amp; Install</span><span lang="tr">Derle ve Kur</span></a></li>
+        <li><a href="about.html"><span lang="en">About</span><span lang="tr">Hakkında</span></a></li>
+      </ul></div>
+      <div><h4><span lang="en">Help</span><span lang="tr">Yardım</span></h4><ul>
+        <li><a href="contact.html"><span lang="en">Contact &amp; FAQ</span><span lang="tr">İletişim ve SSS</span></a></li>
+        <li><a href="https://github.com/omer-faruk-g/Photon-Pulse-Launcher/issues" rel="noopener">GitHub Issues</a></li>
+        <li><a href="privacy.html"><span lang="en">Privacy Policy</span><span lang="tr">Gizlilik Politikası</span></a></li>
+      </ul></div>
+      <div><h4><span lang="en">Links</span><span lang="tr">Bağlantılar</span></h4><ul>
+        <li><a href="https://github.com/omer-faruk-g/Photon-Pulse-Launcher" rel="noopener">GitHub</a></li>
+        <li><a href="https://buymeacoffee.com/ohe1017fgb" rel="noopener">Buy Me a Coffee</a></li>
+        <li><a href="https://github.com/omer-faruk-g/Photon-Pulse-Launcher/blob/main/LICENSE" rel="noopener">AGPL-3.0</a></li>
+      </ul></div>
+    </div>
+    <p class="legal">&copy; <span id="year">2026</span> Photon Pulse. <span lang="en">Minecraft is a trademark of Mojang Studios. This project is not affiliated with or endorsed by Mojang Studios or Microsoft.</span><span lang="tr">Minecraft, Mojang Studios'un ticari markasıdır. Bu proje Mojang Studios veya Microsoft ile bağlantılı değildir ve onlar tarafından desteklenmez.</span></p>
+  </div>
+</footer>
+</body>
+</html>

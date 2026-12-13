@@ -1,0 +1,228 @@
+# On-demand build for the website's "Live Build & Download" button (bridge/worker.js starts it).
+# Project rule: no compiled file is ever committed or attached to a GitHub Release. This workflow only produces a
+# short-lived workflow artifact (deleted by GitHub after 1 day). Intermediate artifacts are deleted at the end.
+name: on-demand-build
+run-name: "PPL ${{ inputs.platform }} build"
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: "Target platform"
+        type: choice
+        options: [windows, linux]
+        default: windows
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: on-demand-${{ inputs.platform }}-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  LLVM_MINGW: "20261202"
+  LLVM_MINGW_SHA256: "89853ceeae5863c9e69b13576d0da910b586aff5b250a3a4c2951cd71b497158"
+  SODIUM_FILE: "sodium-fabric-0.7.3+mc1.21.8.jar"
+
+jobs:
+  native-linux:
+    name: Native engine (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: third_party
+          key: third-party-linux-${{ hashFiles('tools/fetch_third_party.sh') }}
+      - name: Third-party sources (pinned)
+        run: bash tools/fetch_third_party.sh
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21" }
+      - name: Build libengine.so + tests
+        run: JNI_INCLUDE="$JAVA_HOME/include" HYBRID_WORK="$RUNNER_TEMP/native" bash tools/build_native_linux.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ondemand-tmp-native-linux
+          path: build/native-linux/libengine.so
+          retention-days: 1
+          if-no-files-found: error
+
+  windows:
+    name: Launcher, PPL Guard, engine.dll (Windows)
+    if: inputs.platform == 'windows'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        id: llvm
+        with:
+          path: ${{ runner.temp }}/llvm-mingw
+          key: llvm-mingw-${{ env.LLVM_MINGW }}
+      - name: llvm-mingw (pinned, SHA-256 checked)
+        if: steps.llvm.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'llvm-mingw.zip'
+          Invoke-WebRequest "https://github.com/mstorsjo/llvm-mingw/releases/download/$env:LLVM_MINGW/llvm-mingw-$env:LLVM_MINGW-ucrt-x86_64.zip" -OutFile $zip
+          $h = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if ($h -ne $env:LLVM_MINGW_SHA256) { throw "llvm-mingw SHA-256 mismatch: $h" }
+          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+          Rename-Item (Join-Path $env:RUNNER_TEMP "llvm-mingw-$env:LLVM_MINGW-ucrt-x86_64") 'llvm-mingw'
+      - name: Toolchain on PATH
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH (Join-Path $env:RUNNER_TEMP 'llvm-mingw\bin')
+      - uses: actions/cache@v6
+        with:
+          path: third_party
+          key: third-party-win-${{ hashFiles('tools/fetch_third_party.sh') }}
+      - name: Third-party sources (pinned)
+        shell: bash
+        run: bash tools/fetch_third_party.sh
+      - name: LuaJIT + engine.dll (gfx_test)
+        shell: pwsh
+        run: ./tools/build_native.ps1
+      - name: HybridLauncher.exe (unit tests)
+        shell: pwsh
+        run: ./tools/build_launcher.ps1
+      - name: pplg.exe (pplg_test)
+        shell: pwsh
+        run: ./tools/build_pplg.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ondemand-tmp-windows
+          path: |
+            build/launcher/HybridLauncher.exe
+            build/launcher/pplg.exe
+            build/native/engine.dll
+          retention-days: 1
+          if-no-files-found: error
+
+  linux:
+    name: Launcher, PPL Guard (Linux)
+    if: inputs.platform == 'linux'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: System packages
+        run: sudo apt-get update -q && sudo apt-get install -y -q libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev
+      - uses: actions/cache@v6
+        with:
+          path: third_party
+          key: third-party-linux-${{ hashFiles('tools/fetch_third_party.sh') }}
+      - name: Third-party sources (pinned)
+        run: bash tools/fetch_third_party.sh
+      - name: HybridLauncher (unit tests)
+        run: HYBRID_WORK="$RUNNER_TEMP/work" bash tools/build_launcher.sh
+      - name: pplg (pplg_test)
+        run: HYBRID_WORK="$RUNNER_TEMP/work" bash tools/build_pplg.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ondemand-tmp-linux
+          path: |
+            build/launcher-linux/HybridLauncher
+            build/launcher-linux/pplg
+          retention-days: 1
+          if-no-files-found: error
+
+  mod:
+    name: HybridEngine mod (Gradle)
+    needs: [native-linux, windows, linux]
+    if: always() && needs.native-linux.result == 'success' && (needs.windows.result == 'success' || needs.linux.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: ondemand-tmp-native-linux, path: build/native-linux }
+      - uses: actions/download-artifact@v8
+        if: inputs.platform == 'windows'
+        with: { name: ondemand-tmp-windows, path: build/tmp-win }
+      - name: engine.dll into place
+        if: inputs.platform == 'windows'
+        run: mkdir -p build/native && cp build/tmp-win/native/engine.dll build/native/engine.dll
+      - name: Sodium (compile-only, SHA-512 from Modrinth)
+        run: |
+          set -euo pipefail
+          mkdir -p mod/libs
+          curl -fsS -A "PhotonPulseLauncher-CI" "https://api.modrinth.com/v2/project/AANobbMI/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.8%22%5D" > "$RUNNER_TEMP/sodium.json"
+          read -r url sha < <(jq -r --arg f "$SODIUM_FILE" '[.[].files[] | select(.filename == $f)][0] | "\(.url) \(.hashes.sha512)"' "$RUNNER_TEMP/sodium.json")
+          [ -n "$url" ] && [ "$url" != "null" ] || { echo "Sodium file not found on Modrinth"; exit 1; }
+          curl -fsSL -A "PhotonPulseLauncher-CI" "$url" -o "mod/libs/$SODIUM_FILE"
+          echo "$sha  mod/libs/$SODIUM_FILE" | sha512sum -c -
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "25" }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: "9.8.2" }
+      - name: Gradle build (mod + core tests)
+        run: gradle -p mod build --console=plain
+      - name: Universal jar
+        run: |
+          set -euo pipefail
+          jar=$(ls mod/build/libs | grep -E '^hybridengine-[0-9.]+\.jar$' | head -n1)
+          [ -n "$jar" ] || { echo "universal jar not found"; ls mod/build/libs; exit 1; }
+          mkdir -p out && cp "mod/build/libs/$jar" out/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ondemand-tmp-mod
+          path: out/*.jar
+          retention-days: 1
+          if-no-files-found: error
+
+  package:
+    name: Package
+    needs: [mod]
+    if: always() && needs.mod.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write   # delete the intermediate artifacts
+    steps:
+      - uses: actions/checkout@v7
+        with: { sparse-checkout: mod/gradle.properties, sparse-checkout-cone-mode: false }
+      - uses: actions/download-artifact@v8
+        with: { pattern: ondemand-tmp-*, path: tmp }
+      - name: Assemble, SHA-256
+        id: pack
+        run: |
+          set -euo pipefail
+          ver=$(grep -E '^version=' mod/gradle.properties | cut -d= -f2)
+          mkdir -p dist
+          if [ "${{ inputs.platform }}" = windows ]; then
+            cp tmp/ondemand-tmp-windows/launcher/HybridLauncher.exe tmp/ondemand-tmp-windows/launcher/pplg.exe dist/
+          else
+            cp tmp/ondemand-tmp-linux/HybridLauncher tmp/ondemand-tmp-linux/pplg dist/
+            chmod +x dist/HybridLauncher dist/pplg
+          fi
+          cp tmp/ondemand-tmp-mod/*.jar dist/
+          cat > dist/BUILD-INFO.txt <<INFO
+          Photon Pulse Launcher $ver (${{ inputs.platform }})
+          Source commit: $GITHUB_SHA
+          Built by: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          Built at: $(date -u +%Y-%m-%dT%H:%M:%SZ)
+          Unsigned build. Compare SHA256SUMS.txt before running anything.
+          INFO
+          (cd dist && sha256sum HybridLauncher* pplg* *.jar > SHA256SUMS.txt)
+          cat dist/SHA256SUMS.txt
+          # The bridge reads these annotations to show the fingerprints on the website.
+          while read -r sha file; do echo "::notice title=SHA256::$file $sha"; done < dist/SHA256SUMS.txt
+          echo "name=PPL-$ver-${{ inputs.platform }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.pack.outputs.name }}
+          path: dist/
+          retention-days: 1
+          if-no-files-found: error
+      - name: Delete intermediate artifacts
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+            --jq '.artifacts[] | select(.name | startswith("ondemand-tmp-")) | .id' |
+          while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done

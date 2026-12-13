@@ -1,0 +1,22 @@
+# Cloudflare Worker for the website's "Live Build & Download" button. Setup: bridge/README.md
+name = "ppl-build"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+REPO = "omer-faruk-g/Photon-Pulse-Launcher"
+WORKFLOW = "on-demand-build.yml"
+# The website origin(s) allowed to start builds, comma separated (add your custom domain here later).
+ALLOWED_ORIGINS = "https://omer-faruk-g.github.io"
+MAX_CONCURRENT = "3"
+PER_IP_HOUR = "2"
+
+# Rate-limit counters (hashed IPs, 1 hour TTL). Create with: npx wrangler kv namespace create RATE
+[[kv_namespaces]]
+binding = "RATE"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+# Secrets (never in this file):
+#   npx wrangler secret put GH_TOKEN          fine-grained token: this repository only, "Actions: Read and write"
+#   npx wrangler secret put IP_SALT           any long random string
+#   npx wrangler secret put TURNSTILE_SECRET  optional, from the Cloudflare Turnstile dashboard

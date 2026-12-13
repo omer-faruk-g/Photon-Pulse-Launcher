@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en" data-title-en="Build &amp; Install PPL v6.4.0 - Live Cloud Build or From Source" data-title-tr="PPL v6.4.0&#x27;ı Derle ve Kur - Canlı Bulut Derlemesi ya da Kaynaktan" data-desc-en="Download Photon Pulse Launcher by building it live in the cloud from public source, with SHA-256 fingerprints, or follow the full guide to build it on Windows or Linux." data-desc-tr="Photon Pulse Launcher&#x27;ı herkese açık kaynaktan bulutta canlı derleyerek SHA-256 parmak izleriyle indir ya da Windows veya Linux&#x27;ta derlemek için tam rehberi izle.">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- GOOGLE_ADSENSE_HEAD_SCRIPT -->
+<title>Build &amp; Install PPL v6.4.0 - Live Cloud Build or From Source</title>
+<meta name="description" content="Download Photon Pulse Launcher by building it live in the cloud from public source, with SHA-256 fingerprints, or follow the full guide to build it on Windows or Linux.">
+<link rel="canonical" href="https://omer-faruk-g.github.io/Photon-Pulse-Launcher/build.html">
+<meta name="theme-color" content="#0F1115">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Photon Pulse Launcher">
+<meta property="og:title" content="Build &amp; Install PPL v6.4.0 - Live Cloud Build or From Source">
+<meta property="og:description" content="Download Photon Pulse Launcher by building it live in the cloud from public source, with SHA-256 fingerprints, or follow the full guide to build it on Windows or Linux.">
+<meta property="og:url" content="https://omer-faruk-g.github.io/Photon-Pulse-Launcher/build.html">
+<meta property="og:image" content="https://omer-faruk-g.github.io/Photon-Pulse-Launcher/assets/img/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/site.css">
+<script src="assets/js/config.js"></script>
+<script src="assets/js/site.js" defer></script>
+<script src="assets/js/build.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="tr">İçeriğe geç</span></a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img class="brand-mark" src="assets/img/favicon.svg" alt="" width="30" height="30">Photon Pulse <small>v<span data-version>6.4.0</span></small></a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><svg class="icon"><use href="assets/icons/sprite.svg#i-menu"/></svg><span class="skip">Menu</span></button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="index.html"><span lang="en">Home</span><span lang="tr">Ana sayfa</span></a>
+      <a href="guides.html"><span lang="en">Guides</span><span lang="tr">Rehberler</span></a>
+      <a href="build.html" aria-current="page"><span lang="en">Build &amp; Install</span><span lang="tr">Derle ve Kur</span></a>
+      <a href="about.html"><span lang="en">About</span><span lang="tr">Hakkında</span></a>
+      <a href="contact.html"><span lang="en">Contact &amp; FAQ</span><span lang="tr">İletişim ve SSS</span></a>
+      <div class="lang-toggle" role="group" aria-label="Language / Dil"><button type="button" data-lang-set="en" aria-pressed="true">EN</button><button type="button" data-lang-set="tr" aria-pressed="false">TR</button></div>
+    </nav>
+  </div>
+</header>
+<div class="ad-slot ad-leader" data-ad-slot="top" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_TOP --></div></div>
+<main id="main">
+<div class="wrap page-head">
+  <p class="eyebrow"><span lang="en">Build &amp; Install</span><span lang="tr">Derle ve Kur</span></p>
+  <h1><span lang="en">Get PPL v<span data-version>6.4.0</span>, built fresh from the source</span><span lang="tr">PPL v<span data-version>6.4.0</span>'ı kaynaktan taze derlenmiş olarak edin</span></h1>
+  <p class="lead"><span lang="en">There are no compiled files on GitHub. Build in the cloud with one click, or follow the full guide to build on your own computer.</span><span lang="tr">GitHub'da derlenmiş dosya yok. Tek tıkla bulutta derle ya da kendi bilgisayarında derlemek için tam rehberi izle.</span></p>
+</div>
+<div class="wrap layout">
+<article class="prose">
+
+<section id="live" class="guide">
+  <h2><svg class="icon lg"><use href="assets/icons/sprite.svg#i-cloud"/></svg> <span lang="en">Live Build &amp; Download</span><span lang="tr">Canlı Derle ve İndir</span></h2>
+  <div lang="en">
+  <p>Press the button and GitHub Actions compiles the current <code>main</code> source: the launcher, the PPL Guard scanner, the native engine and the HybridEngine mod. The unit tests run first. If any test fails, nothing is offered for download. When the build finishes, the ZIP file downloads straight to your device and the page shows the SHA-256 of every file inside.</p>
+  </div>
+  <div lang="tr">
+  <p>Butona bastığında GitHub Actions güncel <code>main</code> kaynağını derler: launcher, PPL Guard tarayıcısı, yerel motor ve HybridEngine modu. Önce birim testler çalışır. Bir test bile başarısız olursa indirilecek hiçbir şey sunulmaz. Derleme bitince ZIP dosyası doğrudan cihazına iner ve sayfa içindeki her dosyanın SHA-256 değerini gösterir.</p>
+  </div>
+
+  <div class="panel glass build-box">
+    <div id="build-offline" class="note warn">
+      <span lang="en">The live build service is not switched on yet. Until it is, please use the <a href="#source">build-from-source guide</a> below. It takes about 20 minutes the first time.</span><span lang="tr">Canlı derleme hizmeti henüz açılmadı. Açılana kadar lütfen aşağıdaki <a href="#source">kaynaktan derleme rehberini</a> kullan. İlk seferde yaklaşık 20 dakika sürer.</span>
+    </div>
+    <div id="live-build" class="build-box" hidden>
+      <fieldset class="platform-pick" style="border:0;padding:0;margin:0">
+        <legend class="muted" style="margin-bottom:8px"><span lang="en">Platform</span><span lang="tr">Platform</span></legend>
+        <label><input type="radio" name="platform" value="windows" checked> Windows x64</label>
+        <label><input type="radio" name="platform" value="linux"> Linux x64</label>
+      </fieldset>
+      <div id="turnstile"></div>
+      <div><button class="btn btn-primary" id="build-start" type="button"><svg class="icon"><use href="assets/icons/sprite.svg#i-cloud"/></svg><span lang="en">Live Build &amp; Download</span><span lang="tr">Canlı Derle ve İndir</span></button></div>
+      <div class="progress" aria-hidden="true"><i id="build-bar"></i></div>
+      <ul class="stages" id="build-stages"></ul>
+      <p class="build-status" id="build-status" role="status" aria-live="polite"></p>
+      <div id="build-result" hidden>
+        <p><span lang="en">Built from commit</span><span lang="tr">Derlendiği commit</span> <a id="build-commit" href="#" rel="noopener"></a>. <a id="build-again" href="#"><span lang="en">Download again</span><span lang="tr">Tekrar indir</span></a></p>
+        <div class="sha-list" id="build-sha"></div>
+      </div>
+    </div>
+    <p class="muted" style="margin:0"><span lang="en">Limits: two new builds per hour per network, and at most three builds at the same time. A build of the same source from the last 24 hours is reused at once. Files are deleted by GitHub after one day.</span><span lang="tr">Sınırlar: ağ başına saatte iki yeni derleme ve aynı anda en fazla üç derleme. Aynı kaynağın son 24 saatteki derlemesi hemen yeniden kullanılır. Dosyalar bir gün sonra GitHub tarafından silinir.</span></p>
+  </div>
+</section>
+
+<section class="guide" id="install">
+<div lang="en">
+<h2>Installing the downloaded build</h2>
+<h3>Windows</h3>
+<ol class="steps">
+<li>Open the ZIP and extract it to a folder of your choice, for example <code>C:\Games\PPL</code>. Keep <code>HybridLauncher.exe</code> and <code>pplg.exe</code> in the same folder.</li>
+<li>Check the fingerprints. Open PowerShell in that folder and run <code>Get-FileHash .\HybridLauncher.exe, .\pplg.exe -Algorithm SHA256</code>. Compare the values with the ones on this page or in <code>SHA256SUMS.txt</code>.</li>
+<li>Start <code>HybridLauncher.exe</code>. SmartScreen may say that it protected your PC, because the build is not code-signed. Choose <em>More info</em>, check the file name, then <em>Run anyway</em>.</li>
+<li>The welcome wizard asks for a theme, shows your hardware and suggests a memory size, and lets you pick a starting category.</li>
+<li>Add an account on <em>Settings &gt; Accounts</em>, then press PLAY. The first start downloads Minecraft and the matching Java runtime.</li>
+<li>The mod <code>hybridengine-6.4.0.jar</code> is installed by the launcher into its engine folder. You only need to copy it yourself if you use it in another launcher.</li>
+</ol>
+<h3>Linux</h3>
+<ol class="steps">
+<li>Extract the archive: <code>unzip PPL-*-linux.zip -d ~/ppl</code>.</li>
+<li>Check the fingerprints: <code>cd ~/ppl &amp;&amp; sha256sum -c SHA256SUMS.txt</code>.</li>
+<li>Make the programs executable: <code>chmod +x HybridLauncher pplg</code>.</li>
+<li>Optional: install ClamAV for PPL Guard's second layer: <code>sudo apt install clamav</code>.</li>
+<li>Start it with <code>./HybridLauncher</code>.</li>
+</ol>
+<h3>Updating and uninstalling</h3>
+<p>To update, build again and replace the files; your settings in <code>launcher.json</code> and your categories stay. To uninstall, delete the folder. Generated files are in <code>%LOCALAPPDATA%\PhotonPulse\Launcher</code> on Windows and <code>~/.local/state/photonpulse-launcher</code> on Linux, and PPL's game data is in <code>.minecraft/photonpulse</code>.</p>
+</div>
+<div lang="tr">
+<h2>İndirilen derlemeyi kurmak</h2>
+<h3>Windows</h3>
+<ol class="steps">
+<li>ZIP dosyasını aç ve istediğin bir klasöre çıkar, örneğin <code>C:\Oyunlar\PPL</code>. <code>HybridLauncher.exe</code> ile <code>pplg.exe</code> aynı klasörde durmalı.</li>
+<li>Parmak izlerini kontrol et. O klasörde PowerShell aç ve <code>Get-FileHash .\HybridLauncher.exe, .\pplg.exe -Algorithm SHA256</code> komutunu çalıştır. Değerleri bu sayfadakilerle ya da <code>SHA256SUMS.txt</code> dosyasındakilerle karşılaştır.</li>
+<li><code>HybridLauncher.exe</code>'yi başlat. Derleme kod imzalı olmadığı için SmartScreen bilgisayarını koruduğunu söyleyebilir. <em>Ek bilgi</em>'yi seç, dosya adını kontrol et, sonra <em>Yine de çalıştır</em>'a bas.</li>
+<li>Karşılama sihirbazı tema sorar, donanımını gösterip bir bellek miktarı önerir ve bir başlangıç kategorisi seçmeni sağlar.</li>
+<li><em>Ayarlar &gt; Hesaplar</em> bölümünden bir hesap ekle, sonra OYNA'ya bas. İlk açılış Minecraft'ı ve uygun Java sürümünü indirir.</li>
+<li><code>hybridengine-6.4.0.jar</code> modunu launcher kendi motor klasörüne kurar. Yalnızca başka bir launcher'da kullanacaksan elle kopyalaman gerekir.</li>
+</ol>
+<h3>Linux</h3>
+<ol class="steps">
+<li>Arşivi çıkar: <code>unzip PPL-*-linux.zip -d ~/ppl</code>.</li>
+<li>Parmak izlerini kontrol et: <code>cd ~/ppl &amp;&amp; sha256sum -c SHA256SUMS.txt</code>.</li>
+<li>Programları çalıştırılabilir yap: <code>chmod +x HybridLauncher pplg</code>.</li>
+<li>İsteğe bağlı: PPL Guard'ın ikinci katmanı için ClamAV kur: <code>sudo apt install clamav</code>.</li>
+<li><code>./HybridLauncher</code> ile başlat.</li>
+</ol>
+<h3>Güncelleme ve kaldırma</h3>
+<p>Güncellemek için yeniden derle ve dosyaları değiştir. <code>launcher.json</code> içindeki ayarların ve kategorilerin yerinde kalır. Kaldırmak için klasörü sil. Oluşturulan dosyalar Windows'ta <code>%LOCALAPPDATA%\PhotonPulse\Launcher</code>, Linux'ta <code>~/.local/state/photonpulse-launcher</code> içindedir. PPL'nin oyun verileri <code>.minecraft/photonpulse</code> içindedir.</p>
+</div>
+</section>
+
+<div class="ad-slot ad-article" data-ad-slot="article" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_ARTICLE --></div></div>
+
+<section class="guide" id="source">
+<div lang="en">
+<h2>Build from source on your own computer</h2>
+<p>This is the same procedure the cloud build uses. It needs no account anywhere and takes about 20 minutes the first time, mostly downloads.</p>
+<h3>Windows</h3>
+<ol class="steps">
+<li>Install <a href="https://git-scm.com/" rel="noopener">Git</a>, <a href="https://cmake.org/download/" rel="noopener">CMake</a> and <a href="https://github.com/mstorsjo/llvm-mingw/releases" rel="noopener">llvm-mingw</a> (the <code>ucrt-x86_64</code> ZIP). Add llvm-mingw's <code>bin</code> folder to your <code>PATH</code>.</li>
+<li>Install a JDK 25 or newer (Gradle needs it; the mod itself targets Java 21) and <a href="https://gradle.org/releases/" rel="noopener">Gradle 9.8.2</a>.</li>
+<li>Get the source: <code>git clone https://github.com/omer-faruk-g/Photon-Pulse-Launcher</code>, then <code>cd Photon-Pulse-Launcher</code>.</li>
+<li>Fetch third-party sources at pinned versions with Git Bash: <code>bash tools/fetch_third_party.sh</code>.</li>
+<li>Restore the Gradle wrapper once: <code>cd mod</code>, <code>gradle wrapper --gradle-version 9.8.2</code>, <code>cd ..</code>.</li>
+<li>Download Sodium 0.7.3 for 1.21.8 from Modrinth into <code>mod/libs/</code> (it is needed to compile, not shipped).</li>
+<li>Build, in PowerShell: <code>tools\build_luajit.ps1</code>, <code>tools\build_native.ps1</code>, <code>tools\build_launcher.ps1</code>, <code>tools\build_pplg.ps1</code>, <code>tools\build_mod.ps1</code>. Each script runs its tests and stops on any failure.</li>
+<li>Results: <code>build\launcher\HybridLauncher.exe</code> and <code>pplg.exe</code>, and <code>mod\build\libs\hybridengine-6.4.0.jar</code>.</li>
+</ol>
+<h3>Linux (Debian / Ubuntu)</h3>
+<ol class="steps">
+<li><code>sudo apt install git g++ cmake make libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev openjdk-21-jdk</code></li>
+<li><code>git clone https://github.com/omer-faruk-g/Photon-Pulse-Launcher &amp;&amp; cd Photon-Pulse-Launcher</code></li>
+<li><code>bash tools/fetch_third_party.sh</code></li>
+<li><code>bash tools/build_native_linux.sh &amp;&amp; bash tools/build_launcher.sh &amp;&amp; bash tools/build_pplg.sh</code></li>
+<li>The launcher and pplg are in <code>build/launcher-linux/</code>. For the mod, follow the Gradle steps above with JDK 25.</li>
+</ol>
+<div class="note"><strong>Why build yourself?</strong> You see every line that goes into the program, and you do not depend on any service. Your build's fingerprint will differ from a cloud build, because compilers embed details of the machine. That is normal.</div>
+</div>
+<div lang="tr">
+<h2>Kendi bilgisayarında kaynaktan derle</h2>
+<p>Bu, bulut derlemesinin kullandığı yöntemin aynısıdır. Hiçbir yerde hesap gerektirmez ve ilk seferde, çoğu indirme olmak üzere, yaklaşık 20 dakika sürer.</p>
+<h3>Windows</h3>
+<ol class="steps">
+<li><a href="https://git-scm.com/" rel="noopener">Git</a>, <a href="https://cmake.org/download/" rel="noopener">CMake</a> ve <a href="https://github.com/mstorsjo/llvm-mingw/releases" rel="noopener">llvm-mingw</a> (<code>ucrt-x86_64</code> ZIP'i) kur. llvm-mingw'nin <code>bin</code> klasörünü <code>PATH</code>'e ekle.</li>
+<li>JDK 25 ya da daha yenisini (Gradle için gerekli, mod Java 21'i hedefler) ve <a href="https://gradle.org/releases/" rel="noopener">Gradle 9.8.2</a>'yi kur.</li>
+<li>Kaynağı al: <code>git clone https://github.com/omer-faruk-g/Photon-Pulse-Launcher</code>, sonra <code>cd Photon-Pulse-Launcher</code>.</li>
+<li>Üçüncü taraf kaynakları sabit sürümlerle Git Bash'te indir: <code>bash tools/fetch_third_party.sh</code>.</li>
+<li>Gradle wrapper'ı bir kez geri yükle: <code>cd mod</code>, <code>gradle wrapper --gradle-version 9.8.2</code>, <code>cd ..</code>.</li>
+<li>1.21.8 için Sodium 0.7.3'ü Modrinth'ten <code>mod/libs/</code> içine indir (derlemek için gerekir, pakete girmez).</li>
+<li>PowerShell'de derle: <code>tools\build_luajit.ps1</code>, <code>tools\build_native.ps1</code>, <code>tools\build_launcher.ps1</code>, <code>tools\build_pplg.ps1</code>, <code>tools\build_mod.ps1</code>. Her betik kendi testlerini çalıştırır ve bir hata olursa durur.</li>
+<li>Sonuçlar: <code>build\launcher\HybridLauncher.exe</code> ve <code>pplg.exe</code>, ayrıca <code>mod\build\libs\hybridengine-6.4.0.jar</code>.</li>
+</ol>
+<h3>Linux (Debian / Ubuntu)</h3>
+<ol class="steps">
+<li><code>sudo apt install git g++ cmake make libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev openjdk-21-jdk</code></li>
+<li><code>git clone https://github.com/omer-faruk-g/Photon-Pulse-Launcher &amp;&amp; cd Photon-Pulse-Launcher</code></li>
+<li><code>bash tools/fetch_third_party.sh</code></li>
+<li><code>bash tools/build_native_linux.sh &amp;&amp; bash tools/build_launcher.sh &amp;&amp; bash tools/build_pplg.sh</code></li>
+<li>Launcher ve pplg <code>build/launcher-linux/</code> içindedir. Mod için yukarıdaki Gradle adımlarını JDK 25 ile izle.</li>
+</ol>
+<div class="note"><strong>Neden kendin derlemelisin?</strong> Programa giren her satırı görürsün ve hiçbir hizmete bağımlı kalmazsın. Senin derlemenin parmak izi bulut derlemesinden farklı olur, çünkü derleyiciler makinenin bazı ayrıntılarını dosyaya gömer. Bu normaldir.</div>
+</div>
+</section>
+</article>
+<aside class="toc" aria-label="On this page">
+  <div class="panel">
+    <p class="eyebrow" style="margin:0 0 8px"><span lang="en">On this page</span><span lang="tr">Bu sayfada</span></p>
+    <nav>
+      <a href="#live"><span lang="en">Live Build &amp; Download</span><span lang="tr">Canlı Derle ve İndir</span></a>
+      <a href="#install"><span lang="en">Installing the build</span><span lang="tr">Derlemeyi kurmak</span></a>
+      <a href="#source"><span lang="en">Build from source</span><span lang="tr">Kaynaktan derle</span></a>
+    </nav>
+  </div>
+  <div class="ad-slot ad-side" data-ad-slot="side" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_SIDE --></div></div>
+</aside>
+</div>
+</main>
+<div class="ad-slot ad-leader" data-ad-slot="bottom" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_BOTTOM --></div></div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="index.html"><img class="brand-mark" src="assets/img/favicon.svg" alt="" width="30" height="30">Photon Pulse Launcher</a>
+        <p style="margin-top:12px"><span lang="en">Open-source Minecraft launcher and performance engine. Licensed under AGPL-3.0.</span><span lang="tr">Açık kaynak Minecraft launcher'ı ve performans motoru. AGPL-3.0 lisanslı.</span></p>
+      </div>
+      <div><h4><span lang="en">Project</span><span lang="tr">Proje</span></h4><ul>
+        <li><a href="guides.html"><span lang="en">Guides</span><span lang="tr">Rehberler</span></a></li>
+        <li><a href="build.html"><span lang="en">Build &amp; Install</span><span lang="tr">Derle ve Kur</span></a></li>
+        <li><a href="about.html"><span lang="en">About</span><span lang="tr">Hakkında</span></a></li>
+      </ul></div>
+      <div><h4><span lang="en">Help</span><span lang="tr">Yardım</span></h4><ul>
+        <li><a href="contact.html"><span lang="en">Contact &amp; FAQ</span><span lang="tr">İletişim ve SSS</span></a></li>
+        <li><a href="https://github.com/omer-faruk-g/Photon-Pulse-Launcher/issues" rel="noopener">GitHub Issues</a></li>
+        <li><a href="privacy.html"><span lang="en">Privacy Policy</span><span lang="tr">Gizlilik Politikası</span></a></li>
+      </ul></div>
+      <div><h4><span lang="en">Links</span><span lang="tr">Bağlantılar</span></h4><ul>
+        <li><a href="https://github.com/omer-faruk-g/Photon-Pulse-Launcher" rel="noopener">GitHub</a></li>
+        <li><a href="https://buymeacoffee.com/ohe1017fgb" rel="noopener">Buy Me a Coffee</a></li>
+        <li><a href="https://github.com/omer-faruk-g/Photon-Pulse-Launcher/blob/main/LICENSE" rel="noopener">AGPL-3.0</a></li>
+      </ul></div>
+    </div>
+    <p class="legal">&copy; <span id="year">2026</span> Photon Pulse. <span lang="en">Minecraft is a trademark of Mojang Studios. This project is not affiliated with or endorsed by Mojang Studios or Microsoft.</span><span lang="tr">Minecraft, Mojang Studios'un ticari markasıdır. Bu proje Mojang Studios veya Microsoft ile bağlantılı değildir ve onlar tarafından desteklenmez.</span></p>
+  </div>
+</footer>
+</body>
+</html>

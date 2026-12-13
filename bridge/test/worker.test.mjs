@@ -1,0 +1,113 @@
+// Offline test of bridge/worker.js with a fake GitHub API. Run: node bridge/test/worker.test.mjs
+import assert from "node:assert/strict";
+import worker from "../worker.js";
+
+const REPO = "o/r", WF = "on-demand-build.yml";
+const state = { runs: [], artifacts: {}, jobs: {}, annotations: {}, dispatched: 0, nextId: 100 };
+const kv = new Map();
+const env = {
+  GH_TOKEN: "t", IP_SALT: "s", REPO, WORKFLOW: WF, ALLOWED_ORIGINS: "https://site.example",
+  MAX_CONCURRENT: "3", PER_IP_HOUR: "2",
+  RATE: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } },
+};
+globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
+const ctx = { waitUntil() {} };
+
+const reply = (body, status = 200, headers = {}) => new Response(body === null ? null : JSON.stringify(body), { status, headers });
+globalThis.fetch = async (input, init = {}) => {
+  const u = new URL(typeof input === "string" ? input : input.url);
+  assert.equal(u.hostname, "api.github.com");
+  const p = u.pathname.replace(`/repos/${REPO}`, "");
+  if (p === "/commits/main") return reply({ sha: "abc" });
+  if (p === `/actions/workflows/${WF}/runs`) {
+    let runs = state.runs;
+    if (u.searchParams.get("status") === "success") runs = runs.filter((r) => r.conclusion === "success");
+    return reply({ workflow_runs: runs });
+  }
+  if (p === `/actions/workflows/${WF}/dispatches`) {
+    const b = JSON.parse(init.body);
+    assert.equal(b.return_run_details, true);
+    const id = state.nextId++;
+    state.dispatched++;
+    state.runs.unshift({ id, display_title: `PPL ${b.inputs.platform} build`, head_sha: "abc", status: "queued", conclusion: null,
+      created_at: new Date().toISOString(), path: `.github/workflows/${WF}` });
+    return reply({ workflow_run_id: id, run_url: `https://api.github.com/repos/${REPO}/actions/runs/${id}` });
+  }
+  let m;
+  if ((m = p.match(/^\/actions\/runs\/(\d+)$/))) {
+    const r = state.runs.find((x) => x.id === Number(m[1]));
+    return r ? reply(r) : reply({}, 404);
+  }
+  if ((m = p.match(/^\/actions\/runs\/(\d+)\/artifacts$/))) return reply({ artifacts: state.artifacts[m[1]] || [] });
+  if ((m = p.match(/^\/actions\/runs\/(\d+)\/jobs$/))) return reply({ jobs: state.jobs[m[1]] || [] });
+  if ((m = p.match(/^\/check-runs\/(\d+)\/annotations$/))) return reply(state.annotations[m[1]] || []);
+  if ((m = p.match(/^\/actions\/artifacts\/(\d+)\/zip$/))) {
+    assert.equal(init.redirect, "manual");
+    return new Response(null, { status: 302, headers: { Location: `https://blob.example/${m[1]}?sig=x` } });
+  }
+  throw new Error("unexpected " + p);
+};
+
+const call = (method, path, body, ip = "1.2.3.4") => worker.fetch(new Request("https://bridge.example" + path, {
+  method, body: body ? JSON.stringify(body) : undefined,
+  headers: { "Origin": "https://site.example", "CF-Connecting-IP": ip, "Content-Type": "application/json" },
+}), env, ctx);
+
+// 1. Start a build.
+let r = await call("POST", "/build", { platform: "windows" });
+assert.equal(r.status, 200);
+let j = await r.json();
+assert.equal(j.reused, false);
+const id = j.id;
+
+// 2. Second press while it runs joins the same build (no new dispatch).
+r = await call("POST", "/build", { platform: "windows" }, "9.9.9.9");
+j = await r.json();
+assert.deepEqual([j.id, j.reused, state.dispatched], [id, "running", 1]);
+
+// 3. Progress mapping.
+const run = state.runs.find((x) => x.id === id);
+run.status = "in_progress"; run.run_started_at = new Date(Date.now() - 90e3).toISOString();
+state.jobs[id] = [{ id: 1, name: "Launcher, PPL Guard, engine.dll (Windows)", status: "in_progress", steps: [{ name: "HybridLauncher.exe (unit tests)", status: "in_progress" }] }];
+j = await (await call("GET", `/build/${id}`)).json();
+assert.equal(j.stages[j.stage], "launcher");
+assert.ok(j.elapsed >= 89);
+
+// 4. Finished: sums from annotations, download redirect.
+run.status = "completed"; run.conclusion = "success";
+state.jobs[id] = [{ id: 7, name: "Package", status: "completed", steps: [] }];
+state.annotations[7] = [{ title: "SHA256", message: "HybridLauncher.exe " + "a".repeat(64) }, { title: "other", message: "x" }];
+state.artifacts[id] = [{ id: 55, name: "PPL-6.4.0-windows", expired: false, size_in_bytes: 10 }];
+j = await (await call("GET", `/build/${id}`)).json();
+assert.equal(j.stage, 6);
+assert.deepEqual(j.sums, { "HybridLauncher.exe": "a".repeat(64) });
+r = await call("GET", `/download/${id}`);
+assert.equal(r.status, 302);
+assert.equal(r.headers.get("Location"), "https://blob.example/55?sig=x");
+
+// 5. A finished build of the same commit is reused.
+j = await (await call("POST", "/build", { platform: "windows" }, "5.5.5.5")).json();
+assert.deepEqual([j.id, j.reused], [id, "ready"]);
+
+// 6. Per-network limit (2 per hour) for new builds.
+await call("POST", "/build", { platform: "linux" });            // 2nd new build from 1.2.3.4
+state.runs.forEach((x) => { x.status = "completed"; x.conclusion = "failure"; });
+r = await call("POST", "/build", { platform: "linux" });
+assert.equal(r.status, 429);
+assert.equal((await r.json()).reason, "limit");
+
+// 7. Global concurrency cap.
+state.runs.push(...[1, 2, 3].map((n) => ({ id: 900 + n, display_title: "PPL linux build", head_sha: "old", status: "in_progress", created_at: new Date().toISOString(), path: `.github/workflows/${WF}` })));
+r = await call("POST", "/build", { platform: "linux" }, "7.7.7.7");
+assert.equal(r.status, 429);
+assert.equal((await r.json()).reason, "busy");
+
+// 8. Input validation and foreign runs.
+assert.equal((await call("POST", "/build", { platform: "mac" })).status, 400);
+state.runs.push({ id: 777, path: ".github/workflows/other.yml", status: "completed", conclusion: "success" });
+assert.equal((await call("GET", "/download/777")).status, 502);
+assert.equal((await call("GET", "/build/abc")).status, 404);
+r = await worker.fetch(new Request("https://bridge.example/build", { method: "POST", body: "{}", headers: { Origin: "https://evil.example" } }), env, ctx);
+assert.equal(r.status, 403);
+
+console.log("bridge worker: 8/8 OK");

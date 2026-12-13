@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en" data-title-en="Guides: Vulkan vs OpenGL, PPL Guard, LAN Fair-Play - Photon Pulse Launcher" data-title-tr="Rehberler: Vulkan ve OpenGL, PPL Guard, LAN Fair-Play - Photon Pulse Launcher" data-desc-en="In-depth guides: how multi-core culling speeds up Minecraft&#x27;s culling step, how PPL Guard detects malware in mods with YARA and Defender/ClamAV, and how to host a LAN Fair-Play world." data-desc-tr="Kapsamlı rehberler: çok çekirdekli culling&#x27;in Minecraft&#x27;ta culling adımını nasıl hızlandırdığı, PPL Guard&#x27;ın YARA ve Defender/ClamAV ile modlarda zararlı yazılımı nasıl bulduğu ve LAN Fair-Play dünyasının nasıl açılacağı.">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- GOOGLE_ADSENSE_HEAD_SCRIPT -->
+<title>Guides: Vulkan vs OpenGL, PPL Guard, LAN Fair-Play - Photon Pulse Launcher</title>
+<meta name="description" content="In-depth guides: how multi-core culling speeds up Minecraft&#x27;s culling step, how PPL Guard detects malware in mods with YARA and Defender/ClamAV, and how to host a LAN Fair-Play world.">
+<link rel="canonical" href="https://omer-faruk-g.github.io/Photon-Pulse-Launcher/guides.html">
+<meta name="theme-color" content="#0F1115">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Photon Pulse Launcher">
+<meta property="og:title" content="Guides: Vulkan vs OpenGL, PPL Guard, LAN Fair-Play - Photon Pulse Launcher">
+<meta property="og:description" content="In-depth guides: how multi-core culling speeds up Minecraft&#x27;s culling step, how PPL Guard detects malware in mods with YARA and Defender/ClamAV, and how to host a LAN Fair-Play world.">
+<meta property="og:url" content="https://omer-faruk-g.github.io/Photon-Pulse-Launcher/guides.html">
+<meta property="og:image" content="https://omer-faruk-g.github.io/Photon-Pulse-Launcher/assets/img/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/site.css">
+<script src="assets/js/config.js"></script>
+<script src="assets/js/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="tr">İçeriğe geç</span></a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img class="brand-mark" src="assets/img/favicon.svg" alt="" width="30" height="30">Photon Pulse <small>v<span data-version>6.4.0</span></small></a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><svg class="icon"><use href="assets/icons/sprite.svg#i-menu"/></svg><span class="skip">Menu</span></button>
+    <nav class="nav" id="site-nav" aria-label="Main">
+      <a href="index.html"><span lang="en">Home</span><span lang="tr">Ana sayfa</span></a>
+      <a href="guides.html" aria-current="page"><span lang="en">Guides</span><span lang="tr">Rehberler</span></a>
+      <a href="build.html"><span lang="en">Build &amp; Install</span><span lang="tr">Derle ve Kur</span></a>
+      <a href="about.html"><span lang="en">About</span><span lang="tr">Hakkında</span></a>
+      <a href="contact.html"><span lang="en">Contact &amp; FAQ</span><span lang="tr">İletişim ve SSS</span></a>
+      <div class="lang-toggle" role="group" aria-label="Language / Dil"><button type="button" data-lang-set="en" aria-pressed="true">EN</button><button type="button" data-lang-set="tr" aria-pressed="false">TR</button></div>
+    </nav>
+  </div>
+</header>
+<div class="ad-slot ad-leader" data-ad-slot="top" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_TOP --></div></div>
+<main id="main">
+<div class="wrap page-head">
+  <p class="eyebrow"><span lang="en">Technical guides</span><span lang="tr">Teknik rehberler</span></p>
+  <h1><span lang="en">Guides: performance, security and multiplayer</span><span lang="tr">Rehberler: performans, güvenlik ve çok oyunculu</span></h1>
+  <p class="lead"><span lang="en">Three in-depth guides written from PPL's source code, with the limits of each feature stated plainly.</span><span lang="tr">PPL'nin kaynak kodundan yola çıkarak yazılmış, her özelliğin sınırlarını açıkça belirten üç kapsamlı rehber.</span></p>
+</div>
+<div class="wrap layout">
+<article class="prose">
+<section class="guide" id="vulkan">
+<div lang="en">
+<h2 class="guide-title">Vulkan vs OpenGL: How Multi-Threaded Culling Speeds Up the Culling Step by Up to 3.4x</h2>
+<div class="guide-meta"><span>Guide 1 of 3</span><span>Performance</span><span>Minecraft 1.21.4 to 26.4+</span></div>
+<p>Every new Minecraft version and every performance mod promises more frames. Since Minecraft 26.4 shipped its own Vulkan renderer, the question we hear most is simple: should I switch to Vulkan? The honest answer is "measure it", and this guide shows you how. It also explains a part of the frame that is easy to overlook, frustum culling, and how HybridEngine v6.3 and v6.4 spread that work across several CPU cores. In a standalone culling benchmark, the multi-core path ran 2.6 to 3.4 times faster than the single-thread path. Below you will see what that number covers, what it does not cover, and how it combines with the choice of graphics API.</p>
+
+<h3>Where a frame's time goes</h3>
+<p>A frame in Minecraft is produced by two workers that run side by side: the CPU and the GPU. The CPU runs the game logic, decides what needs to be drawn, builds the lists of draw commands and hands them to the graphics driver. The GPU then turns those commands into pixels. Your frame rate is limited by whichever side is slower. If the GPU is waiting for the CPU, you are <em>CPU-bound</em>: a faster graphics card will not help, but less CPU work per frame will. If the CPU is waiting for the GPU, you are <em>GPU-bound</em>: lowering the resolution or using render scale helps, while CPU optimisations make little difference.</p>
+<p>Minecraft is CPU-bound more often than most games, especially at high render distances. A render distance of 32 chunks means roughly 65 by 65 chunk columns around you, and since Minecraft 1.18 each column is 24 sections tall. That is about 100,000 sections of 16 by 16 by 16 blocks that the game has to consider every frame. Most of them are behind you or outside your field of view. Finding those quickly is the job of culling.</p>
+
+<h3>OpenGL and Vulkan in plain words</h3>
+<p>OpenGL and Vulkan are two ways for a program to talk to the graphics driver. OpenGL is older and higher level. The driver does a lot of bookkeeping for the program: it tracks state, checks for errors and decides when to send work to the GPU. That makes OpenGL easier to use, but the bookkeeping costs CPU time on every draw call, and most of it happens on a single thread.</p>
+<p>Vulkan is lower level and explicit. The program records command buffers itself, manages memory itself and can record work on several threads at once. The driver does less guessing, so there is less hidden CPU overhead. The price is complexity: the renderer has to do correctly what the OpenGL driver used to do for it.</p>
+<p>What that means for a player depends on the version you run:</p>
+<ul>
+<li><strong>Minecraft 26.4 and later</strong> has a built-in Graphics API option with Default, OpenGL and Vulkan. Default prefers Vulkan when the driver supports it. This is Mojang's own renderer.</li>
+<li><strong>Minecraft 1.21.4 and 1.21.11</strong> can use Vulkan through the community mod VulkanMod. PPL installs it from Modrinth only after you confirm, and sets Sodium and Iris aside while it is active, because they replace the same renderer.</li>
+<li><strong>Minecraft 1.21.7 to 1.21.8</strong> has no VulkanMod build and stays on OpenGL. This is also the version where HybridEngine has its full render feature set.</li>
+</ul>
+<p>Vulkan removes driver overhead, but it does not make the game's own work disappear. Game logic, chunk meshing and deciding what is visible still cost the same CPU time. That is why a switch to Vulkan can give a large gain on one computer and almost nothing on another.</p>
+
+<h3>How HybridEngine follows the renderer</h3>
+<p>HybridEngine does not force a renderer. When the game starts, it detects what is really in use: the 26.4 Vulkan backend, VulkanMod or OpenGL. It then routes itself accordingly. On Vulkan nothing in HybridEngine touches OpenGL, so the mod is safe on both. The in-game HUD shows <code>Backend: Vulkan</code> or <code>Backend: OpenGL</code>, and the F9 benchmark card records it, so you always know which renderer produced a result.</p>
+<p>The launcher helps before the game even starts. Under <em>Settings &gt; Performance &gt; Graphics Backend</em> you can choose Auto (recommended), Vulkan or OpenGL. To pick safely, the launcher probes your graphics driver in a separate process. It loads the Vulkan loader at runtime, creates a surfaceless instance, and reads the GPU, driver version and extensions. If a broken driver crashes during that probe, only the probe process dies, not the launcher. If Minecraft 26.4 then crashes while starting on Vulkan, the launcher offers "Retry with OpenGL", and Auto mode remembers to use OpenGL for that driver.</p>
+<p>Render scale with CAS sharpening also works on 26.4 on both backends. It draws the world at a lower resolution through Minecraft's own renderer-neutral API and upscales it, while the interface stays sharp at 100 percent. That is a GPU-side saving. It helps when you are GPU-bound and does nothing for a CPU-bound frame.</p>
+
+<h3>What frustum culling does</h3>
+<p>Your view is a pyramid with its tip cut off, called the view frustum. It is bounded by six planes: left, right, top, bottom, near and far. A section is visible only if its bounding box is at least partly inside all six planes. Frustum culling tests every candidate box against those planes and throws away the ones that are fully outside, before any draw command is built for them.</p>
+<p>The test itself is cheap: for each plane, take the corner of the box that points furthest along the plane's normal and check which side of the plane it is on. The challenge is doing it 100,000 times per frame without wasting time. HybridEngine's native engine does three things for that:</p>
+<ol>
+<li><strong>Structure of arrays.</strong> The minimum and maximum coordinates of all boxes are stored as six separate, aligned arrays instead of one array of box objects. The CPU can then load the same coordinate of many boxes with one instruction.</li>
+<li><strong>SIMD.</strong> On x86 processors with AVX2, one instruction tests 8 boxes against a plane at once. On ARM64 phones, NEON tests 4 at once. A plain scalar path is kept for old CPUs and gives exactly the same answers.</li>
+<li><strong>A compact result.</strong> The output is one visibility bit per box, packed into bytes, so the Java side can read the result quickly.</li>
+</ol>
+
+<div class="ad-slot ad-article" data-ad-slot="article" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_ARTICLE --></div></div>
+
+<h3>Spreading the work over several cores</h3>
+<p>Even with AVX2, one core has to walk through every box. Modern CPUs have four, six, eight or more cores, and during this step most of them are idle. Version 6.3 added <code>cull_mt</code>, a small worker pool that splits large culling calls into blocks and processes them in parallel.</p>
+<figure class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="A list of section boxes is split into blocks of 2048. The calling thread and up to four workers each take the next free block and write their part of the visibility mask.">
+<defs><linearGradient id="g1a" x1="0" x2="1"><stop offset="0" stop-color="#10B981"/><stop offset="1" stop-color="#06B6D4"/></linearGradient></defs>
+<g font-family="system-ui, sans-serif" font-size="13" fill="#E8EAED">
+<text x="20" y="28">Section boxes (example: 12,000)</text>
+<g stroke="#2A2F3A">
+<rect x="20" y="40" width="112" height="34" rx="6" fill="#1D212A"/><rect x="136" y="40" width="112" height="34" rx="6" fill="#1D212A"/><rect x="252" y="40" width="112" height="34" rx="6" fill="#1D212A"/><rect x="368" y="40" width="112" height="34" rx="6" fill="#1D212A"/><rect x="484" y="40" width="112" height="34" rx="6" fill="#1D212A"/><rect x="600" y="40" width="100" height="34" rx="6" fill="#1D212A"/>
+</g>
+<g fill="#A4ABB8" font-size="12"><text x="44" y="62">block 1</text><text x="160" y="62">block 2</text><text x="276" y="62">block 3</text><text x="392" y="62">block 4</text><text x="508" y="62">block 5</text><text x="618" y="62">block 6</text></g>
+<text x="20" y="112">Threads take the next free block from an atomic counter</text>
+<g fill="none" stroke="url(#g1a)" stroke-width="2">
+<rect x="20" y="124" width="128" height="40" rx="8"/><rect x="164" y="124" width="128" height="40" rx="8"/><rect x="308" y="124" width="128" height="40" rx="8"/><rect x="452" y="124" width="128" height="40" rx="8"/><rect x="596" y="124" width="104" height="40" rx="8"/>
+</g>
+<g font-size="12"><text x="38" y="149">calling thread</text><text x="194" y="149">worker 1</text><text x="338" y="149">worker 2</text><text x="482" y="149">worker 3</text><text x="616" y="149">worker 4</text></g>
+<text x="20" y="200">Each thread writes only its own part of the visibility mask (1 bit per box)</text>
+<rect x="20" y="212" width="680" height="22" rx="5" fill="#0B0D11" stroke="#2A2F3A"/>
+<rect x="20" y="212" width="430" height="22" rx="5" fill="url(#g1a)" opacity="0.55"/>
+</g>
+</svg>
+<figcaption>Below 4,096 boxes the single-thread path is used, because waking threads would cost more than it saves.</figcaption>
+</figure>
+<p>The design follows a few rules:</p>
+<ul>
+<li><strong>Only big lists go parallel.</strong> Below 4,096 boxes, waking threads costs more than it saves, so the single-thread path runs.</li>
+<li><strong>Blocks of 2,048 boxes.</strong> The block size is a multiple of 64, so every block starts on an aligned address and fills whole bytes of the result mask. No two threads ever write to the same byte.</li>
+<li><strong>Up to four workers.</strong> The pool uses the number of cores minus one, capped at four, and the calling thread works too. The game thread keeps its core and the operating system keeps some room.</li>
+<li><strong>Same answer, bit for bit.</strong> Each block runs the same AVX2, NEON or scalar function as before. Unit tests compare the parallel result with the single-thread result on random scenes.</li>
+<li><strong>Idle workers sleep.</strong> Between frames the workers wait on a condition variable and use no CPU.</li>
+</ul>
+<p>Version 6.4 hardened this code after a security audit. A worker that woke up late could, in a rare timing, still be writing into the previous call's buffer. Each call now carries a generation number, and a late worker leaves its stale job alone. ThreadSanitizer, a tool that detects data races, reports the new code as clean.</p>
+
+<h3>What "up to 3.4x" means, and what it does not</h3>
+<p>In the standalone culling benchmark of the engine's test suite, the multi-core path processed large section lists 2.6 to 3.4 times faster than the single-thread AVX2 path on the test machines. The range depends on the number of cores and on how busy they are. Three points keep that number honest:</p>
+<ol>
+<li>It measures <strong>only the culling step</strong>, not the whole frame. A frame also contains game logic, chunk meshing, the draw calls and the GPU's work.</li>
+<li>It is <strong>not a Vulkan versus OpenGL comparison</strong>. Culling runs on the CPU before any draw command is made, so it helps in the same way whichever renderer you use.</li>
+<li>The effect on frame rate follows Amdahl's law. As an illustration with made-up numbers: if culling took 1.0 ms of a 10 ms frame, a 3.4x faster cull takes about 0.3 ms, and the frame becomes about 9.3 ms, which is roughly 7 percent more frames. If culling took only 0.2 ms, the gain would be about 1.5 percent.</li>
+</ol>
+<p>That is why the gain is largest at very high render distances, where the section list is long, and smallest at short distances, where the parallel path does not even start.</p>
+
+<h3>Measuring on your own computer</h3>
+<p>Guesswork is the enemy of performance tuning. Use this routine to compare OpenGL and Vulkan, or any other setting:</p>
+<ol class="steps">
+<li>Pick one world and one spot. Stand still, look in a fixed direction and use the same render distance for every run.</li>
+<li>Close other heavy programs. Turn on <em>Mod FPS Analysis</em> on the Performance page if you also want to see which mods cost the most.</li>
+<li>In the launcher, set <em>Graphics Backend</em> to OpenGL. Start the game, wait 30 seconds for chunks to load, then press <kbd>F9</kbd>. The launcher saves a benchmark card with average FPS, peak FPS and 1% low FPS.</li>
+<li>Close the game, switch to Vulkan, and repeat exactly the same steps.</li>
+<li>Compare the 1% low first. It tells you about stutter, which you feel more than the average.</li>
+<li>Repeat each run twice. Differences under about 3 percent are within normal noise.</li>
+</ol>
+<p>Developers can run the culling benchmark directly: <code>native/tests/cull_test</code> prints the time per section for the parallel and the single-thread paths and the resulting speed-up on your CPU.</p>
+
+<h3>Which backend should you choose?</h3>
+<ul>
+<li><strong>Auto</strong> is right for most people. It uses Vulkan on 26.4 when your driver passes the probe and OpenGL elsewhere.</li>
+<li><strong>Choose OpenGL</strong> if you use Iris shaders (render scale is not applied while Iris is installed), if your driver is old, or if you play 1.21.7-1.21.8 and want frame generation and Hi-Z culling, which currently run only on that OpenGL path.</li>
+<li><strong>Choose Vulkan</strong> on 26.4 when your own F9 measurements show better 1% lows, which is most likely on CPUs where driver overhead was the bottleneck.</li>
+</ul>
+
+<h3>Limits we want you to know</h3>
+<p>HybridEngine does not add a custom Vulkan pipeline cache or memory pool inside Minecraft's renderer, because that code belongs to Mojang or to VulkanMod. So we do not promise that Vulkan will be faster than OpenGL on your machine. Frame generation (F8) and Hi-Z occlusion culling still run only on the 1.21.7-1.21.8 OpenGL path. No feature in PPL claims zero added latency. If a number on this site was measured, we say where and how. If it was an example, we say that too.</p>
+</div>
+
+<div lang="tr">
+<h2 class="guide-title">Vulkan ve OpenGL: Çok İş Parçacıklı Culling, Culling Adımını Nasıl 3.4 Kata Kadar Hızlandırır?</h2>
+<div class="guide-meta"><span>Rehber 1 / 3</span><span>Performans</span><span>Minecraft 1.21.4 ile 26.4+ arası</span></div>
+<p>Her yeni Minecraft sürümü ve her performans modu daha fazla kare vaat ediyor. Minecraft 26.4 kendi Vulkan çizicisiyle geldiğinden beri en çok duyduğumuz soru basit: Vulkan'a geçmeli miyim? Dürüst cevap "ölç" ve bu rehber bunu nasıl yapacağını gösteriyor. Ayrıca karenin gözden kaçması kolay bir parçasını, frustum culling'i ve HybridEngine v6.3 ile v6.4'ün bu işi birden çok işlemci çekirdeğine nasıl dağıttığını anlatıyor. Ayrı bir culling testinde çok çekirdekli yol, tek iş parçacıklı yoldan 2.6 ile 3.4 kat arası daha hızlı çalıştı. Aşağıda bu sayının neyi kapsadığını, neyi kapsamadığını ve grafik API seçimiyle nasıl birleştiğini göreceksin.</p>
+
+<h3>Bir karenin süresi nereye gider</h3>
+<p>Minecraft'ta bir kare, yan yana çalışan iki işçi tarafından üretilir: işlemci (CPU) ve ekran kartı (GPU). CPU oyun mantığını çalıştırır, neyin çizileceğine karar verir, çizim komutlarının listesini hazırlar ve grafik sürücüsüne verir. GPU da bu komutları piksele dönüştürür. Kare hızını hangisi daha yavaşsa o belirler. GPU, CPU'yu bekliyorsa <em>CPU sınırlısın</em>: daha hızlı bir ekran kartı işe yaramaz, ama kare başına daha az CPU işi yarar. CPU, GPU'yu bekliyorsa <em>GPU sınırlısın</em>: çözünürlüğü düşürmek ya da render ölçeği kullanmak yardım eder, CPU iyileştirmeleri ise pek fark yaratmaz.</p>
+<p>Minecraft çoğu oyundan daha sık CPU sınırlıdır, özellikle yüksek görüş mesafelerinde. 32 chunk'lık görüş mesafesi etrafında aşağı yukarı 65'e 65 chunk sütunu demektir ve Minecraft 1.18'den beri her sütun 24 section yüksekliğindedir. Bu, oyunun her karede değerlendirmesi gereken yaklaşık 100.000 tane 16x16x16 blokluk section eder. Çoğu ya arkanda ya da görüş alanının dışında. Bunları hızlıca bulmak culling'in işidir.</p>
+
+<h3>Sade bir dille OpenGL ve Vulkan</h3>
+<p>OpenGL ve Vulkan, bir programın grafik sürücüsüyle konuşmasının iki yoludur. OpenGL daha eski ve daha üst seviyedir. Sürücü program adına çok fazla hesap tutar: durumu izler, hataları kontrol eder ve işin GPU'ya ne zaman gönderileceğine karar verir. Bu OpenGL'i kullanmayı kolaylaştırır, ama bu hesap her çizim çağrısında CPU zamanı harcar ve büyük kısmı tek bir iş parçacığında olur.</p>
+<p>Vulkan daha alt seviyedir ve her şeyi açıkça ister. Program komut tamponlarını kendisi kaydeder, belleği kendisi yönetir ve işleri aynı anda birden çok iş parçacığında kaydedebilir. Sürücü daha az tahmin yapar, bu yüzden gizli CPU yükü azalır. Bedeli karmaşıklıktır: OpenGL sürücüsünün eskiden yaptığı işi artık çizicinin doğru yapması gerekir.</p>
+<p>Bunun oyuncu için anlamı, çalıştırdığın sürüme bağlıdır:</p>
+<ul>
+<li><strong>Minecraft 26.4 ve sonrası</strong>, Varsayılan, OpenGL ve Vulkan seçenekleri olan yerleşik bir Grafik API ayarına sahiptir. Varsayılan, sürücü destekliyorsa Vulkan'ı tercih eder. Bu, Mojang'ın kendi çizicisidir.</li>
+<li><strong>Minecraft 1.21.4 ve 1.21.11</strong>, topluluk modu VulkanMod ile Vulkan kullanabilir. PPL bunu Modrinth'ten yalnızca sen onaylarsan kurar ve etkinken Sodium ile Iris'i kenara alır, çünkü onlar da aynı çiziciyi değiştirir.</li>
+<li><strong>Minecraft 1.21.7 ile 1.21.8</strong> için VulkanMod derlemesi yoktur, bu sürümler OpenGL'de kalır. HybridEngine'in tüm render özelliklerinin bulunduğu sürüm de budur.</li>
+</ul>
+<p>Vulkan sürücü yükünü kaldırır, ama oyunun kendi işini ortadan kaldırmaz. Oyun mantığı, chunk meshing ve neyin görünür olduğuna karar vermek yine aynı CPU zamanını harcar. Bu yüzden Vulkan'a geçmek bir bilgisayarda büyük kazanç, başka birinde neredeyse hiçbir şey sağlamayabilir.</p>
+
+<h3>HybridEngine çiziciyi nasıl takip eder</h3>
+<p>HybridEngine bir çiziciyi zorla seçmez. Oyun açıldığında gerçekte neyin kullanıldığını algılar: 26.4 Vulkan arka ucu, VulkanMod ya da OpenGL. Sonra kendini buna göre yönlendirir. Vulkan'da HybridEngine'in hiçbir parçası OpenGL'e dokunmaz, böylece mod ikisinde de güvenlidir. Oyun içi HUD <code>Backend: Vulkan</code> ya da <code>Backend: OpenGL</code> gösterir ve F9 benchmark kartı bunu kaydeder. Böylece bir sonucu hangi çizicinin ürettiğini her zaman bilirsin.</p>
+<p>Launcher daha oyun açılmadan yardım eder. <em>Ayarlar &gt; Performans &gt; Grafik Arka Ucu</em> altında Otomatik (önerilen), Vulkan ya da OpenGL seçebilirsin. Güvenli seçim için launcher grafik sürücünü ayrı bir süreçte yoklar. Vulkan yükleyicisini çalışma anında yükler, yüzeysiz (surfaceless) bir örnek oluşturur ve GPU'yu, sürücü sürümünü ve uzantıları okur. Bozuk bir sürücü bu yoklama sırasında çökerse yalnızca yoklama süreci kapanır, launcher değil. Minecraft 26.4 daha sonra Vulkan'da açılırken çökerse launcher "OpenGL ile tekrar dene" seçeneğini sunar ve Otomatik mod o sürücü için OpenGL kullanmayı hatırlar.</p>
+<p>CAS keskinleştirmeli render ölçeği de 26.4'te iki arka uçta da çalışır. Dünyayı Minecraft'ın kendi çiziciden bağımsız API'siyle daha düşük çözünürlükte çizer ve büyütür, arayüz ise yüzde 100'de keskin kalır. Bu, GPU tarafında bir tasarruftur. GPU sınırlıyken yardım eder, CPU sınırlı bir karede ise hiçbir şey yapmaz.</p>
+
+<h3>Frustum culling ne yapar</h3>
+<p>Görüş alanın, ucu kesilmiş bir piramittir ve buna görüş frustumu denir. Altı düzlemle sınırlanır: sol, sağ, üst, alt, yakın ve uzak. Bir section ancak sınır kutusu altı düzlemin de en azından kısmen içindeyse görünür. Frustum culling her aday kutuyu bu düzlemlere karşı test eder ve tamamen dışarıda kalanları, onlar için tek bir çizim komutu hazırlanmadan atar.</p>
+<p>Testin kendisi ucuzdur: her düzlem için kutunun, düzlemin normali yönünde en uzaktaki köşesini al ve düzlemin hangi tarafında olduğuna bak. Zorluk, bunu her karede 100.000 kez boşa zaman harcamadan yapmaktır. HybridEngine'in yerel motoru bunun için üç şey yapar:</p>
+<ol>
+<li><strong>Dizilerden oluşan yapı (structure of arrays).</strong> Tüm kutuların en küçük ve en büyük koordinatları, tek bir kutu nesneleri dizisi yerine altı ayrı ve hizalı dizide tutulur. Böylece CPU birçok kutunun aynı koordinatını tek bir komutla yükleyebilir.</li>
+<li><strong>SIMD.</strong> AVX2 destekli x86 işlemcilerde tek bir komut 8 kutuyu aynı anda bir düzleme karşı test eder. ARM64 telefonlarda NEON aynı anda 4 kutuyu test eder. Eski işlemciler için düz bir skaler yol da tutulur ve tamamen aynı cevapları verir.</li>
+<li><strong>Sıkışık bir sonuç.</strong> Çıktı, kutu başına bir görünürlük biti olarak baytlara paketlenir. Böylece Java tarafı sonucu hızla okuyabilir.</li>
+</ol>
+
+<h3>İşi birden çok çekirdeğe yaymak</h3>
+<p>AVX2 ile bile tek bir çekirdeğin bütün kutuların üzerinden geçmesi gerekir. Modern işlemcilerin dört, altı, sekiz ya da daha fazla çekirdeği var ve bu adım sırasında çoğu boşta bekler. Sürüm 6.3, büyük culling çağrılarını bloklara bölüp paralel işleyen küçük bir işçi havuzu olan <code>cull_mt</code>'yi ekledi.</p>
+<figure class="diagram">
+<svg viewBox="0 0 720 250" role="img" aria-label="Section kutuları 2048'lik bloklara bölünür. Çağıran iş parçacığı ve en fazla dört işçi sıradaki boş bloğu alır ve görünürlük maskesinin kendi parçasını yazar.">
+<defs><linearGradient id="g1b" x1="0" x2="1"><stop offset="0" stop-color="#10B981"/><stop offset="1" stop-color="#06B6D4"/></linearGradient></defs>
+<g font-family="system-ui, sans-serif" font-size="13" fill="#E8EAED">
+<text x="20" y="28">Section kutuları (örnek: 12.000)</text>
+<g stroke="#2A2F3A">
+<rect x="20" y="40" width="112" height="34" rx="6" fill="#1D212A"/><rect x="136" y="40" width="112" height="34" rx="6" fill="#1D212A"/><rect x="252" y="40" width="112" height="34" rx="6" fill="#1D212A"/><rect x="368" y="40" width="112" height="34" rx="6" fill="#1D212A"/><rect x="484" y="40" width="112" height="34" rx="6" fill="#1D212A"/><rect x="600" y="40" width="100" height="34" rx="6" fill="#1D212A"/>
+</g>
+<g fill="#A4ABB8" font-size="12"><text x="46" y="62">blok 1</text><text x="162" y="62">blok 2</text><text x="278" y="62">blok 3</text><text x="394" y="62">blok 4</text><text x="510" y="62">blok 5</text><text x="622" y="62">blok 6</text></g>
+<text x="20" y="112">İş parçacıkları sıradaki boş bloğu atomik bir sayaçtan alır</text>
+<g fill="none" stroke="url(#g1b)" stroke-width="2">
+<rect x="20" y="124" width="128" height="40" rx="8"/><rect x="164" y="124" width="128" height="40" rx="8"/><rect x="308" y="124" width="128" height="40" rx="8"/><rect x="452" y="124" width="128" height="40" rx="8"/><rect x="596" y="124" width="104" height="40" rx="8"/>
+</g>
+<g font-size="12"><text x="30" y="149">çağıran iş parçacığı</text><text x="196" y="149">işçi 1</text><text x="340" y="149">işçi 2</text><text x="484" y="149">işçi 3</text><text x="626" y="149">işçi 4</text></g>
+<text x="20" y="200">Her iş parçacığı görünürlük maskesinin yalnızca kendi parçasını yazar (kutu başına 1 bit)</text>
+<rect x="20" y="212" width="680" height="22" rx="5" fill="#0B0D11" stroke="#2A2F3A"/>
+<rect x="20" y="212" width="430" height="22" rx="5" fill="url(#g1b)" opacity="0.55"/>
+</g>
+</svg>
+<figcaption>4.096 kutunun altında tek iş parçacıklı yol kullanılır, çünkü iş parçacıklarını uyandırmak kazandırdığından fazlasına mal olur.</figcaption>
+</figure>
+<p>Tasarım birkaç kurala dayanır:</p>
+<ul>
+<li><strong>Yalnızca büyük listeler paralel çalışır.</strong> 4.096 kutunun altında iş parçacıklarını uyandırmak kazandırdığından fazlasına mal olur, bu yüzden tek iş parçacıklı yol çalışır.</li>
+<li><strong>2.048 kutuluk bloklar.</strong> Blok boyutu 64'ün katıdır. Böylece her blok hizalı bir adreste başlar ve sonuç maskesinin tam baytlarını doldurur. İki iş parçacığı asla aynı bayta yazmaz.</li>
+<li><strong>En fazla dört işçi.</strong> Havuz, çekirdek sayısının bir eksiğini kullanır, en fazla dört. Çağıran iş parçacığı da çalışır. Oyun iş parçacığı kendi çekirdeğini korur, işletim sistemine de yer kalır.</li>
+<li><strong>Bit bit aynı cevap.</strong> Her blok, öncekiyle aynı AVX2, NEON ya da skaler fonksiyonu çalıştırır. Birim testler paralel sonucu rastgele sahnelerde tek iş parçacıklı sonuçla karşılaştırır.</li>
+<li><strong>Boştaki işçiler uyur.</strong> Kareler arasında işçiler bir koşul değişkeninde bekler ve CPU harcamaz.</li>
+</ul>
+<p>Sürüm 6.4, bir güvenlik denetiminden sonra bu kodu sertleştirdi. Geç uyanan bir işçi, nadir bir zamanlamada hâlâ bir önceki çağrının tamponuna yazıyor olabiliyordu. Artık her çağrı bir nesil numarası taşıyor ve geç kalan işçi eski işe dokunmuyor. Veri yarışlarını yakalayan ThreadSanitizer aracı yeni kodu temiz buluyor.</p>
+
+<div class="ad-slot ad-article" data-ad-slot="article" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_ARTICLE --></div></div>
+
+<h3>"3.4 kata kadar" ne demek, ne demek değil</h3>
+<p>Motorun test paketindeki ayrı culling testinde çok çekirdekli yol, büyük section listelerini test makinelerinde tek iş parçacıklı AVX2 yolundan 2.6 ile 3.4 kat arası daha hızlı işledi. Aralık, çekirdek sayısına ve çekirdeklerin ne kadar meşgul olduğuna bağlıdır. Üç nokta bu sayıyı dürüst tutar:</p>
+<ol>
+<li>Yalnızca <strong>culling adımını</strong> ölçer, karenin tamamını değil. Bir karede oyun mantığı, chunk meshing, çizim çağrıları ve GPU'nun işi de vardır.</li>
+<li><strong>Vulkan ile OpenGL karşılaştırması değildir.</strong> Culling, herhangi bir çizim komutu hazırlanmadan önce CPU'da çalışır. Bu yüzden hangi çiziciyi kullanırsan kullan aynı şekilde yardım eder.</li>
+<li>Kare hızına etkisi Amdahl yasasını izler. Uydurma sayılarla bir örnek: culling 10 ms'lik bir karenin 1,0 ms'sini alıyorsa, 3.4 kat hızlı bir culling yaklaşık 0,3 ms sürer ve kare yaklaşık 9,3 ms olur. Bu kabaca yüzde 7 daha fazla kare demektir. Culling yalnızca 0,2 ms sürüyorsa kazanç yaklaşık yüzde 1,5 olur.</li>
+</ol>
+<p>Bu yüzden kazanç, section listesinin uzun olduğu çok yüksek görüş mesafelerinde en büyüktür. Paralel yolun hiç başlamadığı kısa mesafelerde ise en küçüktür.</p>
+
+<h3>Kendi bilgisayarında ölçmek</h3>
+<p>Tahmin, performans ayarının düşmanıdır. OpenGL ile Vulkan'ı ya da başka herhangi bir ayarı karşılaştırmak için şu yöntemi kullan:</p>
+<ol class="steps">
+<li>Bir dünya ve bir nokta seç. Yerinde dur, sabit bir yöne bak ve her denemede aynı görüş mesafesini kullan.</li>
+<li>Diğer ağır programları kapat. Hangi modların en çok maliyet çıkardığını da görmek istersen Performans sayfasında <em>Mod FPS Analizi</em>'ni aç.</li>
+<li>Launcher'da <em>Grafik Arka Ucu</em>'nu OpenGL yap. Oyunu başlat, chunk'ların yüklenmesi için 30 saniye bekle, sonra <kbd>F9</kbd>'a bas. Launcher ortalama FPS, en yüksek FPS ve %1 düşük FPS içeren bir benchmark kartı kaydeder.</li>
+<li>Oyunu kapat, Vulkan'a geç ve tamamen aynı adımları tekrarla.</li>
+<li>Önce %1 düşük değerini karşılaştır. Ortalamadan daha çok hissettiğin takılmaları o gösterir.</li>
+<li>Her denemeyi iki kez yap. Yaklaşık yüzde 3'ün altındaki farklar normal gürültü içindedir.</li>
+</ol>
+<p>Geliştiriciler culling testini doğrudan çalıştırabilir: <code>native/tests/cull_test</code>, paralel ve tek iş parçacıklı yollar için section başına süreyi ve senin işlemcindeki hızlanmayı yazdırır.</p>
+
+<h3>Hangi arka ucu seçmelisin?</h3>
+<ul>
+<li><strong>Otomatik</strong> çoğu kişi için doğru seçimdir. Sürücün yoklamayı geçerse 26.4'te Vulkan'ı, diğer yerlerde OpenGL'i kullanır.</li>
+<li><strong>OpenGL'i seç</strong>: Iris shader'ları kullanıyorsan (Iris kuruluyken render ölçeği uygulanmaz), sürücün eskiyse ya da 1.21.7-1.21.8 oynuyorsan ve şu an yalnızca o OpenGL yolunda çalışan kare üretimi ile Hi-Z culling'i istiyorsan.</li>
+<li><strong>Vulkan'ı seç</strong>: 26.4'te kendi F9 ölçümlerin daha iyi %1 düşük değerleri gösteriyorsa. Bu en çok, darboğazın sürücü yükü olduğu işlemcilerde görülür.</li>
+</ul>
+
+<p>Son bir ipucu: ayarları tek tek değiştir. Aynı anda hem arka ucu, hem render ölçeğini, hem de görüş mesafesini değiştirirsen hangi değişikliğin işe yaradığını bilemezsin. Her denemenin F9 kartı launcher'ın ekran görüntüleri klasöründe kalır, böylece sonuçları yan yana koyup karşılaştırabilirsin.</p>
+
+<h3>Bilmeni istediğimiz sınırlar</h3>
+<p>HybridEngine, Minecraft'ın çizicisinin içine özel bir Vulkan pipeline önbelleği ya da bellek havuzu eklemez, çünkü o kod Mojang'a ya da VulkanMod'a aittir. Bu yüzden Vulkan'ın senin makinende OpenGL'den hızlı olacağını vaat etmiyoruz. Kare üretimi (F8) ve Hi-Z oklüzyon culling hâlâ yalnızca 1.21.7-1.21.8 OpenGL yolunda çalışır. PPL'deki hiçbir özellik sıfır ek gecikme iddia etmez. Bu sitedeki bir sayı ölçüldüyse nerede ve nasıl ölçüldüğünü söyleriz. Bir örnekse onu da söyleriz.</p>
+</div>
+
+<figure><img src="assets/img/launcher-performance.webp" width="1360" height="820" loading="lazy" alt="PPL Performance page with Mod FPS Analysis and the Graphics Backend selector"><figcaption><span lang="en">Settings &gt; Performance: Mod FPS Analysis and the Graphics Backend selector (v6.4).</span><span lang="tr">Ayarlar &gt; Performans: Mod FPS Analizi ve Grafik Arka Ucu seçici (v6.4).</span></figcaption></figure>
+</section>
+<hr>
+<section class="guide" id="guard">
+<div lang="en">
+<h2 class="guide-title">Detecting Malware in Minecraft Mods with PPL Guard (YARA + Windows Defender / ClamAV)</h2>
+<div class="guide-meta"><span>Guide 2 of 3</span><span>Security</span><span>PPL v6.3 and later</span></div>
+<p>A Minecraft mod is a Java program. When you put a jar into your mods folder and press Play, that code runs with the same rights as you: it can read your files, open network connections and start other programs. Almost every mod uses that power for good, but a few have not. This guide explains the real threats, how PPL Guard checks your mods before you load them, how to read its report, and where any scanner reaches its limits.</p>
+
+<h3>Why mods need checking</h3>
+<p>In June 2023 the Minecraft community met <strong>Fractureiser</strong>. Attackers took over author accounts on popular mod and plugin sites and uploaded infected versions of real projects. The infected jars downloaded further stages that stole browser cookies and saved passwords, Discord tokens and Minecraft session tokens, and that tried to infect other jars on the same computer. The projects looked legitimate because they <em>were</em> legitimate, only with a few extra classes inside.</p>
+<p>Since then, the same patterns keep coming back in smaller cases:</p>
+<ul>
+<li>"free client" or "cracked" jars shared in Discord servers and video descriptions that carry token stealers;</li>
+<li>mods that post your data to a Discord webhook, a cheap and anonymous way for an attacker to collect it;</li>
+<li>jars that hide a Windows executable or a PowerShell script inside and start it on load;</li>
+<li>download-and-run loaders that fetch the real payload later, so the jar itself looks almost empty.</li>
+</ul>
+<p>Mod sites such as Modrinth now scan uploads and PPL verifies every Modrinth download with SHA-512. But a jar that reaches you through a link, a friend or a modpack from an unknown source has had no such check. That is the gap PPL Guard fills.</p>
+
+<h3>How PPL Guard is built</h3>
+<p>PPL Guard, or PPLG, is a separate program called <code>pplg.exe</code> on Windows and <code>pplg</code> on Linux. It sits next to the launcher. That separation is a deliberate rule:</p>
+<ul>
+<li>It shares no source file with the FPS engine (<code>engine.dll</code> or <code>libengine.so</code>) or with the HybridEngine mod. Scanner code never runs inside your game.</li>
+<li>The launcher starts it only when you press Scan, and the process exits when the scan ends.</li>
+<li>Scanning is disabled while the game runs, and a running scan is stopped before the game starts. PPLG costs zero CPU and zero memory while you play.</li>
+<li>The process runs at below-normal priority, so a scan does not make your computer feel slow.</li>
+</ul>
+<p>Inside, PPLG checks each file in two layers.</p>
+
+<h3>Layer 1: YARA rules written for Minecraft</h3>
+<p>YARA is a pattern-matching engine used widely by malware researchers. PPLG links libyara 4.5.5 and carries 17 rules written for the threats above. They look for, among other things:</p>
+<ul>
+<li>markers of the Fractureiser stages;</li>
+<li>code that reads Discord's token storage or posts to Discord webhooks;</li>
+<li>access to browser credential and cookie databases;</li>
+<li>Java code that starts programs through <code>Runtime.exec</code> or <code>ProcessBuilder</code> together with other risky signs;</li>
+<li>encoded PowerShell commands and download-and-run sequences;</li>
+<li>hidden scripts and Windows executables packed inside a jar.</li>
+</ul>
+<p>The rules are embedded in the program in an obfuscated form, so that PPLG does not flag its own executable. Each rule has a level. A <strong>malware</strong> rule is enough on its own: one hit marks the file as malicious. A <strong>suspicious</strong> rule carries a score instead. Scores of all suspicious hits in a file are added, and the file is reported as suspicious at a total of 5 or more. Lower totals appear as notes only. This scoring keeps normal mods from being flagged just because they use one powerful Java feature.</p>
+<p>A jar is a ZIP archive, and attackers like to hide the real payload in a jar inside a jar. PPLG opens archives in memory, without unpacking anything to disk, and walks nested jars up to three levels deep. Findings show the full path, for example <code>outer.jar!/inner.jar!/a/B.class</code>. To protect itself from "zip bombs", archives built to explode in size, it enforces limits: 64 MB per entry, 768 MB in total, 50,000 entries, and a compression ratio of at most 250 for entries over 1 MB. A file that breaks a limit is reported as <code>PPLG_Zip_Bomb</code>.</p>
+
+<div class="ad-slot ad-article" data-ad-slot="article" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_ARTICLE --></div></div>
+
+<h3>Layer 2: your operating system's antivirus</h3>
+<p>YARA rules are precise but narrow: they find what they were written for. To add a broad, constantly updated second opinion, PPLG can also ask the antivirus engine of your operating system. You turn it on with a checkbox in the scan settings.</p>
+<ul>
+<li><strong>Windows:</strong> Microsoft Defender's command-line scanner, <code>MpCmdRun.exe -Scan -ScanType 3 -File &lt;path&gt; -DisableRemediation</code>. The last switch tells Defender to report only and not to delete anything itself, so the decision stays with you.</li>
+<li><strong>Linux:</strong> ClamAV through <code>clamscan -r --infected</code>, if it is installed. On Debian or Ubuntu you can install it with <code>sudo apt install clamav</code> and update its signatures with <code>sudo freshclam</code>.</li>
+</ul>
+<p>If Defender is turned off because another antivirus is active, Windows cannot run this scan. PPLG then says that the operating system engine did not run, instead of pretending the file is clean. The engine's process is tied to PPLG and stops when PPLG stops.</p>
+
+<h3>Running a scan, step by step</h3>
+<ol class="steps">
+<li>Close Minecraft. Scanning is disabled while the game runs.</li>
+<li>In the launcher open <em>Settings &gt; Security (PPLG)</em>.</li>
+<li>Choose a target: <em>the active category's mods</em>, <em>your Downloads folder</em>, or a file or folder path. You can also drop a file onto the window.</li>
+<li>Tick <em>Also use the Windows Defender engine</em> (or the ClamAV option on Linux) for a second opinion.</li>
+<li>Start the scan. A progress line shows which layer is running and how many files were checked. You can stop at any time.</li>
+<li>Read the report card. Clean files are summarised; every finding is listed with its file, its inner path, the rules that matched and its SHA-256.</li>
+</ol>
+
+<h3>Reading the report and acting on it</h3>
+<p>Each finding is marked <strong>MALWARE</strong> or <strong>SUSPICIOUS</strong>. Next to it you get four buttons:</p>
+<ul>
+<li><strong>Quarantine</strong> moves the file into PPL's quarantine folder in an encoded form, so it can no longer run or be loaded by the game, and records where it came from. You can restore it later. Restore checks the SHA-256 of the stored copy, refuses to overwrite a file that now exists in the original place, and never writes through a symbolic link.</li>
+<li><strong>Delete</strong> removes the file permanently after a confirmation dialog. If you are not sure, quarantine instead.</li>
+<li><strong>VirusTotal report</strong> opens <code>virustotal.com/gui/file/&lt;sha256&gt;</code> in your browser. Only the fingerprint is looked up. No file is uploaded and no API key is used. If VirusTotal has never seen the file, you can choose to upload it there yourself.</li>
+<li><strong>Show in folder</strong> opens the file's location.</li>
+</ul>
+<p>Nothing is moved or deleted unless you press one of these buttons. Version 6.4 added further protection: Quarantine and Delete only act on a regular file inside the folder you scanned, so a crafted antivirus output line, a <code>..</code> path or a symbolic link cannot redirect them to another file. Quarantine never deletes the original if the copy is incomplete.</p>
+
+<h3>False positives: when a good mod is flagged</h3>
+<p>Some honest mods do things that look risky out of context. A mod may start a process to open your browser at a wiki page, or download an update from its own server. Usually that produces a low-score note, not a finding. If a mod you trust is marked suspicious:</p>
+<ol>
+<li>Check where you got it. If it came from Modrinth through PPL, its SHA-512 was already verified against Modrinth's record.</li>
+<li>Open the VirusTotal report and look at how many engines flag it and with which names.</li>
+<li>Look at the rule names in PPLG's report. A single "process start" rule is very different from "webhook plus token access".</li>
+<li>When in doubt, quarantine it and ask the mod's author or open an issue for us. Restoring is one click.</li>
+</ol>
+
+<h3>Checking a modpack you received from a friend</h3>
+<p>Friends often share a whole folder of mods or a ZIP file before a SMP session. That is exactly the situation where one infected jar can slip in unnoticed, because nobody checks forty files by hand. A safe routine takes two minutes:</p>
+<ol>
+<li>Save the ZIP or folder to your Downloads folder. Do not unpack it into <code>.minecraft</code> yet.</li>
+<li>In PPLG, scan the Downloads folder with the operating system engine turned on. PPLG opens the ZIP and every jar inside it in memory, so you do not have to unpack anything.</li>
+<li>If the report is clean, create a new category for the pack in the launcher and drop the jars into its mods folder. Keeping the pack in its own category means it cannot mix with your PvP or Survival setup.</li>
+<li>On the first PLAY, PPL looks the jars up on Modrinth by SHA-512. For any jar Modrinth does not know, the launcher asks whether to check it on VirusTotal in your browser and holds it back until you approve it.</li>
+<li>If anything is flagged, quarantine it and ask your friend where the jar came from. The same file may be on their computer too, and they will want to know.</li>
+</ol>
+<p>This layered approach, a local scan, a hash lookup and a VirusTotal opinion, does not make any single check perfect. It makes it much less likely that one bad file passes all three.</p>
+
+<h3>Habits that keep you safe</h3>
+<ul>
+<li>Install mods from Modrinth through PPL's store or catalog, where every download is hash-checked.</li>
+<li>Never run "free client", "cracked" or "leaked" jars. They are the most common carriers of token stealers.</li>
+<li>Scan your Downloads folder after getting a jar from anywhere else, before moving it into a category.</li>
+<li>Keep your operating system's antivirus enabled and updated.</li>
+<li>If a scan finds malware that you already ran, change your Microsoft, Discord and browser-saved passwords from a clean device and sign out of other sessions.</li>
+</ul>
+
+<h3>A short checklist</h3>
+<ul>
+<li>Scan before you load, not after.</li>
+<li>Use both layers: YARA rules and the operating system engine.</li>
+<li>Quarantine when unsure. Delete only when you are certain.</li>
+<li>Look up the SHA-256 on VirusTotal for a second opinion.</li>
+<li>Keep unknown packs in their own category.</li>
+</ul>
+
+<h3>What PPL Guard is not</h3>
+<p>PPLG is an on-demand scanner, not an antivirus with real-time protection. It checks files when you ask. YARA rules catch known patterns and generic behaviour markers. New or heavily obfuscated malware can pass, and a legitimate mod can raise a note. Treat "clean" as "nothing known found", keep your system antivirus on, and stay careful about where your jars come from.</p>
+</div>
+
+<div lang="tr">
+<h2 class="guide-title">PPL Guard (YARA + Windows Defender / ClamAV) ile Minecraft Modlarında Zararlı Yazılım Tespiti</h2>
+<div class="guide-meta"><span>Rehber 2 / 3</span><span>Güvenlik</span><span>PPL v6.3 ve sonrası</span></div>
+<p>Bir Minecraft modu bir Java programıdır. Mods klasörüne bir jar koyup Oyna'ya bastığında o kod seninle aynı yetkilerle çalışır: dosyalarını okuyabilir, ağ bağlantıları açabilir ve başka programlar başlatabilir. Modların neredeyse hepsi bu gücü iyi amaçlarla kullanır, ama birkaçı kullanmadı. Bu rehber gerçek tehditleri, PPL Guard'ın modlarını yüklemeden önce nasıl kontrol ettiğini, raporunu nasıl okuyacağını ve her tarayıcının nerede sınırına ulaştığını anlatıyor.</p>
+
+<h3>Modlar neden kontrol edilmeli</h3>
+<p>Haziran 2023'te Minecraft topluluğu <strong>Fractureiser</strong> ile tanıştı. Saldırganlar popüler mod ve eklenti sitelerindeki yazar hesaplarını ele geçirdi ve gerçek projelerin virüslü sürümlerini yükledi. Virüslü jar'lar başka aşamalar indiriyordu: bu aşamalar tarayıcı çerezlerini ve kayıtlı şifreleri, Discord token'larını ve Minecraft oturum token'larını çalıyor, aynı bilgisayardaki başka jar'ları da enfekte etmeye çalışıyordu. Projeler meşru görünüyordu, çünkü gerçekten meşruydular, yalnızca içlerinde birkaç fazladan sınıf vardı.</p>
+<p>O zamandan beri aynı kalıplar daha küçük vakalarda tekrar tekrar ortaya çıkıyor:</p>
+<ul>
+<li>Discord sunucularında ve video açıklamalarında paylaşılan, içinde token hırsızı taşıyan "bedava client" ya da "crack" jar'lar;</li>
+<li>verilerini bir Discord webhook'una gönderen modlar; bu, saldırgan için ucuz ve anonim bir toplama yoludur;</li>
+<li>içinde bir Windows programı ya da PowerShell betiği saklayıp yüklenirken çalıştıran jar'lar;</li>
+<li>asıl zararlıyı sonradan indiren "indir ve çalıştır" yükleyicileri; bu yüzden jar'ın kendisi neredeyse boş görünür.</li>
+</ul>
+<p>Modrinth gibi mod siteleri artık yüklemeleri tarıyor ve PPL her Modrinth indirmesini SHA-512 ile doğruluyor. Ama sana bir bağlantıdan, bir arkadaştan ya da kaynağı bilinmeyen bir modpack'ten ulaşan jar böyle bir kontrolden geçmemiştir. PPL Guard bu boşluğu doldurur.</p>
+
+<h3>PPL Guard nasıl kurgulandı</h3>
+<p>PPL Guard ya da kısaca PPLG, Windows'ta <code>pplg.exe</code>, Linux'ta <code>pplg</code> adlı ayrı bir programdır ve launcher'ın yanında durur. Bu ayrım bilinçli bir kuraldır:</p>
+<ul>
+<li>FPS motoruyla (<code>engine.dll</code> ya da <code>libengine.so</code>) ve HybridEngine moduyla hiçbir kaynak dosyasını paylaşmaz. Tarayıcı kodu oyununun içinde asla çalışmaz.</li>
+<li>Launcher onu yalnızca sen Tara'ya bastığında başlatır ve tarama bitince süreç kapanır.</li>
+<li>Oyun açıkken tarama devre dışıdır ve oyun başlamadan önce süren bir tarama durdurulur. Oynarken PPLG sıfır CPU ve sıfır bellek harcar.</li>
+<li>Süreç normalin altındaki öncelikte çalışır, böylece tarama bilgisayarını yavaşlatmaz.</li>
+</ul>
+<p>PPLG her dosyayı içeride iki katmanda kontrol eder.</p>
+
+<h3>1. katman: Minecraft için yazılmış YARA kuralları</h3>
+<p>YARA, zararlı yazılım araştırmacılarının yaygın olarak kullandığı bir desen eşleştirme motorudur. PPLG, libyara 4.5.5'i içerir ve yukarıdaki tehditler için yazılmış 17 kural taşır. Bu kurallar başka şeylerin yanında şunları arar:</p>
+<ul>
+<li>Fractureiser aşamalarının izleri;</li>
+<li>Discord'un token deposunu okuyan ya da Discord webhook'larına veri gönderen kod;</li>
+<li>tarayıcının şifre ve çerez veritabanlarına erişim;</li>
+<li><code>Runtime.exec</code> ya da <code>ProcessBuilder</code> ile program başlatan ve başka riskli işaretlerle birlikte gelen Java kodu;</li>
+<li>kodlanmış PowerShell komutları ve indir-çalıştır dizileri;</li>
+<li>jar içine paketlenmiş gizli betikler ve Windows programları.</li>
+</ul>
+<p>Kurallar programın içine gizlenmiş biçimde gömülüdür, böylece PPLG kendi programını işaretlemez. Her kuralın bir seviyesi vardır. <strong>Zararlı</strong> seviyesindeki bir kural tek başına yeter: tek bir eşleşme dosyayı zararlı olarak işaretler. <strong>Şüpheli</strong> seviyesindeki kural ise bir puan taşır. Bir dosyadaki tüm şüpheli eşleşmelerin puanları toplanır ve toplam 5 ya da daha fazlaysa dosya şüpheli olarak raporlanır. Daha düşük toplamlar yalnızca not olarak görünür. Bu puanlama, güçlü tek bir Java özelliğini kullanıyor diye normal modların işaretlenmesini önler.</p>
+<p>Bir jar aslında bir ZIP arşividir ve saldırganlar asıl zararlıyı jar içindeki bir jar'a saklamayı sever. PPLG arşivleri diske hiçbir şey açmadan bellekte açar ve iç içe jar'ları üç seviyeye kadar dolaşır. Bulgular tam yoluyla gösterilir, örneğin <code>dis.jar!/ic.jar!/a/B.class</code>. Boyutu patlayacak şekilde hazırlanmış "zip bombalarına" karşı kendini korumak için sınırlar uygular: kayıt başına 64 MB, toplam 768 MB, 50.000 kayıt ve 1 MB'tan büyük kayıtlar için en fazla 250 sıkıştırma oranı. Bir sınırı aşan dosya <code>PPLG_Zip_Bomb</code> olarak raporlanır.</p>
+
+<div class="ad-slot ad-article" data-ad-slot="article" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_ARTICLE --></div></div>
+
+<h3>2. katman: işletim sisteminin antivirüsü</h3>
+<p>YARA kuralları kesin ama dardır: ne için yazıldılarsa onu bulurlar. Geniş ve sürekli güncellenen ikinci bir görüş eklemek için PPLG işletim sisteminin antivirüs motoruna da sorabilir. Bunu tarama ayarlarındaki bir onay kutusuyla açarsın.</p>
+<ul>
+<li><strong>Windows:</strong> Microsoft Defender'ın komut satırı tarayıcısı, <code>MpCmdRun.exe -Scan -ScanType 3 -File &lt;yol&gt; -DisableRemediation</code>. Son anahtar Defender'a yalnızca raporlamasını ve kendi başına hiçbir şey silmemesini söyler. Böylece karar sende kalır.</li>
+<li><strong>Linux:</strong> Kuruluysa <code>clamscan -r --infected</code> ile ClamAV. Debian ya da Ubuntu'da <code>sudo apt install clamav</code> ile kurup <code>sudo freshclam</code> ile imzalarını güncelleyebilirsin.</li>
+</ul>
+<p>Başka bir antivirüs etkin olduğu için Defender kapalıysa Windows bu taramayı çalıştıramaz. PPLG o zaman dosya temizmiş gibi davranmak yerine işletim sistemi motorunun çalışmadığını söyler. Motorun süreci PPLG'ye bağlıdır ve PPLG durunca o da durur.</p>
+
+<p>Pratikte sık görülen bir durum şudur: bilgisayarda Kaspersky, ESET ya da Avast gibi başka bir antivirüs kuruludur ve Windows bu yüzden Defender'ı kapatmıştır. Bu durumda Defender kutusunu işaretlesen bile işletim sistemi taraması çalışmaz ve rapor bunu açıkça yazar. YARA katmanı yine çalışır. Kurulu antivirüsünün kendi sağ tık taramasını da ayrıca kullanabilirsin.</p>
+
+<h3>Adım adım tarama</h3>
+<ol class="steps">
+<li>Minecraft'ı kapat. Oyun açıkken tarama devre dışıdır.</li>
+<li>Launcher'da <em>Ayarlar &gt; Güvenlik (PPLG)</em> bölümünü aç.</li>
+<li>Bir hedef seç: <em>Aktif kategorinin modları</em>, <em>İndirilenler klasörü</em> ya da bir dosya veya klasör yolu. Bir dosyayı pencereye sürükleyip bırakabilirsin de.</li>
+<li>İkinci görüş için <em>Windows Defender motorunu da kullan</em> kutusunu (Linux'ta ClamAV seçeneğini) işaretle.</li>
+<li>Taramayı başlat. Bir ilerleme satırı hangi katmanın çalıştığını ve kaç dosyanın kontrol edildiğini gösterir. İstediğin an durdurabilirsin.</li>
+<li>Rapor kartını oku. Temiz dosyalar özetlenir. Her bulgu dosyası, iç yolu, eşleşen kurallar ve SHA-256 değeriyle listelenir.</li>
+</ol>
+
+<h3>Raporu okumak ve harekete geçmek</h3>
+<p>Her bulgu <strong>ZARARLI</strong> ya da <strong>ŞÜPHELİ</strong> olarak işaretlenir. Yanında dört buton bulunur:</p>
+<ul>
+<li><strong>Karantinaya Al</strong> dosyayı kodlanmış biçimde PPL'nin karantina klasörüne taşır. Böylece artık çalışamaz ya da oyun tarafından yüklenemez. Nereden geldiği de kaydedilir. Daha sonra geri yükleyebilirsin. Geri yükleme, saklanan kopyanın SHA-256 değerini kontrol eder, asıl yerde şu an duran bir dosyanın üzerine yazmayı reddeder ve sembolik bağlantı üzerinden asla yazmaz.</li>
+<li><strong>Sil</strong> dosyayı bir onay penceresinden sonra kalıcı olarak kaldırır. Emin değilsen bunun yerine karantinaya al.</li>
+<li><strong>VirusTotal raporu</strong> tarayıcında <code>virustotal.com/gui/file/&lt;sha256&gt;</code> adresini açar. Yalnızca parmak izi aranır. Hiçbir dosya yüklenmez ve API anahtarı kullanılmaz. VirusTotal dosyayı hiç görmemişse oraya kendin yüklemeyi seçebilirsin.</li>
+<li><strong>Klasörde göster</strong> dosyanın bulunduğu yeri açar.</li>
+</ul>
+<p>Bu butonlardan birine basmadıkça hiçbir şey taşınmaz ya da silinmez. Sürüm 6.4 ek koruma getirdi: Karantina ve Silme yalnızca taradığın klasörün içindeki normal bir dosyada çalışır. Böylece hazırlanmış bir antivirüs çıktı satırı, bir <code>..</code> yolu ya da bir sembolik bağlantı onları başka bir dosyaya yönlendiremez. Kopya eksikse karantina asıl dosyayı asla silmez.</p>
+
+<h3>Yanlış alarmlar: iyi bir mod işaretlendiğinde</h3>
+<p>Bazı dürüst modlar, bağlamından kopunca riskli görünen şeyler yapar. Bir mod tarayıcını bir wiki sayfasında açmak için süreç başlatabilir ya da kendi sunucusundan güncelleme indirebilir. Bu genellikle bir bulgu değil, düşük puanlı bir not üretir. Güvendiğin bir mod şüpheli olarak işaretlenirse:</p>
+<ol>
+<li>Nereden aldığına bak. PPL üzerinden Modrinth'ten geldiyse SHA-512 değeri zaten Modrinth'in kaydıyla doğrulanmıştır.</li>
+<li>VirusTotal raporunu aç ve kaç motorun hangi adlarla işaretlediğine bak.</li>
+<li>PPLG raporundaki kural adlarına bak. Tek bir "süreç başlatma" kuralı ile "webhook artı token erişimi" çok farklı şeylerdir.</li>
+<li>Şüphedeysen karantinaya al ve modun yazarına sor ya da bize bir issue aç. Geri yükleme tek tıktır.</li>
+</ol>
+
+<h3>Bir arkadaştan gelen modpack'i kontrol etmek</h3>
+<p>Arkadaşlar bir SMP oturumundan önce sık sık bütün bir mod klasörünü ya da bir ZIP dosyasını paylaşır. Tek bir virüslü jar'ın fark edilmeden girebileceği durum tam da budur, çünkü kimse kırk dosyayı elle kontrol etmez. Güvenli bir yöntem iki dakika sürer:</p>
+<ol>
+<li>ZIP'i ya da klasörü İndirilenler klasörüne kaydet. Henüz <code>.minecraft</code> içine açma.</li>
+<li>PPLG'de, işletim sistemi motoru açıkken İndirilenler klasörünü tara. PPLG, ZIP'i ve içindeki her jar'ı bellekte açar. Hiçbir şeyi açman gerekmez.</li>
+<li>Rapor temizse launcher'da paket için yeni bir kategori oluştur ve jar'ları onun mods klasörüne bırak. Paketi kendi kategorisinde tutmak, PvP ya da Survival kurulumuna karışmamasını sağlar.</li>
+<li>İlk OYNA'da PPL jar'ları SHA-512 ile Modrinth'te arar. Modrinth'in tanımadığı her jar için launcher onu tarayıcında VirusTotal'da kontrol etmek isteyip istemediğini sorar ve sen onaylayana kadar bekletir.</li>
+<li>Bir şey işaretlenirse karantinaya al ve arkadaşına jar'ın nereden geldiğini sor. Aynı dosya onun bilgisayarında da olabilir ve bunu bilmek isteyecektir.</li>
+</ol>
+<p>Yerel tarama, hash araması ve VirusTotal görüşünden oluşan bu katmanlı yaklaşım tek bir kontrolü kusursuz yapmaz. Ama kötü bir dosyanın üçünden birden geçme olasılığını çok düşürür.</p>
+
+<h3>Seni güvende tutan alışkanlıklar</h3>
+<ul>
+<li>Modları, her indirmenin hash ile kontrol edildiği PPL mağazası ya da katalog üzerinden Modrinth'ten kur.</li>
+<li>"Bedava client", "crack" ya da "sızdırılmış" jar'ları asla çalıştırma. Token hırsızlarının en yaygın taşıyıcıları bunlardır.</li>
+<li>Başka bir yerden jar aldıktan sonra, onu bir kategoriye taşımadan önce İndirilenler klasörünü tara.</li>
+<li>İşletim sisteminin antivirüsünü açık ve güncel tut.</li>
+<li>Bir tarama daha önce çalıştırdığın bir zararlıyı bulursa Microsoft, Discord ve tarayıcıda kayıtlı şifrelerini temiz bir cihazdan değiştir ve diğer oturumlardan çıkış yap.</li>
+</ul>
+
+<h3>Kısa bir kontrol listesi</h3>
+<ul>
+<li>Modu yüklemeden önce tara, sonra değil.</li>
+<li>İki katmanı birlikte kullan: YARA kuralları ve işletim sistemi motoru.</li>
+<li>Emin değilsen karantinaya al. Yalnızca kesin emin olduğunda sil.</li>
+<li>İkinci bir görüş için SHA-256 değerini VirusTotal'da ara.</li>
+<li>Kaynağı bilinmeyen paketleri kendi kategorilerinde tut.</li>
+<li>Arkadaşlarınla paylaştığın paketleri de tara. Senin bilgisayarında temiz görünen bir dosyanın kaynağını bilmek herkesi korur.</li>
+<li>Tarama sonucunu ve dosyanın SHA-256 değerini not et. Bir sorun çıkarsa mod yazarına ya da bize bildirirken bu bilgiler çok işe yarar.</li>
+</ul>
+
+<h3>PPL Guard ne değildir</h3>
+<p>PPLG istek üzerine çalışan bir tarayıcıdır, gerçek zamanlı koruma yapan bir antivirüs değildir. Dosyaları sen istediğinde kontrol eder. YARA kuralları bilinen kalıpları ve genel davranış işaretlerini yakalar. Yeni ya da yoğun şekilde gizlenmiş bir zararlı geçebilir, meşru bir mod da not üretebilir. "Temiz" sonucunu "bilinen hiçbir şey bulunamadı" olarak oku, sistem antivirüsünü açık tut ve jar'larının nereden geldiğine dikkat etmeye devam et.</p>
+</div>
+
+</section>
+<hr>
+<section class="guide" id="fairplay">
+<div lang="en">
+<h2 class="guide-title">LAN Fair-Play Setup Guide and Category Management (1.21.4 – 26.4+)</h2>
+<div class="guide-meta"><span>Guide 3 of 3</span><span>Multiplayer and setup</span><span>PPL v6.3 and later</span></div>
+<p>Most people do not play Minecraft in one way. You might practise PvP on 1.21.8 with a lean mod list, run a long Survival world on 26.4 with Vulkan, and join friends on an SMP with a modpack they chose. Mixing all of that in one <code>.minecraft</code> folder is how mods break, worlds get opened in the wrong version and settings get lost. This guide shows how PPL's categories keep each setup apart, and how to host a LAN world for friends with Fair-Play turned on, so the evening is about the game and not about who is using x-ray.</p>
+
+<h3>Part 1: Categories</h3>
+<p>A category is a complete, separate Minecraft setup that you can switch to with one click. On a fresh install you get three: <strong>PvP</strong>, <strong>Survival</strong> and <strong>SMP</strong>. Each category keeps its own:</p>
+<ul>
+<li>Minecraft version and loader (Fabric or Quilt);</li>
+<li>mods folder;</li>
+<li>game folder, which means its own worlds, <code>options.txt</code>, resource packs and screenshots;</li>
+<li>memory setting (the <code>-Xmx</code> value);</li>
+<li>HUD boxes, such as the FPS, CPS, ping and zoom modules;</li>
+<li>quick commands and favourite servers.</li>
+</ul>
+<p>Categories are stored in <code>launcher.json</code> under <code>categories</code> and <code>activeCategory</code>. Because each has its own game folder, a world created in your 26.4 Survival category is never opened by your 1.21.8 PvP category by mistake. That alone prevents one of the most common ways to damage a world.</p>
+
+<h3>Creating and organising categories</h3>
+<ol class="steps">
+<li>On the Home screen, press <strong>+</strong> on the category bar at the top.</li>
+<li>Give it a name, for example "Bedwars" or "Create SMP".</li>
+<li>Choose a Minecraft version. PPL installs 1.21.4 and every later release, including 26.4 and newer. Game files and the matching Java runtime are downloaded on the first PLAY.</li>
+<li>Pick the loader and set the memory. The welcome wizard's hardware summary suggests a sensible <code>-Xmx</code> for your RAM.</li>
+<li>Right-click a category to rename it, move it left or right, export it, or delete it.</li>
+</ol>
+<p>The category bar has a download icon that exports the selected category as a Modrinth <code>.mrpack</code> file into <code>.minecraft/photonpulse/exports</code>. Mods that are on Modrinth are linked, everything else and your configs go inside. You can import that file in Zalith Launcher or PojavLauncher on Android, or in Prism or the Modrinth App. Installing a pack from the Catalog Market also creates a new category with the pack's settings.</p>
+
+<h3>Which HybridEngine features work on which version</h3>
+<p>One universal HybridEngine jar works across versions. Only the adapter for the running version is loaded. The amount of features differs, because some hooks depend on how each Minecraft version renders:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Minecraft</th><th>Renderer</th><th>HybridEngine features</th></tr></thead>
+<tbody>
+<tr><td>1.21.4</td><td>OpenGL, or Vulkan via VulkanMod</td><td>Engine, HUD, quick commands, Mod FPS Analysis</td></tr>
+<tr><td>1.21.7 - 1.21.8</td><td>OpenGL</td><td>Full set: render scale, CAS, frame generation, Hi-Z and player culling, zoom, Fair-Play</td></tr>
+<tr><td>1.21.11</td><td>OpenGL, or Vulkan via VulkanMod</td><td>Engine, HUD, quick commands, Mod FPS Analysis</td></tr>
+<tr><td>26.4+</td><td>Vulkan (default) or OpenGL</td><td>Engine, HUD, quick commands, Mod FPS Analysis, render scale and CAS</td></tr>
+</tbody></table></div>
+<p>Other versions start without HybridEngine. A good pattern is a competitive category on 1.21.8 for the full feature set and Fair-Play, and a Survival category on the newest release for new content.</p>
+
+<h3>Mods per category</h3>
+<p>Drop Fabric or Quilt jars into <code>.minecraft/photonpulse/mods</code>, or install them from the built-in Modrinth store. On PLAY, the launcher scans the jars, can switch to the newest version that fits all of them, downloads missing dependencies from Modrinth and syncs everything into the active category's profile. Forge and NeoForge mods are not supported and are left out. If a mod crashes the game, the crash doctor names the likely cause and offers a one-click fix, such as moving that mod aside into <code>.disabled_by_ppl</code>, which you can undo on the Mods page.</p>
+
+<h3>Protecting worlds when you change versions</h3>
+<p>Minecraft upgrades a world's files the first time a newer version opens it, and there is no official way back. A world that was opened once in 26.4 will not load correctly in 1.21.8 again. Categories make this much less likely, but it is still worth a habit:</p>
+<ol>
+<li>Before you change the Minecraft version of a category that already has worlds, copy its <code>saves</code> folder somewhere safe. The category's game folder is shown on the Home screen.</li>
+<li>If you want to try a new version, create a new category instead of changing the old one, and copy only the world you want to test into it.</li>
+<li>Keep one category per server community. A server's required mods and its version then never leak into your other setups.</li>
+</ol>
+<p>A weekend SMP is a good example. Create an "SMP Weekend" category on the version the server uses, install the server's modpack from the Catalog Market or import the <code>.mrpack</code> file your friends share, and scan it with PPL Guard first. Your PvP category stays exactly as it was, and when the season ends you can delete the whole category in one step.</p>
+
+<div class="ad-slot ad-article" data-ad-slot="article" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_ARTICLE --></div></div>
+
+<h3>Part 2: LAN Fair-Play</h3>
+<p>Opening a world to LAN is the easiest way to play with friends, but it has no protection. Anyone who joins with a fly hack, kill aura or x-ray client can spoil the session, and the host has no tools to notice. PPL Fair-Play is an opt-in switch for the world owner that adds a light check at the door and a few simple checks during play.</p>
+
+<h3>Requirements</h3>
+<ul>
+<li>The <strong>host</strong> plays Minecraft 1.21.7 or 1.21.8 with HybridEngine, in a PPL category.</li>
+<li>Every <strong>guest</strong> also runs HybridEngine on the same version. Guests without it are refused while Fair-Play is on.</li>
+<li>For friends outside your home network, your router needs UPnP or NAT-PMP, or a port you forward by hand.</li>
+</ul>
+
+<h3>Hosting a Fair-Play world, step by step</h3>
+<ol class="steps">
+<li>In the launcher, open the <strong>LAN &amp; Fair-Play</strong> page from the left navigation.</li>
+<li>Turn on <strong>Fair-Play</strong>. The choice is saved in <code>launcher.json</code> as <code>fairPlay</code> and written to the mod's settings when you press PLAY.</li>
+<li>Start your 1.21.7 or 1.21.8 category and load your world.</li>
+<li>In the game menu, choose <em>Open to LAN</em>. The launcher detects the LAN world, opens the port on your router with UPnP (NAT-PMP as a fallback) and shows an invite address in the form <code>public-IP:port</code>.</li>
+<li>Send the address to your friends. PPL friends get a <strong>Join</strong> button that starts the right version and connects directly. Others paste the address into <em>Multiplayer &gt; Direct Connection</em>.</li>
+<li>When the world closes, the launcher removes the router mapping again.</li>
+</ol>
+<p>The invite address contains your public IP. Share it only with people you trust.</p>
+
+<h3>What happens when a friend joins</h3>
+<figure class="diagram">
+<svg viewBox="0 0 720 210" role="img" aria-label="Fair-Play handshake: the host sends a random challenge, the guest answers with its mod list, jar hash and signature, and the host admits or refuses the guest.">
+<g font-family="system-ui, sans-serif" font-size="13" fill="#E8EAED">
+<rect x="20" y="20" width="160" height="170" rx="10" fill="#1D212A" stroke="#2A2F3A"/><text x="100" y="46" text-anchor="middle" font-weight="700">Host</text>
+<rect x="540" y="20" width="160" height="170" rx="10" fill="#1D212A" stroke="#2A2F3A"/><text x="620" y="46" text-anchor="middle" font-weight="700">Guest</text>
+<g stroke="#10B981" stroke-width="2" fill="none"><path d="M180 72h352"/><path d="M522 66l10 6-10 6"/></g>
+<text x="356" y="64" text-anchor="middle">1. random 16-byte challenge</text>
+<g stroke="#06B6D4" stroke-width="2" fill="none"><path d="M540 120H188"/><path d="M198 114l-10 6 10 6"/></g>
+<text x="364" y="112" text-anchor="middle">2. mod ids + jar SHA-256 + HMAC signature</text>
+<text x="100" y="160" text-anchor="middle" fill="#A4ABB8" font-size="12">3. admit, or refuse</text>
+<text x="100" y="176" text-anchor="middle" fill="#A4ABB8" font-size="12">with the mod names</text>
+</g>
+</svg>
+<figcaption>The check runs in the configuration phase, before the guest enters the world.</figcaption>
+</figure>
+<p>The check happens before the guest appears in your world. The host sends a random 16-byte challenge. The guest's HybridEngine answers with its list of Fabric mod ids (built-in Fabric, Java and Minecraft entries are left out), the SHA-256 of its HybridEngine jar, and a signature over the challenge and the list. If the guest has no HybridEngine, the connection is refused. If a mod on the list matches the blocklist, which includes Wurst, Meteor, LiquidBounce, Baritone, x-ray mods and similar clients, the guest sees a message that names exactly which mods to turn off. Version 6.4 hardened this step: the host rejects malformed lists (control characters, more than 1,024 mods, unsorted), and pending challenges live in a small table that expires.</p>
+
+<h3>Checks during play</h3>
+<p>Once a guest is in, the host's server watches a few simple things every tick:</p>
+<ul>
+<li><strong>Speed:</strong> horizontal movement over a 20-tick window, aware of the speed attribute and ice;</li>
+<li><strong>Flying:</strong> staying in the air for a long time without falling;</li>
+<li><strong>Reach:</strong> attacks from further than 3.0 blocks plus a 0.9-block tolerance (not checked in creative).</li>
+</ul>
+<p>Many normal situations are exempt so that honest players are not punished: creative and spectator mode, flight permission, elytra, riptide tridents, vehicles, water, lava, ladders, recent damage, levitation and slow falling. A violation sets the player back to their last valid position. Three violations within 30 seconds remove the player from the world.</p>
+
+<h3>Troubleshooting</h3>
+<ul>
+<li><strong>"Friends without HybridEngine cannot join":</strong> they need PPL or the HybridEngine jar on the same version. Or turn Fair-Play off for that session.</li>
+<li><strong>Nobody can connect from outside:</strong> your connection may be behind CGNAT, or UPnP may be off in the router. The launcher says so and lets you enter a manually forwarded address.</li>
+<li><strong>A guest is refused but uses no cheats:</strong> the message names the mod. Some utility mods share names with cheat clients. The guest can disable that one mod for your world.</li>
+<li><strong>A friend sees "incompatible version":</strong> a LAN world only accepts the same Minecraft version. A PPL friend who presses Join gets the right version automatically. Friends on other launchers must pick 1.21.7 or 1.21.8 themselves.</li>
+<li><strong>The connection drops after a few minutes:</strong> some routers remove UPnP mappings quickly. The launcher renews the mapping while the world stays open. If it keeps happening, set a permanent port forward in the router.</li>
+<li><strong>Players get set back near ice or on boats:</strong> update to the latest version, which includes the exemptions above, and let us know on GitHub if it still happens.</li>
+</ul>
+
+<h3>Honest limits</h3>
+<p>Fair-Play only acts when all of these are true: the server is your own integrated server, the world is open to LAN, and the switch is on. It never touches single-player, external servers or your own connection. The mod list is reported by the guest's own game. Because HybridEngine is open source, a determined person can build a modified client that sends a fake list and signs it. Fair-Play makes casual cheating on friendly LAN worlds harder and gives a clear, friendly message. It is a deterrent, not an anti-cheat, and it cannot replace a moderated server.</p>
+</div>
+
+<div lang="tr">
+<h2 class="guide-title">LAN Fair-Play Kurulum Rehberi ve Kategori Yönetimi (1.21.4 – 26.4+)</h2>
+<div class="guide-meta"><span>Rehber 3 / 3</span><span>Çok oyunculu ve kurulum</span><span>PPL v6.3 ve sonrası</span></div>
+<p>Çoğu kişi Minecraft'ı tek bir şekilde oynamaz. 1.21.8'de sade bir mod listesiyle PvP çalışabilir, 26.4'te Vulkan ile uzun bir Survival dünyası sürdürebilir ve arkadaşlarının seçtiği bir modpack'le bir SMP'ye katılabilirsin. Bunların hepsini tek bir <code>.minecraft</code> klasöründe karıştırmak, modların bozulmasının, dünyaların yanlış sürümde açılmasının ve ayarların kaybolmasının en kısa yoludur. Bu rehber PPL kategorilerinin her kurulumu nasıl ayrı tuttuğunu ve arkadaşların için Fair-Play açık bir LAN dünyasını nasıl açacağını gösteriyor. Böylece akşam, kimin x-ray kullandığı tartışmasıyla değil oyunun kendisiyle geçer.</p>
+
+<h3>1. bölüm: Kategoriler</h3>
+<p>Kategori, tek tıkla geçebildiğin, eksiksiz ve ayrı bir Minecraft kurulumudur. Yeni bir kurulumda üç tane gelir: <strong>PvP</strong>, <strong>Survival</strong> ve <strong>SMP</strong>. Her kategori kendine ait şunları tutar:</p>
+<ul>
+<li>Minecraft sürümü ve yükleyicisi (Fabric ya da Quilt);</li>
+<li>mods klasörü;</li>
+<li>oyun klasörü, yani kendi dünyaları, <code>options.txt</code> dosyası, kaynak paketleri ve ekran görüntüleri;</li>
+<li>bellek ayarı (<code>-Xmx</code> değeri);</li>
+<li>FPS, CPS, ping ve yakınlaştırma modülleri gibi HUD kutuları;</li>
+<li>hızlı komutlar ve favori sunucular.</li>
+</ul>
+<p>Kategoriler <code>launcher.json</code> dosyasında <code>categories</code> ve <code>activeCategory</code> altında saklanır. Her birinin kendi oyun klasörü olduğu için 26.4 Survival kategorinde oluşturduğun bir dünya, 1.21.8 PvP kategorin tarafından yanlışlıkla asla açılmaz. Yalnızca bu bile bir dünyayı bozmanın en yaygın yollarından birini engeller.</p>
+
+<h3>Kategori oluşturmak ve düzenlemek</h3>
+<ol class="steps">
+<li>Ana ekranda en üstteki kategori çubuğunda <strong>+</strong> düğmesine bas.</li>
+<li>Bir ad ver, örneğin "Bedwars" ya da "Create SMP".</li>
+<li>Bir Minecraft sürümü seç. PPL, 1.21.4'ü ve 26.4 ile daha yenileri dahil sonraki her sürümü kurar. Oyun dosyaları ve uygun Java sürümü ilk OYNA'da indirilir.</li>
+<li>Yükleyiciyi seç ve belleği ayarla. Karşılama sihirbazındaki donanım özeti, RAM'ine uygun bir <code>-Xmx</code> değeri önerir.</li>
+<li>Bir kategoriye sağ tıklayarak adını değiştirebilir, sola ya da sağa taşıyabilir, dışa aktarabilir ya da silebilirsin.</li>
+</ol>
+<p>Kategori çubuğundaki indirme simgesi, seçili kategoriyi bir Modrinth <code>.mrpack</code> dosyası olarak <code>.minecraft/photonpulse/exports</code> içine aktarır. Modrinth'te bulunan modlar bağlantı olarak eklenir, geri kalan her şey ve ayarların dosyanın içine girer. Bu dosyayı Android'de Zalith Launcher'a ya da PojavLauncher'a, bilgisayarda Prism'e ya da Modrinth App'e aktarabilirsin. Katalog Pazarı'ndan bir paket kurmak da paketin ayarlarıyla yeni bir kategori oluşturur.</p>
+
+<h3>Hangi HybridEngine özelliği hangi sürümde çalışır</h3>
+<p>Tek bir evrensel HybridEngine jar'ı tüm sürümlerde çalışır. Yalnızca çalışan sürümün adaptörü yüklenir. Özelliklerin kapsamı farklıdır, çünkü bazı kancalar her Minecraft sürümünün çizim yöntemine bağlıdır:</p>
+<div class="table-wrap"><table>
+<thead><tr><th>Minecraft</th><th>Çizici</th><th>HybridEngine özellikleri</th></tr></thead>
+<tbody>
+<tr><td>1.21.4</td><td>OpenGL ya da VulkanMod ile Vulkan</td><td>Motor, HUD, hızlı komutlar, Mod FPS Analizi</td></tr>
+<tr><td>1.21.7 - 1.21.8</td><td>OpenGL</td><td>Tam set: render ölçeği, CAS, kare üretimi, Hi-Z ve oyuncu culling, yakınlaştırma, Fair-Play</td></tr>
+<tr><td>1.21.11</td><td>OpenGL ya da VulkanMod ile Vulkan</td><td>Motor, HUD, hızlı komutlar, Mod FPS Analizi</td></tr>
+<tr><td>26.4+</td><td>Vulkan (varsayılan) ya da OpenGL</td><td>Motor, HUD, hızlı komutlar, Mod FPS Analizi, render ölçeği ve CAS</td></tr>
+</tbody></table></div>
+<p>Diğer sürümler HybridEngine olmadan açılır. İyi bir düzen şöyledir: tam özellik seti ve Fair-Play için 1.21.8'de rekabetçi bir kategori, yeni içerik için en yeni sürümde bir Survival kategorisi.</p>
+
+<h3>Kategori başına modlar</h3>
+<p>Fabric ya da Quilt jar'larını <code>.minecraft/photonpulse/mods</code> içine bırak ya da yerleşik Modrinth mağazasından kur. OYNA'ya bastığında launcher jar'ları tarar, hepsine uyan en yeni sürüme geçebilir, eksik bağımlılıkları Modrinth'ten indirir ve her şeyi etkin kategorinin profiline eşitler. Forge ve NeoForge modları desteklenmez ve dışarıda bırakılır. Bir mod oyunu çökertirse çökme doktoru olası nedeni söyler ve tek tıkla bir çözüm sunar. Örneğin o modu <code>.disabled_by_ppl</code> içine kenara taşır. Bunu Modlar sayfasından geri alabilirsin.</p>
+
+<h3>Sürüm değiştirirken dünyaları korumak</h3>
+<p>Minecraft, daha yeni bir sürüm bir dünyayı ilk kez açtığında o dünyanın dosyalarını yükseltir ve bunun resmi bir geri dönüş yolu yoktur. 26.4'te bir kez açılmış bir dünya 1.21.8'de bir daha düzgün yüklenmez. Kategoriler bunun olma ihtimalini çok azaltır, ama yine de bir alışkanlık edinmeye değer:</p>
+<ol>
+<li>İçinde dünyalar olan bir kategorinin Minecraft sürümünü değiştirmeden önce <code>saves</code> klasörünü güvenli bir yere kopyala. Kategorinin oyun klasörü Ana ekranda gösterilir.</li>
+<li>Yeni bir sürümü denemek istiyorsan eski kategoriyi değiştirmek yerine yeni bir kategori oluştur ve içine yalnızca denemek istediğin dünyayı kopyala.</li>
+<li>Her sunucu topluluğu için bir kategori tut. Böylece bir sunucunun zorunlu modları ve sürümü diğer kurulumlarına asla sızmaz.</li>
+<li>Önemli dünyaların yedeğini düzenli olarak al. Bir yedeği bir USB belleğe ya da bulut klasörüne kopyalamak bir dakikanı alır ve aylarca süren bir emeği korur.</li>
+</ol>
+<p>Hafta sonu SMP'si iyi bir örnektir. Sunucunun kullandığı sürümde "SMP Hafta Sonu" adlı bir kategori oluştur, sunucunun modpack'ini Katalog Pazarı'ndan kur ya da arkadaşlarının paylaştığı <code>.mrpack</code> dosyasını içe aktar ve önce PPL Guard ile tara. PvP kategorin tam olarak olduğu gibi kalır. Sezon bittiğinde de bütün kategoriyi tek adımda silebilirsin.</p>
+<p>Kategoriler arasında geçiş yapmak da hızlıdır. Kategori çubuğunda bir isme tıkladığında launcher o kategorinin sürümünü, mod listesini, belleğini ve HUD ayarlarını yükler. Bir sonraki OYNA'da yalnızca eksik ya da değişmiş dosyalar indirilir. Bu yüzden ikinci geçişten sonra kategori değiştirmek genellikle birkaç saniye sürer.</p>
+
+<div class="ad-slot ad-article" data-ad-slot="article" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_ARTICLE --></div></div>
+
+<h3>2. bölüm: LAN Fair-Play</h3>
+<p>Bir dünyayı LAN'a açmak arkadaşlarla oynamanın en kolay yoludur, ama hiçbir koruması yoktur. Uçma hilesi, kill aura ya da x-ray istemcisiyle katılan herkes oturumu bozabilir ve dünyayı açan kişinin bunu fark edecek hiçbir aracı yoktur. PPL Fair-Play, dünya sahibi için isteğe bağlı bir anahtardır. Kapıya hafif bir kontrol, oyun sırasına da birkaç basit kontrol ekler.</p>
+
+<h3>Gereksinimler</h3>
+<ul>
+<li><strong>Dünyayı açan kişi</strong>, bir PPL kategorisinde HybridEngine ile Minecraft 1.21.7 ya da 1.21.8 oynar.</li>
+<li>Her <strong>misafir</strong> de aynı sürümde HybridEngine çalıştırır. Fair-Play açıkken HybridEngine'i olmayan misafirler reddedilir.</li>
+<li>Ev ağının dışındaki arkadaşlar için modeminin UPnP ya da NAT-PMP desteklemesi ya da senin elle bir port yönlendirmen gerekir.</li>
+</ul>
+
+<h3>Adım adım Fair-Play dünyası açmak</h3>
+<ol class="steps">
+<li>Launcher'da sol menüden <strong>LAN ve Fair-Play</strong> sayfasını aç.</li>
+<li><strong>Fair-Play</strong>'i aç. Seçim <code>launcher.json</code> dosyasına <code>fairPlay</code> olarak kaydedilir ve OYNA'ya bastığında modun ayarlarına yazılır.</li>
+<li>1.21.7 ya da 1.21.8 kategorini başlat ve dünyanı yükle.</li>
+<li>Oyun menüsünde <em>LAN'a Aç</em>'ı seç. Launcher LAN dünyasını algılar, modeminde UPnP ile (yedek olarak NAT-PMP) portu açar ve <code>genel-IP:port</code> biçiminde bir davet adresi gösterir.</li>
+<li>Adresi arkadaşlarına gönder. PPL kullanan arkadaşların doğru sürümü başlatıp doğrudan bağlanan bir <strong>Katıl</strong> butonu görür. Diğerleri adresi <em>Çok Oyunculu &gt; Doğrudan Bağlantı</em> alanına yapıştırır.</li>
+<li>Dünya kapanınca launcher modemdeki yönlendirmeyi yeniden kaldırır.</li>
+</ol>
+<p>Davet adresi genel IP adresini içerir. Yalnızca güvendiğin kişilerle paylaş.</p>
+
+<h3>Bir arkadaş katıldığında ne olur</h3>
+<figure class="diagram">
+<svg viewBox="0 0 720 210" role="img" aria-label="Fair-Play el sıkışması: ev sahibi rastgele bir sınama gönderir, misafir mod listesi, jar hash'i ve imzasıyla yanıt verir, ev sahibi misafiri kabul eder ya da reddeder.">
+<g font-family="system-ui, sans-serif" font-size="13" fill="#E8EAED">
+<rect x="20" y="20" width="160" height="170" rx="10" fill="#1D212A" stroke="#2A2F3A"/><text x="100" y="46" text-anchor="middle" font-weight="700">Ev sahibi</text>
+<rect x="540" y="20" width="160" height="170" rx="10" fill="#1D212A" stroke="#2A2F3A"/><text x="620" y="46" text-anchor="middle" font-weight="700">Misafir</text>
+<g stroke="#10B981" stroke-width="2" fill="none"><path d="M180 72h352"/><path d="M522 66l10 6-10 6"/></g>
+<text x="356" y="64" text-anchor="middle">1. rastgele 16 baytlık sınama</text>
+<g stroke="#06B6D4" stroke-width="2" fill="none"><path d="M540 120H188"/><path d="M198 114l-10 6 10 6"/></g>
+<text x="364" y="112" text-anchor="middle">2. mod kimlikleri + jar SHA-256 + HMAC imzası</text>
+<text x="100" y="160" text-anchor="middle" fill="#A4ABB8" font-size="12">3. kabul, ya da mod</text>
+<text x="100" y="176" text-anchor="middle" fill="#A4ABB8" font-size="12">adlarıyla red</text>
+</g>
+</svg>
+<figcaption>Kontrol, misafir dünyaya girmeden önce yapılandırma aşamasında çalışır.</figcaption>
+</figure>
+<p>Kontrol, misafir dünyanda görünmeden önce yapılır. Ev sahibi rastgele 16 baytlık bir sınama gönderir. Misafirin HybridEngine'i Fabric mod kimliklerinin listesiyle (yerleşik Fabric, Java ve Minecraft kayıtları dışarıda bırakılır), HybridEngine jar'ının SHA-256 değeriyle ve sınama ile liste üzerine bir imzayla yanıt verir. Misafirde HybridEngine yoksa bağlantı reddedilir. Listedeki bir mod kara listeyle eşleşirse (Wurst, Meteor, LiquidBounce, Baritone, x-ray modları ve benzeri istemciler) misafir hangi modları kapatması gerektiğini tam olarak söyleyen bir mesaj görür. Sürüm 6.4 bu adımı sertleştirdi: ev sahibi bozuk listeleri (kontrol karakterleri, 1.024'ten fazla mod, sırasız liste) reddeder ve bekleyen sınamalar süresi dolan küçük bir tabloda tutulur.</p>
+
+<h3>Oyun sırasındaki kontroller</h3>
+<p>Misafir içeri girdikten sonra ev sahibinin sunucusu her tick birkaç basit şeyi izler:</p>
+<ul>
+<li><strong>Hız:</strong> hız özelliğini ve buzu hesaba katarak 20 tick'lik bir pencerede yatay hareket;</li>
+<li><strong>Uçma:</strong> düşmeden uzun süre havada kalmak;</li>
+<li><strong>Menzil:</strong> 3,0 blok artı 0,9 blok toleranstan daha uzaktan saldırı (yaratıcı modda kontrol edilmez).</li>
+</ul>
+<p>Dürüst oyuncular cezalandırılmasın diye birçok normal durum muaf tutulur: yaratıcı ve izleyici modu, uçma izni, elytra, riptide trident, binekler, su, lav, merdivenler, yakın zamanda alınan hasar, levitasyon ve yavaş düşüş. Bir ihlal oyuncuyu son geçerli konumuna geri götürür. 30 saniye içinde üç ihlal oyuncuyu dünyadan çıkarır.</p>
+
+<h3>Sorun giderme</h3>
+<ul>
+<li><strong>"HybridEngine yüklü olmayan arkadaşlar katılamaz":</strong> aynı sürümde PPL'ye ya da HybridEngine jar'ına ihtiyaçları var. Ya da o oturum için Fair-Play'i kapat.</li>
+<li><strong>Dışarıdan kimse bağlanamıyor:</strong> bağlantın CGNAT arkasında olabilir ya da modemde UPnP kapalı olabilir. Launcher bunu söyler ve elle yönlendirdiğin bir adresi girmene izin verir.</li>
+<li><strong>Hile kullanmayan bir misafir reddediliyor:</strong> mesaj modun adını söyler. Bazı yardımcı modlar hile istemcileriyle aynı adı taşır. Misafir yalnızca o modu senin dünyan için kapatabilir.</li>
+<li><strong>Arkadaşın "sürüm uyuşmuyor" hatası alıyor:</strong> LAN dünyası yalnızca aynı Minecraft sürümüyle açılır. PPL kullanan arkadaşın Katıl butonuna basarsa launcher doğru sürümü kendisi seçer. Başka launcher kullananlar sürümü elle 1.21.7 ya da 1.21.8 olarak seçmelidir.</li>
+<li><strong>Bağlantı birkaç dakika sonra kopuyor:</strong> bazı modemler UPnP yönlendirmelerini kısa sürede siler. Launcher yönlendirmeyi dünya açık kaldıkça yeniler. Sorun sürerse modem ayarlarından kalıcı bir port yönlendirmesi tanımla.</li>
+<li><strong>Oyuncular buz üstünde ya da tekneyle geri çekiliyor:</strong> yukarıdaki muafiyetleri içeren en son sürüme güncelle. Hâlâ oluyorsa GitHub'da bize bildir.</li>
+</ul>
+
+<h3>Kısa sorular ve cevaplar</h3>
+<p><strong>Fair-Play'i her oturumda yeniden açmam gerekir mi?</strong> Hayır. Seçim <code>launcher.json</code> dosyasında saklanır ve sen kapatana kadar her OYNA'da modun ayarlarına yazılır.</p>
+<p><strong>Tek başıma oynarken Fair-Play bir şey yapar mı?</strong> Hayır. Dünya LAN'a açılmadıkça hiçbir kontrol çalışmaz ve tek oyunculu oyununa hiçbir yük eklemez.</p>
+<p><strong>Kara listeye bir mod eklenmesini nasıl önerebilirim?</strong> GitHub'da modun adını, Modrinth ya da başka bir sayfadaki bağlantısını ve neden hile sayılması gerektiğini anlatan bir issue aç. Liste herkesin okuyabileceği bir metin dosyasıdır.</p>
+<p><strong>Arkadaşım farklı bir launcher kullanıyor. Katılabilir mi?</strong> Fair-Play kapalıyken evet, davet adresini Doğrudan Bağlantı alanına yapıştırarak her launcher'dan katılabilir. Fair-Play açıkken aynı sürümde HybridEngine jar'ını kullanması gerekir.</p>
+<p><strong>Kaç arkadaş katılabilir?</strong> Sınırı Minecraft'ın LAN dünyası ve senin internet bağlantının yükleme hızı belirler. Fair-Play kontrolleri oyuncu başına çok küçük bir iş yapar ve sınırı değiştirmez.</p>
+
+<h3>Dürüst sınırlar</h3>
+<p>Fair-Play yalnızca şu koşulların hepsi doğruysa devreye girer: sunucu senin kendi entegre sunucundur, dünya LAN'a açıktır ve anahtar açıktır. Tek oyunculuya, dış sunuculara ya da kendi bağlantına asla dokunmaz. Mod listesini misafirin kendi oyunu bildirir. HybridEngine açık kaynak olduğu için kararlı biri sahte bir liste gönderip imzalayan değiştirilmiş bir istemci yapabilir. Fair-Play, arkadaşlarla oynanan LAN dünyalarında sıradan hileyi zorlaştırır ve açık, dostça bir mesaj verir. Caydırıcıdır, hile karşıtı sistem değildir ve yönetilen bir sunucunun yerini tutamaz.</p>
+</div>
+
+</section>
+</article>
+<aside class="toc" aria-label="On this page">
+  <div class="panel">
+    <p class="eyebrow" style="margin:0 0 8px"><span lang="en">On this page</span><span lang="tr">Bu sayfada</span></p>
+    <nav>
+      <a href="#vulkan"><span lang="en">1. Vulkan vs OpenGL and multi-core culling</span><span lang="tr">1. Vulkan, OpenGL ve çok çekirdekli culling</span></a>
+      <a href="#guard"><span lang="en">2. PPL Guard malware detection</span><span lang="tr">2. PPL Guard ile zararlı yazılım tespiti</span></a>
+      <a href="#fairplay"><span lang="en">3. LAN Fair-Play and categories</span><span lang="tr">3. LAN Fair-Play ve kategoriler</span></a>
+    </nav>
+  </div>
+  <div class="ad-slot ad-side" data-ad-slot="side" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_SIDE --></div></div>
+</aside>
+</div>
+</main>
+<div class="ad-slot ad-leader" data-ad-slot="bottom" role="complementary" aria-label="Advertisement"><div class="ad-frame"><span class="ad-label">Advertisement / Reklam</span><!-- ADSENSE_SLOT_BOTTOM --></div></div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="index.html"><img class="brand-mark" src="assets/img/favicon.svg" alt="" width="30" height="30">Photon Pulse Launcher</a>
+        <p style="margin-top:12px"><span lang="en">Open-source Minecraft launcher and performance engine. Licensed under AGPL-3.0.</span><span lang="tr">Açık kaynak Minecraft launcher'ı ve performans motoru. AGPL-3.0 lisanslı.</span></p>
+      </div>
+      <div><h4><span lang="en">Project</span><span lang="tr">Proje</span></h4><ul>
+        <li><a href="guides.html"><span lang="en">Guides</span><span lang="tr">Rehberler</span></a></li>
+        <li><a href="build.html"><span lang="en">Build &amp; Install</span><span lang="tr">Derle ve Kur</span></a></li>
+        <li><a href="about.html"><span lang="en">About</span><span lang="tr">Hakkında</span></a></li>
+      </ul></div>
+      <div><h4><span lang="en">Help</span><span lang="tr">Yardım</span></h4><ul>
+        <li><a href="contact.html"><span lang="en">Contact &amp; FAQ</span><span lang="tr">İletişim ve SSS</span></a></li>
+        <li><a href="https://github.com/omer-faruk-g/Photon-Pulse-Launcher/issues" rel="noopener">GitHub Issues</a></li>
+        <li><a href="privacy.html"><span lang="en">Privacy Policy</span><span lang="tr">Gizlilik Politikası</span></a></li>
+      </ul></div>
+      <div><h4><span lang="en">Links</span><span lang="tr">Bağlantılar</span></h4><ul>
+        <li><a href="https://github.com/omer-faruk-g/Photon-Pulse-Launcher" rel="noopener">GitHub</a></li>
+        <li><a href="https://buymeacoffee.com/ohe1017fgb" rel="noopener">Buy Me a Coffee</a></li>
+        <li><a href="https://github.com/omer-faruk-g/Photon-Pulse-Launcher/blob/main/LICENSE" rel="noopener">AGPL-3.0</a></li>
+      </ul></div>
+    </div>
+    <p class="legal">&copy; <span id="year">2026</span> Photon Pulse. <span lang="en">Minecraft is a trademark of Mojang Studios. This project is not affiliated with or endorsed by Mojang Studios or Microsoft.</span><span lang="tr">Minecraft, Mojang Studios'un ticari markasıdır. Bu proje Mojang Studios veya Microsoft ile bağlantılı değildir ve onlar tarafından desteklenmez.</span></p>
+  </div>
+</footer>
+</body>
+</html>
