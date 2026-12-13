@@ -21,3 +21,4 @@ fetch LuaJIT https://github.com/LuaJIT/LuaJIT b82d612fe6d4d9901e63cb9fb9d7ddd201
 fetch glfw   https://github.com/glfw/glfw     3.4
 fetch imgui  https://github.com/ocornut/imgui v1.91.9
 fetch stb    https://github.com/nothings/stb  21866938dc8288aec83f31bb02e655a0d3847cd7
+fetch yara   https://github.com/VirusTotal/yara f44a8958e88daa75d765a52a68876f2286d57a51  # v4.5.5 (BSD-3-Clause), PPL Guard
