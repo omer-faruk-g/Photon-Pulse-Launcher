@@ -39,6 +39,9 @@
   var offline = document.getElementById("build-offline");
   var timer = null;
   var turnstileToken = "";
+  var building = "windows"; // platform of the build being followed
+
+  function q(id) { return encodeURIComponent(id) + "?platform=" + encodeURIComponent(building); }
 
   var TXT = {
     en: {
@@ -50,7 +53,7 @@
       failed: "The build failed. Nothing was downloaded. Details: ", net: "Could not reach the build service.",
       captcha: "Please complete the check above first.", again: "Download again", expired: "This build has expired (1 day). Start a new one.",
       elapsed: "elapsed",
-      stages: { queued: "Queued", tools: "Toolchain", launcher: "Launcher + tests", engine: "Native engine", mod: "Mod (Gradle)", "package": "Packaging", ready: "Ready" }
+      stages: { queued: "Queued", tools: "Toolchain", launcher: "Launcher + tests", engine: "Native engine", mod: "Mod (Gradle)", jar: "HybridEngine jar (arm64)", apk: "APK + checks", "package": "Packaging", ready: "Ready" }
     },
     tr: {
       queued: "Boş bir bulut makinesi bekleniyor...", running: "Derleniyor", done: "Derleme bitti. İndirme şimdi başlıyor.",
@@ -61,7 +64,7 @@
       failed: "Derleme başarısız oldu. Hiçbir şey indirilmedi. Ayrıntı: ", net: "Derleme hizmetine ulaşılamadı.",
       captcha: "Lütfen önce yukarıdaki doğrulamayı tamamla.", again: "Tekrar indir", expired: "Bu derlemenin süresi doldu (1 gün). Yeni bir derleme başlat.",
       elapsed: "geçen süre",
-      stages: { queued: "Sırada", tools: "Araçlar", launcher: "Launcher + testler", engine: "Yerel motor", mod: "Mod (Gradle)", "package": "Paketleme", ready: "Hazır" }
+      stages: { queued: "Sırada", tools: "Araçlar", launcher: "Launcher + testler", engine: "Yerel motor", mod: "Mod (Gradle)", jar: "HybridEngine jar'ı (arm64)", apk: "APK + denetim", "package": "Paketleme", ready: "Hazır" }
     }
   };
   function t(k) { return (TXT[window.PPL_LANG ? window.PPL_LANG() : "en"] || TXT.en)[k]; }
@@ -135,14 +138,15 @@
     var commit = document.getElementById("build-commit");
     if (commit && run && run.commit) {
       commit.textContent = run.commit.slice(0, 12);
-      commit.href = "https://github.com/" + cfg.repo + "/commit/" + run.commit;
+      var repo = /^[\w.-]+\/[\w.-]+$/.test(run.repo || "") ? run.repo : cfg.repo;
+      commit.href = "https://github.com/" + repo + "/commit/" + run.commit;
     }
   }
 
   function download(id) {
     // A plain navigation: the bridge answers with a redirect to GitHub's short-lived signed URL.
     var a = document.createElement("a");
-    a.href = bridge + "/download/" + encodeURIComponent(id);
+    a.href = bridge + "/download/" + q(id);
     a.rel = "noopener";
     document.body.appendChild(a);
     a.click();
@@ -151,7 +155,7 @@
 
   function poll(id) {
     clearTimeout(timer);
-    fetch(bridge + "/build/" + encodeURIComponent(id), { headers: { "Accept": "application/json" } })
+    fetch(bridge + "/build/" + q(id), { headers: { "Accept": "application/json" } })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
         var j = res.j;
@@ -171,7 +175,7 @@
         renderSums(j.sums, j);
         resultEl.hidden = false;
         var again = document.getElementById("build-again");
-        if (again) { again.href = bridge + "/download/" + encodeURIComponent(id); }
+        if (again) { again.href = bridge + "/download/" + q(id); }
         if (!box.dataset.downloaded) { box.dataset.downloaded = "1"; download(id); }
       })
       .catch(function () {
@@ -185,12 +189,13 @@
     startBtn.disabled = true;
     resultEl.hidden = true;
     delete box.dataset.downloaded;
+    building = platform();
     setStatus(t("queued"));
     bar.style.width = "3%";
     fetch(bridge + "/build", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ platform: platform(), turnstile: turnstileToken })
+      body: JSON.stringify({ platform: building, turnstile: turnstileToken })
     })
       .then(function (r) { return r.json().then(function (j) { return { status: r.status, j: j }; }); })
       .then(function (res) {

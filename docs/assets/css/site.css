@@ -113,7 +113,7 @@ section.block > .wrap > h2:first-child, .section-head h2 { margin-top: 0; }
 
 /* Download zone: kept clear of ads (no ad slot within 150 px). */
 .download-zone { margin: 150px 0; }
-.dl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 20px 0; }
+.dl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 20px 0; }
 .dl-file { display: flex; flex-direction: column; gap: 6px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel-2); }
 .dl-file strong { font-family: var(--mono); font-size: 0.92rem; overflow-wrap: anywhere; }
 .dl-file > span { color: var(--muted); font-size: 0.88rem; }

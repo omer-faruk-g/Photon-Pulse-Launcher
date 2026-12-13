@@ -50,10 +50,10 @@
 <section id="live" class="guide">
   <h2><svg class="icon lg"><use href="assets/icons/sprite.svg#i-cloud"/></svg> <span lang="en">Live Build &amp; Download</span><span lang="tr">Canlı Derle ve İndir</span></h2>
   <div lang="en">
-  <p>Press the button and GitHub Actions compiles the current <code>main</code> source: the launcher, the PPL Guard scanner, the native engine and the HybridEngine mod. The unit tests run first. If any test fails, nothing is offered for download. When the build finishes, the ZIP file downloads straight to your device and the page shows the SHA-256 of every file inside.</p>
+  <p>Press the button and GitHub Actions compiles the current <code>main</code> source: the launcher, the PPL Guard scanner, the native engine and the HybridEngine mod. For Android it builds the APK of the PPL Android client from its own repository instead. The unit tests run first. If any test fails, nothing is offered for download. When the build finishes, the ZIP file downloads straight to your device and the page shows the SHA-256 of every file inside.</p>
   </div>
   <div lang="tr">
-  <p>Butona bastığında GitHub Actions güncel <code>main</code> kaynağını derler: launcher, PPL Guard tarayıcısı, yerel motor ve HybridEngine modu. Önce birim testler çalışır. Bir test bile başarısız olursa indirilecek hiçbir şey sunulmaz. Derleme bitince ZIP dosyası doğrudan cihazına iner ve sayfa içindeki her dosyanın SHA-256 değerini gösterir.</p>
+  <p>Butona bastığında GitHub Actions güncel <code>main</code> kaynağını derler: launcher, PPL Guard tarayıcısı, yerel motor ve HybridEngine modu. Android seçilirse bunun yerine PPL Android istemcisinin APK'sını kendi deposundan derler. Önce birim testler çalışır. Bir test bile başarısız olursa indirilecek hiçbir şey sunulmaz. Derleme bitince ZIP dosyası doğrudan cihazına iner ve sayfa içindeki her dosyanın SHA-256 değerini gösterir.</p>
   </div>
 
   <div class="panel glass build-box">
@@ -65,6 +65,7 @@
         <legend class="muted" style="margin-bottom:8px"><span lang="en">Platform</span><span lang="tr">Platform</span></legend>
         <label><input type="radio" name="platform" value="windows" checked> Windows x64</label>
         <label><input type="radio" name="platform" value="linux"> Linux x64</label>
+        <label><input type="radio" name="platform" value="android"> Android (arm64)</label>
       </fieldset>
       <div id="turnstile"></div>
       <div><button class="btn btn-primary" id="build-start" type="button"><svg class="icon"><use href="assets/icons/sprite.svg#i-cloud"/></svg><span lang="en">Live Build &amp; Download</span><span lang="tr">Canlı Derle ve İndir</span></button></div>
@@ -100,6 +101,18 @@
 <li>Optional: install ClamAV for PPL Guard's second layer: <code>sudo apt install clamav</code>.</li>
 <li>Start it with <code>./HybridLauncher</code>.</li>
 </ol>
+<h3>Android</h3>
+<p>The Android build is the separate <a href="https://github.com/omer-faruk-g/PPL-Android" rel="noopener">PPL Android</a> client, an unofficial modified version of Zalith Launcher 2 (GPL-3.0). It is currently at version 6.2.0 and carries <code>hybridengine-6.2.0.jar</code> with the ARM64 engine inside. The desktop-only parts of 6.3 and 6.4, such as PPL Guard and the LAN Fair-Play check, are not in the Android client yet.</p>
+<ol class="steps">
+<li>Check your phone: Android 8.0 or newer and a 64-bit ARM processor (arm64-v8a). Almost every phone sold since 2018 qualifies.</li>
+<li>Choose <em>Android (arm64)</em> above and press <em>Live Build &amp; Download</em>, ideally on the phone itself. The APK build takes longer than the desktop build, often 25 to 40 minutes.</li>
+<li>Open the downloaded ZIP in your Files app and extract it. Inside are <code>PhotonPulseLauncher-6.2.0-arm64.apk</code>, <code>SHA256SUMS.txt</code> and <code>BUILD-INFO.txt</code>.</li>
+<li>Optional but wise: compare the APK's SHA-256 with this page, for example on a computer with <code>sha256sum -c SHA256SUMS.txt</code>.</li>
+<li>Tap the APK. Android asks you to allow <em>Install unknown apps</em> for the Files app once. Google Play Protect may warn because the app does not come from the Play Store; check the file name and fingerprint, then choose to install anyway.</li>
+<li>Open <em>Photon Pulse Launcher</em>. The three-step welcome picks a theme, scans the GPU and Vulkan support to suggest a renderer and memory size, and creates your first category. <em>Prepare</em> then installs Minecraft, Fabric, Fabric API and HybridEngine in one go.</li>
+<li>A local (offline) account is ready for single player and LAN. Microsoft sign-in only works in builds made with the project's own Microsoft app id.</li>
+</ol>
+<p>This is a debug build (package <code>com.photonpulse.launcher.debug</code>). <code>BUILD-INFO.txt</code> says whether it was signed with the project's fixed key, which lets a newer APK install over the old one, or with a one-off key, in which case Android asks you to uninstall the old app first. Uninstalling deletes the app's data, so copy your worlds out of the app's game folder before that.</p>
 <h3>Updating and uninstalling</h3>
 <p>To update, build again and replace the files; your settings in <code>launcher.json</code> and your categories stay. To uninstall, delete the folder. Generated files are in <code>%LOCALAPPDATA%\PhotonPulse\Launcher</code> on Windows and <code>~/.local/state/photonpulse-launcher</code> on Linux, and PPL's game data is in <code>.minecraft/photonpulse</code>.</p>
 </div>
@@ -122,6 +135,18 @@
 <li>İsteğe bağlı: PPL Guard'ın ikinci katmanı için ClamAV kur: <code>sudo apt install clamav</code>.</li>
 <li><code>./HybridLauncher</code> ile başlat.</li>
 </ol>
+<h3>Android</h3>
+<p>Android derlemesi ayrı <a href="https://github.com/omer-faruk-g/PPL-Android" rel="noopener">PPL Android</a> istemcisidir. Zalith Launcher 2'nin resmi olmayan, değiştirilmiş bir sürümüdür (GPL-3.0). Şu an 6.2.0 sürümündedir ve içinde ARM64 motoru bulunan <code>hybridengine-6.2.0.jar</code> dosyasını taşır. 6.3 ve 6.4'ün yalnızca masaüstüne ait parçaları, örneğin PPL Guard ve LAN Fair-Play denetimi, Android istemcisinde henüz yok.</p>
+<ol class="steps">
+<li>Telefonunu kontrol et: Android 8.0 ya da daha yeni bir sürüm ve 64 bit ARM işlemci (arm64-v8a) gerekir. 2018'den beri satılan telefonların neredeyse hepsi uyar.</li>
+<li>Yukarıda <em>Android (arm64)</em>'i seç ve <em>Canlı Derle ve İndir</em>'e bas. En iyisi bunu doğrudan telefondan yapmak. APK derlemesi masaüstü derlemesinden uzun sürer, çoğu zaman 25 ile 40 dakika arası.</li>
+<li>İnen ZIP dosyasını Dosyalar uygulamasında aç ve çıkar. İçinde <code>PhotonPulseLauncher-6.2.0-arm64.apk</code>, <code>SHA256SUMS.txt</code> ve <code>BUILD-INFO.txt</code> bulunur.</li>
+<li>İsteğe bağlı ama akıllıca: APK'nın SHA-256 değerini bu sayfadakiyle karşılaştır, örneğin bir bilgisayarda <code>sha256sum -c SHA256SUMS.txt</code> ile.</li>
+<li>APK'ya dokun. Android, Dosyalar uygulaması için bir kereliğine <em>Bilinmeyen uygulamaları yükle</em> iznini ister. Uygulama Play Store'dan gelmediği için Google Play Protect uyarı verebilir. Dosya adını ve parmak izini kontrol et, sonra yine de yüklemeyi seç.</li>
+<li><em>Photon Pulse Launcher</em>'ı aç. Üç adımlı karşılama bir tema seçtirir, grafik işlemciyi ve Vulkan desteğini tarayıp çizici ve bellek miktarı önerir, ilk kategorini oluşturur. Ardından <em>Hazırla</em> Minecraft, Fabric, Fabric API ve HybridEngine'i tek seferde kurar.</li>
+<li>Tek oyunculu ve LAN için yerel (çevrimdışı) hesap hazırdır. Microsoft girişi yalnızca projenin kendi Microsoft uygulama kimliğiyle yapılmış derlemelerde çalışır.</li>
+</ol>
+<p>Bu bir hata ayıklama (debug) derlemesidir (paket adı <code>com.photonpulse.launcher.debug</code>). <code>BUILD-INFO.txt</code> derlemenin projenin sabit anahtarıyla mı, yoksa tek seferlik bir anahtarla mı imzalandığını söyler. Sabit anahtarla yeni APK eskisinin üzerine kurulur. Tek seferlik anahtarda Android önce eski uygulamayı kaldırmanı ister. Kaldırmak uygulamanın verilerini siler, bu yüzden önce dünyalarını uygulamanın oyun klasöründen dışarı kopyala.</p>
 <h3>Güncelleme ve kaldırma</h3>
 <p>Güncellemek için yeniden derle ve dosyaları değiştir. <code>launcher.json</code> içindeki ayarların ve kategorilerin yerinde kalır. Kaldırmak için klasörü sil. Oluşturulan dosyalar Windows'ta <code>%LOCALAPPDATA%\PhotonPulse\Launcher</code>, Linux'ta <code>~/.local/state/photonpulse-launcher</code> içindedir. PPL'nin oyun verileri <code>.minecraft/photonpulse</code> içindedir.</p>
 </div>
@@ -152,6 +177,12 @@
 <li><code>bash tools/build_native_linux.sh &amp;&amp; bash tools/build_launcher.sh &amp;&amp; bash tools/build_pplg.sh</code></li>
 <li>The launcher and pplg are in <code>build/launcher-linux/</code>. For the mod, follow the Gradle steps above with JDK 25.</li>
 </ol>
+<h3>Android APK</h3>
+<p>The APK is built from the <a href="https://github.com/omer-faruk-g/PPL-Android" rel="noopener">PPL-Android</a> repository on Linux or WSL with JDK 21 and 25, the Android SDK and NDK, and Rust with <code>cargo-ndk</code>. The script downloads Zalith Launcher 2's prebuilt parts from a pinned commit, checks each against SHA-256, and builds the HybridEngine jar from this repository's source:</p>
+<pre><code>git clone https://github.com/omer-faruk-g/PPL-Android
+cd PPL-Android
+JAVA21=/path/to/jdk-21 JAVA25=/path/to/jdk-25 bash tools/build_apk.sh debug</code></pre>
+<p>The repository README lists every requirement.</p>
 <div class="note"><strong>Why build yourself?</strong> You see every line that goes into the program, and you do not depend on any service. Your build's fingerprint will differ from a cloud build, because compilers embed details of the machine. That is normal.</div>
 </div>
 <div lang="tr">
@@ -176,6 +207,12 @@
 <li><code>bash tools/build_native_linux.sh &amp;&amp; bash tools/build_launcher.sh &amp;&amp; bash tools/build_pplg.sh</code></li>
 <li>Launcher ve pplg <code>build/launcher-linux/</code> içindedir. Mod için yukarıdaki Gradle adımlarını JDK 25 ile izle.</li>
 </ol>
+<h3>Android APK</h3>
+<p>APK, <a href="https://github.com/omer-faruk-g/PPL-Android" rel="noopener">PPL-Android</a> deposundan Linux ya da WSL üzerinde JDK 21 ve 25, Android SDK ve NDK, ayrıca <code>cargo-ndk</code> ile Rust kullanılarak derlenir. Betik, Zalith Launcher 2'nin hazır parçalarını sabit bir commit'ten indirip her birini SHA-256 ile doğrular ve HybridEngine jar'ını bu deponun kaynağından derler:</p>
+<pre><code>git clone https://github.com/omer-faruk-g/PPL-Android
+cd PPL-Android
+JAVA21=/yol/jdk-21 JAVA25=/yol/jdk-25 bash tools/build_apk.sh debug</code></pre>
+<p>Gerekenlerin tam listesi deponun README dosyasındadır.</p>
 <div class="note"><strong>Neden kendin derlemelisin?</strong> Programa giren her satırı görürsün ve hiçbir hizmete bağımlı kalmazsın. Senin derlemenin parmak izi bulut derlemesinden farklı olur, çünkü derleyiciler makinenin bazı ayrıntılarını dosyaya gömer. Bu normaldir.</div>
 </div>
 </section>

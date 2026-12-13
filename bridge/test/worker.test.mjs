@@ -2,11 +2,13 @@
 import assert from "node:assert/strict";
 import worker from "../worker.js";
 
-const REPO = "o/r", WF = "on-demand-build.yml";
-const state = { runs: [], artifacts: {}, jobs: {}, annotations: {}, dispatched: 0, nextId: 100 };
+const REPO = "o/r", AREPO = "o/a", WF = "on-demand-build.yml";
+const newState = (nextId) => ({ runs: [], artifacts: {}, jobs: {}, annotations: {}, dispatched: 0, nextId });
+const states = { [REPO]: newState(100), [AREPO]: newState(5000) };
+const state = states[REPO], astate = states[AREPO];
 const kv = new Map();
 const env = {
-  GH_TOKEN: "t", IP_SALT: "s", REPO, WORKFLOW: WF, ALLOWED_ORIGINS: "https://site.example",
+  GH_TOKEN: "t", IP_SALT: "s", REPO, ANDROID_REPO: AREPO, WORKFLOW: WF, ALLOWED_ORIGINS: "https://site.example",
   MAX_CONCURRENT: "3", PER_IP_HOUR: "2",
   RATE: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } },
 };
@@ -17,7 +19,9 @@ const reply = (body, status = 200, headers = {}) => new Response(body === null ?
 globalThis.fetch = async (input, init = {}) => {
   const u = new URL(typeof input === "string" ? input : input.url);
   assert.equal(u.hostname, "api.github.com");
-  const p = u.pathname.replace(`/repos/${REPO}`, "");
+  const rm = u.pathname.match(/^\/repos\/(o\/[ar])(\/.*)$/);
+  assert.ok(rm, "unknown repo in " + u.pathname);
+  const state = states[rm[1]], p = rm[2], REPO = rm[1];
   if (p === "/commits/main") return reply({ sha: "abc" });
   if (p === `/actions/workflows/${WF}/runs`) {
     let runs = state.runs;
@@ -110,4 +114,36 @@ assert.equal((await call("GET", "/build/abc")).status, 404);
 r = await worker.fetch(new Request("https://bridge.example/build", { method: "POST", body: "{}", headers: { Origin: "https://evil.example" } }), env, ctx);
 assert.equal(r.status, 403);
 
-console.log("bridge worker: 8/8 OK");
+// 9. Android builds in its own repository, with its own stages, and still counts toward the global cap.
+r = await call("POST", "/build", { platform: "android" }, "8.8.8.8");
+assert.equal(r.status, 429);                                    // 3 desktop builds still running
+state.runs.forEach((x) => { x.status = "completed"; x.conclusion = "failure"; });
+j = await (await call("POST", "/build", { platform: "android" }, "8.8.8.8")).json();
+assert.deepEqual([j.reused, astate.dispatched, state.dispatched], [false, 1, 2]);
+const aid = j.id;
+const arun = astate.runs.find((x) => x.id === aid);
+assert.equal(arun.display_title, "PPL android build");
+arun.status = "in_progress"; arun.run_started_at = new Date().toISOString();
+astate.jobs[aid] = [{ id: 3, name: "Android APK (arm64)", status: "in_progress", steps: [
+  { name: "HybridEngine jar (from the main PPL repository, arm64 engine inside)", status: "completed" },
+  { name: "Toolchain - Rust (PetLib)", status: "in_progress" }] }];
+j = await (await call("GET", `/build/${aid}?platform=android`)).json();
+assert.deepEqual([j.stages[j.stage], j.repo], ["jar", AREPO]);
+astate.jobs[aid][0].steps.push({ name: "Build APK", status: "in_progress" });
+astate.jobs[aid][0].steps[1].status = "completed";
+j = await (await call("GET", `/build/${aid}?platform=android`)).json();
+assert.equal(j.stages[j.stage], "apk");
+arun.status = "completed"; arun.conclusion = "success";
+astate.jobs[aid] = [{ id: 4, name: "Android APK (arm64)", status: "completed" }, { id: 8, name: "Package", status: "completed" }];
+astate.annotations[8] = [{ title: "SHA256", message: "PhotonPulseLauncher-6.2.0-arm64.apk " + "b".repeat(64) }];
+astate.artifacts[aid] = [{ id: 66, name: "PPL-Android-6.2.0-android", expired: false, size_in_bytes: 10 }];
+j = await (await call("GET", `/build/${aid}?platform=android`)).json();
+assert.deepEqual([j.stages[j.stage], j.sums], ["ready", { "PhotonPulseLauncher-6.2.0-arm64.apk": "b".repeat(64) }]);
+r = await call("GET", `/download/${aid}?platform=android`);
+assert.equal(r.headers.get("Location"), "https://blob.example/66?sig=x");
+assert.equal((await call("GET", `/download/${aid}`)).status, 502); // looked up in the desktop repository
+assert.equal((await call("GET", `/build/${aid}?platform=ios`)).status, 400);
+j = await (await call("GET", "/latest?platform=android")).json();
+assert.equal(Object.keys(j.sums)[0], "PhotonPulseLauncher-6.2.0-arm64.apk");
+
+console.log("bridge worker: 9/9 OK");

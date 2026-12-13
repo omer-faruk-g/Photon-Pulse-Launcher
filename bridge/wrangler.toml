@@ -5,6 +5,8 @@ compatibility_date = "2026-12-01"
 
 [vars]
 REPO = "omer-faruk-g/Photon-Pulse-Launcher"
+# Android (APK) builds run in this repository's on-demand-build.yml.
+ANDROID_REPO = "omer-faruk-g/PPL-Android"
 WORKFLOW = "on-demand-build.yml"
 # The website origin(s) allowed to start builds, comma separated (add your custom domain here later).
 ALLOWED_ORIGINS = "https://omer-faruk-g.github.io"
@@ -17,6 +19,6 @@ binding = "RATE"
 id = "REPLACE_WITH_KV_NAMESPACE_ID"
 
 # Secrets (never in this file):
-#   npx wrangler secret put GH_TOKEN          fine-grained token: this repository only, "Actions: Read and write"
+#   npx wrangler secret put GH_TOKEN          fine-grained token: Photon-Pulse-Launcher + PPL-Android only, "Actions: Read and write"
 #   npx wrangler secret put IP_SALT           any long random string
 #   npx wrangler secret put TURNSTILE_SECRET  optional, from the Cloudflare Turnstile dashboard
