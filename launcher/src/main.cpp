@@ -137,6 +137,7 @@ int main(int argc, char** argv) {
     const char* themeArg = nullptr;  // --shot: carbon | obsidian
     int welcomeArg = -1;             // v5.1 --shot: karşılama sihirbazı adımı (0-2)
     const char* analysisArg = nullptr;  // v5.1 --shot: örnek analysis/last.json (kare süresi grafiği)
+    int winW = 1280, winH = 800, resizeW = 0, resizeH = 0;  // --size WxH (ekran görüntüsü testleri: büyük/tam ekran pencere)
     int shotTab = 0;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--dry-run") == 0) return dry_run();
@@ -154,6 +155,8 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--theme") == 0 && i + 1 < argc) themeArg = argv[i + 1];    // --shot ile: tema
         if (std::strcmp(argv[i], "--welcome") == 0 && i + 1 < argc) welcomeArg = std::atoi(argv[i + 1]);
         if (std::strcmp(argv[i], "--analysis") == 0 && i + 1 < argc) analysisArg = argv[i + 1];
+        if (std::strcmp(argv[i], "--size") == 0 && i + 1 < argc) std::sscanf(argv[i + 1], "%dx%d", &winW, &winH);  // --shot ile
+        if (std::strcmp(argv[i], "--resize") == 0 && i + 1 < argc) std::sscanf(argv[i + 1], "%dx%d", &resizeW, &resizeH);  // --shot: 4. karede pencere boyutu değişir
     }
     hl::migrate_generated_files();  // v6.1: eski sürümlerin exe yanına bıraktığı günlükler veri klasörüne
     if (!glfwInit()) return 1;
@@ -161,7 +164,7 @@ int main(int argc, char** argv) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-    GLFWwindow* win = glfwCreateWindow(1280, 800, (std::string(hl::kLauncherName) + " " + hl::kLauncherVersion).c_str(), nullptr, nullptr);
+    GLFWwindow* win = glfwCreateWindow(winW, winH, (std::string(hl::kLauncherName) + " " + hl::kLauncherVersion).c_str(), nullptr, nullptr);
     if (!win) {
         glfwTerminate();
         return 1;
@@ -282,7 +285,8 @@ int main(int argc, char** argv) {
         glClearColor(kBg.x, kBg.y, kBg.z, 1);
         glClear(GL_COLOR_BUFFER_BIT);
         ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
-        if (shot && ++frame == 8) {
+        if (shot && resizeW > 0 && frame == 3) glfwSetWindowSize(win, resizeW, resizeH);
+        if (shot && ++frame == (resizeW > 0 ? 16 : 8)) {
             std::vector<unsigned char> img(static_cast<std::size_t>(w) * h * 4);
             glPixelStorei(GL_PACK_ALIGNMENT, 1);
             glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, img.data());
