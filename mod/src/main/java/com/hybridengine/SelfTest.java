@@ -63,6 +63,11 @@ public final class SelfTest {
     private static int[] offA, offB, popA;
     private static final java.util.Map<String, int[]> shots = new java.util.HashMap<>();
     private static int shotW, shotH;
+    private static final java.util.Map<String, Integer> shotWidths = new java.util.HashMap<>();  // boyut testi: görüntü başına
+
+    private static final String[] RESIZE_STEPS = {"ilk", "max", "geri", "max", "geri", "f11", "f11", "simge", "geri", "1280", "max"};
+    private static double resizeRef;
+    private static int resizeBad;
 
     private static boolean quitQueued;
 
@@ -529,6 +534,39 @@ public final class SelfTest {
                     sl.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(dl, sl.getServer());
                 });
                 log(skyTag() + " BITTI | toplam GL hatasi {}", glErrTotal);
+                log("BITTI");
+                quit();
+            }
+            case 100 -> {  // v6.3.1 pencere boyutu: büyüt / geri al / tam ekran / simge durumu sonrası dünya siyah kalmamalı (ölçek < %100)
+                if (k == 0) { com.hybridengine.render.RenderScale.percent = 80; look(p, 0f, 10f); resizeBad = 0; }
+                long win = mc.getWindow().getWindow();
+                switch (RESIZE_STEPS[k]) {
+                    case "max" -> org.lwjgl.glfw.GLFW.glfwMaximizeWindow(win);
+                    case "geri" -> org.lwjgl.glfw.GLFW.glfwRestoreWindow(win);
+                    case "simge" -> org.lwjgl.glfw.GLFW.glfwIconifyWindow(win);
+                    case "f11" -> mc.getWindow().toggleFullScreen();
+                    case "1280" -> org.lwjgl.glfw.GLFW.glfwSetWindowSize(win, 1280, 720);
+                    default -> { }
+                }
+                wait = 90;
+                if (!RESIZE_STEPS[k].equals("simge")) capture("rs_" + k);
+                phase = 101;
+            }
+            case 101 -> {
+                int[] px = shots.get("rs_" + k);
+                if (px != null) {
+                    double lum = meanLum(px);
+                    if (k == 0) resizeRef = lum;
+                    boolean bad = lum < resizeRef * 0.5;
+                    if (bad) resizeBad++;
+                    log("boyut {} {}: hedef {}x{} | parlaklik {} {} | {}", k, RESIZE_STEPS[k], mc.getMainRenderTarget().width,
+                            mc.getMainRenderTarget().height, String.format("%.1f", lum), bad ? "SIYAH" : "tamam",
+                            com.hybridengine.render.WorldTarget.fboState(mc.getMainRenderTarget()));
+                }
+                if (++k < RESIZE_STEPS.length) { phase = 100; return; }
+                glErrors("boyut");
+                log("boyut BITTI | siyah kare {}", resizeBad);
+                writeAll();
                 log("BITTI");
                 quit();
             }
@@ -1011,6 +1049,7 @@ public final class SelfTest {
             }
         }
         shots.put(name, px);
+        shotWidths.put(name, ow);
         shotW = ow;
         shotH = oh;
     }
@@ -1021,8 +1060,9 @@ public final class SelfTest {
         for (var e : shots.entrySet()) {
             try {
                 Files.createDirectories(dir);
-                BufferedImage img = new BufferedImage(shotW, shotH, BufferedImage.TYPE_INT_RGB);
-                img.setRGB(0, 0, shotW, shotH, e.getValue(), 0, shotW);
+                int w = shotWidths.get(e.getKey()), h = e.getValue().length / w;
+                BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+                img.setRGB(0, 0, w, h, e.getValue(), 0, w);
                 ImageIO.write(img, "png", dir.resolve(e.getKey() + ".png").toFile());
             } catch (Exception ex) {
                 log("PNG yazilamadi {}: {}", e.getKey(), ex.toString());

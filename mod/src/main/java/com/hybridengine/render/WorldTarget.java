@@ -42,7 +42,9 @@ public final class WorldTarget {
 
     private static int state;  // 0 kurulmadı, 1 hazır, -1 kapalı (ölçek devre dışı)
     private static int checks;  // kalan GL hata denetimi (FBO her yeniden bağlanınca GpuProfile.CHECKS)
-    private static int prog, vao, sampler, fbo, fboTex, uTexel, uSharp;
+    private static int prog, vao, sampler, fbo, uTexel, uSharp;
+    // Kimlik nesneyle tutulur, glId ile değil: pencere büyüyünce silinen dokunun numarası yeni dokuya verilebilir.
+    private static GlTexture fboTex;
     private static IntBuffer viewport;
     // GPU süresi: 2 kare x (başlangıç, bitiş) zaman damgası; sonuç bekleme olmadan bir sonraki turda okunur.
     private static final int[] queries = new int[4];
@@ -89,9 +91,9 @@ public final class WorldTarget {
         boolean check = checks > 0;  // GpuProfile kalkanı: ilk kullanımlarda GL hata denetimi
         if (check) GpuProfile.drainErrors();
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fbo);
-        if (fboTex != dst.glId()) {  // ana hedef yeniden oluşturuldu (pencere boyutu)
+        if (fboTex != dst) {  // ana hedef yeniden oluşturuldu (pencere boyutu)
             GL30.glFramebufferTexture2D(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, dst.glId(), 0);
-            fboTex = dst.glId();
+            fboTex = dst;
             int st = GL30.glCheckFramebufferStatus(GL30.GL_DRAW_FRAMEBUFFER);
             if (st != GL30.GL_FRAMEBUFFER_COMPLETE) {
                 GL13.glActiveTexture(prevActive);
@@ -213,6 +215,18 @@ public final class WorldTarget {
     /** GL kurulumu başarısız olduysa true. */
     public static boolean unavailable() {
         return state < 0;
+    }
+
+    /** SelfTest: FBO'ya bağlı doku ile ana hedefin şu anki dokusu aynı mı? */
+    public static String fboState(RenderTarget main) {
+        if (fbo == 0 || !(main.getColorTexture() instanceof GlTexture t)) return "fbo yok";
+        int prev = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, fbo);
+        int st = GL30.glCheckFramebufferStatus(GL30.GL_DRAW_FRAMEBUFFER);
+        int att = GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0,
+                GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME);
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prev);
+        return "fbo dokusu " + att + " | ana doku " + t.glId() + " | durum 0x" + Integer.toHexString(st);
     }
 
     private static int shader(int type, String name) throws Exception {
