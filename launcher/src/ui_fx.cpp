@@ -166,7 +166,7 @@ bool play_button(const char* label, ImVec2 size) {
     const ImVec2 c(p.x + size.x * 0.5f, p.y + size.y * 0.5f), half(size.x * 0.5f * s, size.y * 0.5f * s);
     const ImVec2 a(c.x - half.x, c.y - half.y), b(c.x + half.x, c.y + half.y);
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    const float rr = 12.f;
+    const float rr = 10.f;
 
     // Vurgu renginde yumuşak hale (hover'da güçlenir) + gölge.
     shadow(dl, a, b, rr, 0.4f + 0.6f * h);
@@ -175,11 +175,11 @@ bool play_button(const char* label, ImVec2 size) {
         dl->AddRect(ImVec2(a.x - e, a.y - e), ImVec2(b.x + e, b.y + e), col(kAccent, (0.05f + 0.10f * h) / static_cast<float>(i)),
                     rr + e, ImDrawFlags_None, 3.f);
     }
-    // Degrade dolgu: soldan sağa koyu vurgu -> açık vurgu.
+    // v6.3 degrade dolgu: soldan sağa vurgu -> vurgu bitişi (Aurora: zümrüt -> camgöbeği), hover'da hafif aydınlanır.
     const int v0 = dl->VtxBuffer.Size;
     dl->AddRectFilled(a, b, IM_COL32_WHITE, rr);
-    ImGui::ShadeVertsLinearColorGradientKeepAlpha(dl, v0, dl->VtxBuffer.Size, a, b, col(mix(kAccentLo, kAccent, h * 0.5f)),
-                                                  col(mix(kAccentHi, ImVec4(1, 1, 1, 1), 0.08f * h)));
+    ImGui::ShadeVertsLinearColorGradientKeepAlpha(dl, v0, dl->VtxBuffer.Size, a, b, col(mix(kAccent, ImVec4(1, 1, 1, 1), 0.06f * h)),
+                                                  col(mix(kAccent2, ImVec4(1, 1, 1, 1), 0.10f * h)));
     // Işık geçişi: eğik parlak şerit düğmenin üzerinden geçer (odakta 6 s'de bir, hover'da 2 s'de bir). Arka plandaki
     // ya da duraklatılmış launcher için hiç kare istenmez.
     if (!paused() && g_focused && !disabled) {

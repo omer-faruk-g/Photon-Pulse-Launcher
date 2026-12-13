@@ -52,6 +52,12 @@ long spawn_detached(const std::vector<std::string>& argv, const fs::path& cwd, c
 bool wait_process(ProcHandle h, int& exitCode);
 // v5.0: en çok timeoutMs bekler; süre dolarsa süreci öldürür ve false döner (tutamak her durumda kapanır).
 bool wait_process_for(ProcHandle h, int timeoutMs, int& exitCode);
+// v6.3: süreç bittiyse true döner, çıkış kodunu yazar ve tutamağı kapatır; sürüyorsa false (beklemez).
+bool poll_process(ProcHandle h, int& exitCode);
+// v6.3: süreci zorla sonlandırır ve tutamağı kapatır (PPL Guard taramasını durdurmak için).
+void kill_process(ProcHandle h);
+// v6.3: kullanıcının İndirilenler klasörü (Windows: Known Folder, Linux: XDG_DOWNLOAD_DIR ya da ~/Downloads).
+fs::path downloads_dir();
 // v5.1: fiziksel bellek (MB); okunamazsa 0.
 long long total_ram_mb();
 

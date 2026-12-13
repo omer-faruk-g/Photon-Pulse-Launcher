@@ -10,7 +10,7 @@ namespace hl {
 
 // Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
 inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
-inline constexpr const char* kLauncherVersion = "v6.2.0";
+inline constexpr const char* kLauncherVersion = "v6.3.0";
 
 struct Config {
     std::string mcDir;            // .minecraft kökü (libraries, assets, versions)
@@ -50,15 +50,15 @@ struct Config {
     std::string mineskinKey;     // v6.2: yalnızca eski launcher.json'dan okunur; açılışta şifreli accounts.bin'e taşınır
     bool        srBridge = true; // SkinsRestorer sunucularında imzalı skin otomatik uygulansın (mod: /skin url)
     bool        lookPublish = true;  // görünüm arkadaş sunucusunda yayınlansın (PPL oyuncuları birbirini görsün)
-    // v3.6 arayüz: vurgu rengi (photon | emerald | ruby | violet) ve oyun başlayınca launcher'ı simge durumuna küçültme.
-    std::string accent = "sage";  // v5.1: sage (varsayılan) | photon | emerald | ruby | violet
+    // v3.6 arayüz: vurgu rengi ve oyun başlayınca launcher'ı simge durumuna küçültme.
+    std::string accent = "aurora";  // v6.3: aurora (varsayılan, zümrüt -> camgöbeği) | sage | photon | emerald | ruby | violet
     bool        minimizeOnPlay = true;
-    // v5.1 görsel kimlik: tema (obsidian = Sakin Gece varsayılan | daylight = Sıcak Gün Işığı), hareketi azalt,
-    // karşılama sihirbazı tamamlandı mı ve eski kullanıcılara bir kez gösterilen "yeni görünüm" şeridi.
-    std::string theme = "obsidian";
+    // v5.1/v6.3 görsel kimlik: tema, hareketi azalt, karşılama sihirbazı tamamlandı mı ve eski kullanıcılara bir kez
+    // gösterilen "yeni görünüm" şeridi. v5.1'in açık "daylight" teması v6.3'te kaldırıldı (Karbon'a taşınır).
+    std::string theme = "carbon";   // v6.3: carbon (Pro Client, varsayılan) | obsidian (Sakin Gece)
     bool        reduceMotion = false;
     bool        onboarded = false;      // launcher.json yoksa (ilk açılış) false: sihirbaz açılır
-    bool        themeHintSeen = true;   // v5.1 öncesi launcher.json: false (şerit bir kez görünür)
+    bool        themeHintSeen = true;   // v6.3 öncesi launcher.json: false (yeni görünüm şeridi bir kez görünür)
     // v4.0 kategoriler (category.h). Aşağıdaki çalışma alanları etkin kategorinin kopyasıdır.
     std::vector<Category>  categories;
     std::string            activeCategory;
@@ -70,6 +70,7 @@ struct Config {
     // v5.0 grafik arka ucu (gfx_select.h): auto | vulkan | opengl, tüm kategoriler için tek ayar.
     std::string graphicsBackend = "auto";
     bool        hudBackend = true;  // HUD'da "Backend: Vulkan / OpenGL" satırı
+    bool        fairPlay = false;   // v6.3 PPL Fair-Play: LAN'a açılan dünyada adil oyun kilidi (varsayılan kapalı)
     std::string gfxVulkanBad;   // Vulkan'ın açılışta çöktüğü sürücünün anahtarı (Otomatik bu sürücüde OpenGL kullanır)
     std::vector<std::string> gfxDisabled;  // PPL'in grafik seçimi için kenara aldığı jar'lar (Sodium/Iris/VulkanMod)
 };

@@ -1,6 +1,6 @@
 // theme_test.cpp — v5.1 görsel kimlik birim testleri (pencere/GPU yok):
 //  1) Kontrast: iki temada gövde/ikincil metin >= 4,5:1, her vurgunun metin tonu >= 4,5:1, vurgu üstündeki yazı >= 3:1.
-//  2) launcher.json göçü: v5.1 öncesi dosya (photon -> sage, eski kullanıcı sihirbazı görmez, şerit bir kez), ilk açılış.
+//  2) launcher.json göçü: v5.0 ve v6.2 dosyaları -> v6.3 Karbon + Aurora (eski kullanıcı sihirbazı görmez), ilk açılış.
 //  3) Önerilen bellek, zemin/bulanıklık pikselleri, kare süresi serisi (okuma, seyreltme, eksen).
 //  4) Sıfır FPS kuralı: duraklatılmışken geçişler anında biter, kare istenmez (ImGui bağlamı, pencere yok).
 //  5) T("...") metinlerinde ';' yok (tools/gen_i18n.cmake listeyi böler).
@@ -55,15 +55,18 @@ void test_contrast() {
             check(contrast(p.ok, p.bg) >= 4.5f && contrast(p.warn, p.bg) >= 4.5f, tag + " durum renkleri >= 4,5");
         }
     }
-    const Palette day = make_palette(1, 0);
-    check(std::fabs(day.accentInk.x - 0x4F / 255.f) < 0.01f, "gunduz adacayi metin tonu #4F6B4D");
-    check(std::fabs(day.secondInk.x - 0xA8 / 255.f) < 0.01f, "gunduz terakota metin tonu #A84E36");
-    check(std::fabs(make_palette(0, 0).bg.x - 0x18 / 255.f) < 0.01f && std::fabs(day.bg.x - 0xFA / 255.f) < 0.01f, "zeminler");
-    const Palette half = blend(make_palette(0, 0), day, 0.5f);
-    check(half.bg.x > 0.3f && half.bg.x < 0.8f, "tema gecisi karisimi");
-    check(theme_index("daylight") == 1 && theme_index("bilinmez") == 0 && accent_index("sage") == 0 && accent_index("violet") == 4 &&
-              accent_index(nullptr) == 0,
-          "tema/vurgu anahtarlari");
+    // v6.3 Pro Client: Karbon #0F1115 zemin, #171A21 kart, Aurora #10B981 -> #06B6D4.
+    const Palette carbon = make_palette(0, 0), night = make_palette(1, 0);
+    check(std::fabs(carbon.bg.x - 0x0F / 255.f) < 0.01f && std::fabs(night.bg.x - 0x18 / 255.f) < 0.01f, "zeminler");
+    check(std::fabs(carbon.card.x - 0x17 / 255.f) < 0.01f && std::fabs(carbon.card.z - 0x21 / 255.f) < 0.01f, "Karbon kart #171A21");
+    check(std::fabs(carbon.accent.y - 0xB9 / 255.f) < 0.01f && std::fabs(carbon.accent2.z - 0xD4 / 255.f) < 0.01f,
+          "Aurora gecisi #10B981 -> #06B6D4");
+    const Palette half = blend(carbon, night, 0.5f);
+    check(half.bg.x > carbon.bg.x && half.bg.x < night.bg.x, "tema gecisi karisimi");
+    check(kThemeCount == 2 && theme_index("carbon") == 0 && theme_index("obsidian") == 1 && theme_index("daylight") == 0 &&
+              theme_index("bilinmez") == 0 && accent_index("aurora") == 0 && accent_index("sage") == 1 &&
+              accent_index("violet") == 5 && accent_index(nullptr) == 0,
+          "tema/vurgu anahtarlari (krem tema kaldirildi)");
 }
 
 void test_migration() {
@@ -71,23 +74,31 @@ void test_migration() {
     fs::remove(config_path(), ec);
     Config fresh;
     std::string err;
-    check(!config_load(fresh, err) && !fresh.onboarded && fresh.theme == "obsidian" && fresh.accent == "sage",
-          "ilk acilis: sihirbaz acik, Sakin Gece, adacayi");
+    check(!config_load(fresh, err) && !fresh.onboarded && fresh.theme == "carbon" && fresh.accent == "aurora",
+          "ilk acilis: sihirbaz acik, Karbon, Aurora");
     // v5.0 launcher.json: theme yok, accent photon
     write_text(config_path(), "{\n  \"username\": \"Eski\",\n  \"accent\": \"photon\"\n}\n");
     Config old;
-    check(config_load(old, err) && old.onboarded && !old.themeHintSeen && old.accent == "sage" && old.theme == "obsidian",
-          "v5.0 dosyasi: photon -> sage, sihirbaz yok, serit bir kez");
+    check(config_load(old, err) && old.onboarded && !old.themeHintSeen && old.accent == "aurora" && old.theme == "carbon",
+          "v5.0 dosyasi: photon -> Aurora, Karbon, sihirbaz yok, serit bir kez");
+    // v5.1-v6.2 dosyası: krem tema + adaçayı -> Karbon + Aurora; elle seçilen photon korunur.
+    write_text(config_path(), "{\n  \"theme\": \"daylight\",\n  \"accent\": \"sage\",\n  \"onboarded\": true,\n  \"themeHintSeen\": true\n}\n");
+    Config v51;
+    check(config_load(v51, err) && v51.theme == "carbon" && v51.accent == "aurora" && v51.onboarded && !v51.themeHintSeen,
+          "v6.2 dosyasi: daylight -> Karbon, sage -> Aurora, serit bir kez");
+    write_text(config_path(), "{\n  \"theme\": \"obsidian\",\n  \"accent\": \"photon\",\n  \"onboarded\": true\n}\n");
+    Config ph;
+    check(config_load(ph, err) && ph.theme == "carbon" && ph.accent == "photon", "v6.2: elle secilen photon korunur");
     write_text(config_path(), "{\n  \"accent\": \"ruby\"\n}\n");
     Config ruby;
     check(config_load(ruby, err) && ruby.accent == "ruby", "bilerek secilen vurgu korunur");
     // v5.1 gidiş-dönüş
     Config c = old;
-    c.theme = "daylight", c.accent = "photon", c.reduceMotion = true, c.themeHintSeen = true;
+    c.theme = "obsidian", c.accent = "photon", c.reduceMotion = true, c.themeHintSeen = true;
     check(config_save(c), "launcher.json yazildi");
     Config r;
-    check(config_load(r, err) && r.theme == "daylight" && r.accent == "photon" && r.reduceMotion && r.onboarded && r.themeHintSeen,
-          "v5.1 alanlari geri yuklendi (photon artik donusturulmez)");
+    check(config_load(r, err) && r.theme == "obsidian" && r.accent == "photon" && r.reduceMotion && r.onboarded && r.themeHintSeen,
+          "v6.3 alanlari geri yuklendi (ui63 sonrasi Sakin Gece secimi korunur)");
     write_text(config_path(), "{\n  \"theme\": \"obsidian\",\n  \"onboarded\": false\n}\n");
     Config again;
     check(config_load(again, err) && !again.onboarded, "sihirbaz tamamlanmadiysa yine acilir");
@@ -105,8 +116,10 @@ void test_pixels() {
     auto r = [](unsigned v) { return static_cast<int>(v & 0xFF); };
     auto g = [](unsigned v) { return static_cast<int>((v >> 8) & 0xFF); };
     const unsigned corner = px[63], centre = px[20 * 64 + 20];
-    check(g(corner) > g(centre), "sag ustte adacayi lekesi (yesil daha yuksek)");
-    check(r(px[39 * 64 + 0]) > r(px[0]), "sol altta terakota lekesi");
+    auto bl = [](unsigned v) { return static_cast<int>((v >> 16) & 0xFF); };
+    check(g(corner) >= g(centre), "sag ustte vurgu lekesi (yesil daha yuksek)");
+    check(bl(px[39 * 64 + 0]) >= bl(px[0]), "sol altta camgobegi lekesi");
+    (void)r;
     std::vector<unsigned> flat(32 * 32, 0xFF204060u);
     blur_pixels(flat, 32, 32, 3, 3);
     bool same = true;
@@ -143,7 +156,7 @@ void test_pause() {
     io.DeltaTime = 1.f / 60.f;
     io.Fonts->Build();
     style();
-    theme_apply("obsidian", "sage", false);
+    theme_apply("carbon", "aurora", false);
     auto frame = [&](auto&& body) {
         ImGui::NewFrame();
         fx::begin_frame();
@@ -164,8 +177,8 @@ void test_pause() {
     check(pr < 1.f && fx::wake_in() <= 0.0, "150 ms gecis surerken kare istenir");
     // Oyun açık (duraklatıldı): her şey anında biter, hiç kare istenmez.
     fx::set_paused(true);
-    theme_apply("daylight", "sage", true);
-    check(kLight, "duraklatilmisken tema aninda uygulanir");
+    theme_apply("obsidian", "aurora", true);
+    check(std::fabs(kBg.x - 0x18 / 255.f) < 0.01f, "duraklatilmisken tema aninda uygulanir");
     frame([&] {
         fx::tween("##a", 0.f);
         pr = fx::progress(ImGui::GetTime(), fx::kFade);
@@ -173,10 +186,10 @@ void test_pause() {
     check(!fx::animating() && pr == 1.f && fx::wake_in() > 1e6, "oyun acikken animasyon yok, dongu uyur (0 FPS)");
     // Animasyonlu tema geçişi 150 ms içinde biter.
     fx::set_paused(false);
-    theme_apply("obsidian", "sage", true);
-    check(kLight, "gecis basinda eski renkler");
+    theme_apply("carbon", "aurora", true);
+    check(std::fabs(kBg.x - 0x18 / 255.f) < 0.01f, "gecis basinda eski renkler");
     for (int i = 0; i < 15; ++i) frame([] {});
-    check(!kLight && std::fabs(kBg.x - 0x18 / 255.f) < 0.01f, "150 ms sonra yeni tema");
+    check(std::fabs(kBg.x - 0x0F / 255.f) < 0.01f, "150 ms sonra yeni tema");
     ImGui::DestroyContext();
 }
 

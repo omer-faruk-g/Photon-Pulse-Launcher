@@ -257,6 +257,29 @@ void draw_icon(ImDrawList* dl, Icon icon, ImVec2 center, float size, ImU32 col, 
         g.cubic(12.6f, 10.4f, 15.4f, 11.2f, 16, 6.4f, 19.6f, 6.2f);
         break;
     case Icon::None:
+    case Icon::Guard:  // kalkan gövdesi + içinde büyüteç
+        g.poly({ImVec2(4, 11), ImVec2(4, 5.8f), ImVec2(12, 2.8f), ImVec2(20, 5.8f), ImVec2(20, 11)}, false);
+        g.cubic(20, 11, 20, 16.2f, 16.4f, 19.6f, 12, 21.2f);
+        g.cubic(12, 21.2f, 7.6f, 19.6f, 4, 16.2f, 4, 11);
+        g.circle(11.2f, 10.6f, 3.2f);
+        g.line(13.6f, 13, 15.8f, 15.2f);
+        break;
+    case Icon::FairPlay:  // kalkan + yatay terazi kolu ve iki kefe
+        g.poly({ImVec2(4, 11), ImVec2(4, 5.8f), ImVec2(12, 2.8f), ImVec2(20, 5.8f), ImVec2(20, 11)}, false);
+        g.cubic(20, 11, 20, 16.2f, 16.4f, 19.6f, 12, 21.2f);
+        g.cubic(12, 21.2f, 7.6f, 19.6f, 4, 16.2f, 4, 11);
+        g.line(12, 7, 12, 16.4f);
+        g.line(8, 9.2f, 16, 9.2f);
+        g.arc(8, 11.6f, 1.8f, 0, kPi);
+        g.arc(16, 11.6f, 1.8f, 0, kPi);
+        break;
+    case Icon::Lan:  // üstte bir düğüm, altta iki düğüm, aralarında bağlantı
+        g.rect(9, 3, 15, 8.4f, 1.4f);
+        g.rect(3, 15.6f, 9, 21, 1.4f);
+        g.rect(15, 15.6f, 21, 21, 1.4f);
+        g.line(12, 8.4f, 12, 12);
+        g.poly({ImVec2(6, 15.6f), ImVec2(6, 12), ImVec2(18, 12), ImVec2(18, 15.6f)}, false);
+        break;
     case Icon::Count: break;
     }
 }

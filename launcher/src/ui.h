@@ -29,6 +29,7 @@ inline ImVec4 kLogText(0.788f, 0.776f, 0.749f, 1);
 inline ImVec4 kAccent(0.545f, 0.659f, 0.533f, 1);     // #8BA888 adaçayı
 inline ImVec4 kAccentHi(0.618f, 0.714f, 0.608f, 1);
 inline ImVec4 kAccentLo(0.447f, 0.540f, 0.437f, 1);
+inline ImVec4 kAccent2(0.024f, 0.714f, 0.831f, 1);    // v6.3 vurgu degradesinin bitişi (#06B6D4)
 inline ImVec4 kAccentInk(0.545f, 0.659f, 0.533f, 1);  // vurgunun metin/odak halkası tonu
 inline ImVec4 kOnAccent(0.094f, 0.102f, 0.125f, 1);   // vurgu dolgusu üstündeki yazı
 inline ImVec4 kSecond(0.878f, 0.478f, 0.373f, 1);     // #E07A5F terakota

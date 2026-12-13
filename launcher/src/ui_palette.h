@@ -1,4 +1,5 @@
-// ui_palette.h — v5.1 görsel kimlik: iki imza tema (Sakin Gece, Sıcak Gün Işığı) ve vurgu renkleri için renk belirteçleri.
+// ui_palette.h — v5.1/v6.3 görsel kimlik: iki koyu tema (Karbon = v6.3 Pro Client varsayılanı, Sakin Gece) ve vurgu
+// renkleri için renk belirteçleri. v5.1'in açık krem "Sıcak Gün Işığı" teması v6.3'te kaldırıldı (Karbon'a taşınır).
 // Saf hesap: ImGui bağlamı gerekmez (ImVec4 yalnızca yapı olarak kullanılır), bu yüzden birim testinde de çalışır.
 // Palet ImGui'ye ui_theme.cpp'deki theme_apply() ile yazılır. Kontrast WCAG 2.x göreli parlaklık formülüyle hesaplanır.
 #pragma once
@@ -14,6 +15,7 @@ struct Palette {
     ImVec4 bg, side, card, border, frame, popup;  // zemin ve yüzeyler (alfa: cam saydamlığı)
     ImVec4 text, muted, logText;                  // gövde, ikincil, günlük metni
     ImVec4 accent, accentHi, accentLo;            // birincil vurgu dolgusu ve iki tonu
+    ImVec4 accent2;                               // v6.3: vurgu degradesinin bitiş rengi (Aurora: camgöbeği)
     ImVec4 accentInk;                             // birincil vurgunun metin/odak halkası tonu (zeminde >= 4,5:1)
     ImVec4 onAccent;                              // vurgu dolgusu üstündeki yazı
     ImVec4 second, secondInk;                     // ikincil vurgu (terakota) ve metin tonu
@@ -21,6 +23,7 @@ struct Palette {
     ImVec4 hover;                                 // hover örtüsü (koyu temada beyaz, açık temada kömür, düşük alfa)
     ImVec4 highlight;                             // cam kartın üst kenarındaki ışık çizgisi
     ImVec4 shadow;                                // gölge rengi; w = en koyu katmanın alfası
+    float  blob = 1.f;                            // zemin lekelerinin gücü (Karbon'da sönük)
 };
 
 struct ThemeDef {
@@ -28,18 +31,20 @@ struct ThemeDef {
     const char* name;  // T() ile çevrilir (çağıran tarafta)
 };
 inline constexpr int kThemeCount = 2;
-extern const ThemeDef kThemes[kThemeCount];  // 0 obsidian (varsayılan), 1 daylight
-int theme_index(const std::string& key);     // bilinmeyen: 0
+extern const ThemeDef kThemes[kThemeCount];  // 0 carbon (v6.3 varsayılan), 1 obsidian
+int theme_index(const std::string& key);     // bilinmeyen (ör. kaldırılan daylight): 0
 
-// Vurgu renkleri (launcher.json "accent"): 0 sage (v5.1 varsayılanı), sonra v3.6'nın dört rengi.
+// Vurgu renkleri (launcher.json "accent"): 0 aurora (v6.3 varsayılanı, zümrüt -> camgöbeği degradesi), 1 sage, sonra
+// v3.6'nın dört rengi.
 struct AccentDef {
     const char* key;
     const char* name;   // T() ile çevrilir
     ImVec4      color;  // dolgu
+    ImVec4      color2; // degrade bitişi (tek renklilerde color ile aynı)
 };
-inline constexpr int kAccentCount = 5;
+inline constexpr int kAccentCount = 6;
 extern const AccentDef kAccents[kAccentCount];
-int accent_index(const char* key);  // bilinmeyen anahtar: 0 (Adaçayı)
+int accent_index(const char* key);  // bilinmeyen anahtar: 0 (Aurora)
 
 ImVec4 hex_color(unsigned rgb, float a = 1.f);
 ImVec4 mix(const ImVec4& a, const ImVec4& b, float t);

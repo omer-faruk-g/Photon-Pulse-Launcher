@@ -461,6 +461,11 @@ void social_stop(App& a) {
 
 void page_friends(App& a) {
     page_header(T("Arkadaşlar"), T("Davet kodu ya da PhotonChat ile arkadaş ekle, LAN dünyanı modsuz paylaş."));
+    friends_body(a);
+}
+
+// v6.3: LAN ve Fair-Play sayfası da aynı kartları başlıksız kullanır (page_lan.cpp).
+void friends_body(App& a) {
     if (a.accsBroken)
         ImGui::TextColored(kWarn, "%s", T("Hesap dosyası açılamadı, arkadaş listesi kaydedilmeyecek."));
     card_share(a);

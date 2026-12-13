@@ -17,7 +17,8 @@ void write_hud_props(App& a) {
         {"hud.fps", a.cfg.hudFps ? "true" : "false"},  {"hud.cps", a.cfg.hudCps ? "true" : "false"},
         {"hud.ping", a.cfg.hudPing ? "true" : "false"}, {"hud.zoom", a.cfg.hudZoom ? "true" : "false"},
         {"hud.zoomKey", a.cfg.zoomKey},                 {"hud.zoomFactor", zf},
-        {"hud.backend", a.cfg.hudBackend ? "true" : "false"}, {"gfx.backend", a.cfg.graphicsBackend}};  // v5.0
+        {"hud.backend", a.cfg.hudBackend ? "true" : "false"}, {"gfx.backend", a.cfg.graphicsBackend},  // v5.0
+        {"fairplay.enabled", a.cfg.fairPlay ? "true" : "false"}};  // v6.3 PPL Fair-Play (yalnızca LAN dünyası)
     bool dirty = false;
     for (const auto& [k, v] : want)
         if (a.eng.get(k, "") != v) a.eng.set(k, v), dirty = true;

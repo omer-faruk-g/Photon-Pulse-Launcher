@@ -49,6 +49,8 @@ void page_perf(App& a) {
     ImGui::Dummy(ImVec2(0, 8));
     gfx_card(a);  // v5.0 Grafik Arka Ucu
     ImGui::Dummy(ImVec2(0, 8));
+    gfx_profile_card(a);  // v6.3 donanım profili önerisi
+    ImGui::Dummy(ImVec2(0, 8));
     Props& r = a.render;
     Props& e = a.eng;
     bool commit = false;

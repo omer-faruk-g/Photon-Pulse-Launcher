@@ -185,7 +185,7 @@ const char* step_title(int i) {
 }
 const char* step_sub(int i) {
     switch (i) {
-    case 0: return T("Sakin Gece göz yormayan koyu tema, Sıcak Gün Işığı aydınlık odalar için. İstediğin zaman Ayarlar'dan değiştirebilirsin.");
+    case 0: return T("Karbon yüksek kontrastlı Pro Client görünümü, Sakin Gece daha yumuşak bir koyu tema. İstediğin zaman Ayarlar bölümünden değiştirebilirsin.");
     case 1: return T("Photon Pulse donanımını yerel olarak okur. Hiçbir bilgi bir sunucuya gönderilmez.");
     default: return T("Hazır bir kategori seç. Seçimin yalnızca hangi kategorinin etkin olacağını belirler, hiçbir şey silinmez.");
     }

@@ -9,17 +9,20 @@
 namespace hl::ui {
 
 const ThemeDef kThemes[kThemeCount] = {
+    {"carbon", "Karbon"},
     {"obsidian", "Sakin Gece"},
-    {"daylight", "Sıcak Gün Işığı"},
 };
 
+#define PPL_RGB(r, g, b) ImVec4((r) / 255.f, (g) / 255.f, (b) / 255.f, 1)
 const AccentDef kAccents[kAccentCount] = {
-    {"sage", "Adaçayı", ImVec4(0.545f, 0.659f, 0.533f, 1)},     // #8BA888
-    {"photon", "Photon Mavi", ImVec4(0.298f, 0.553f, 0.937f, 1)},  // #4C8DEF
-    {"emerald", "Zümrüt", ImVec4(0.063f, 0.725f, 0.506f, 1)},      // #10B981
-    {"ruby", "Yakut", ImVec4(0.878f, 0.192f, 0.310f, 1)},          // #E0314F
-    {"violet", "Mor", ImVec4(0.545f, 0.361f, 0.965f, 1)},          // #8B5CF6
+    {"aurora", "Aurora", PPL_RGB(16, 185, 129), PPL_RGB(6, 182, 212)},          // #10B981 -> #06B6D4
+    {"sage", "Adaçayı", PPL_RGB(139, 168, 136), PPL_RGB(139, 168, 136)},        // #8BA888
+    {"photon", "Photon Mavi", PPL_RGB(76, 141, 239), PPL_RGB(76, 141, 239)},     // #4C8DEF
+    {"emerald", "Zümrüt", PPL_RGB(16, 185, 129), PPL_RGB(16, 185, 129)},         // #10B981
+    {"ruby", "Yakut", PPL_RGB(224, 49, 79), PPL_RGB(224, 49, 79)},               // #E0314F
+    {"violet", "Mor", PPL_RGB(139, 92, 246), PPL_RGB(139, 92, 246)},             // #8B5CF6
 };
+#undef PPL_RGB
 
 int theme_index(const std::string& key) {
     for (int i = 0; i < kThemeCount; ++i)
@@ -100,45 +103,43 @@ Palette obsidian() {
     return p;
 }
 
-Palette daylight() {
+// v6.3 Pro Client: karbon siyahı zemin, derin grafit cam paneller, 1 px ince ışık kenarı, net beyaz yazı.
+Palette carbon() {
     Palette p;
-    p.light = true;
-    p.bg = hex_color(0xFAF8F5);
-    p.side = hex_color(0xF3EFE8, 0.82f);
-    p.card = hex_color(0xFFFFFF, 0.72f);
-    p.border = hex_color(0x2D3142, 0.12f);
-    p.frame = hex_color(0xF0ECE5, 1.f);
-    p.popup = hex_color(0xFFFDFA, 0.99f);
-    p.text = hex_color(0x2D3142);
-    p.muted = hex_color(0x5C6170);
-    p.logText = hex_color(0x3F4456);
-    p.second = hex_color(0xE07A5F);
-    p.secondInk = hex_color(0xA84E36);  // terakota metin olarak krem üstünde 2,8:1 kalır, koyu tonu 5,2:1
-    p.ok = hex_color(0x2E7D4F);
-    p.warn = hex_color(0xA84E36);
-    p.hover = ImVec4(0.176f, 0.192f, 0.259f, 0.05f);
-    p.highlight = ImVec4(1, 1, 1, 0.85f);
-    p.shadow = ImVec4(0.353f, 0.275f, 0.196f, 0.075f);  // sıcak kahve, çok hafif
+    p.light = false;
+    p.bg = hex_color(0x0F1115);
+    p.side = hex_color(0x12151B, 0.94f);
+    p.card = hex_color(0x171A21, 0.88f);
+    p.border = hex_color(0xFFFFFF, 0.08f);
+    p.frame = hex_color(0x1F232C, 0.96f);
+    p.popup = hex_color(0x14171D, 0.99f);
+    p.text = hex_color(0xF5F7FA);
+    p.muted = hex_color(0xA3ABB8);
+    p.logText = hex_color(0xC8CDD6);
+    p.second = hex_color(0x06B6D4);
+    p.secondInk = hex_color(0x22D3EE);  // camgöbeği metin tonu (#0F1115 üstünde 10:1)
+    p.ok = hex_color(0x34D399);
+    p.warn = hex_color(0xFBBF24);
+    p.hover = ImVec4(1, 1, 1, 0.05f);
+    p.highlight = ImVec4(1, 1, 1, 0.08f);
+    p.shadow = ImVec4(0, 0, 0, 0.38f);
+    p.blob = 0.55f;
     return p;
 }
 
 } // namespace
 
 Palette make_palette(int theme, int accent) {
-    Palette p = theme == 1 ? daylight() : obsidian();
-    const ImVec4 a = kAccents[accent < 0 || accent >= kAccentCount ? 0 : accent].color;
+    Palette p = theme == 1 ? obsidian() : carbon();
+    const AccentDef& ad = kAccents[accent < 0 || accent >= kAccentCount ? 0 : accent];
+    const ImVec4 a = ad.color;
     p.accent = a;
-    if (p.light) {
-        // Gündüz: adaçayı metin tonu sabit #4F6B4D (5,6:1); diğer vurgular otomatik koyulaştırılır.
-        p.accentInk = accent == 0 ? hex_color(0x4F6B4D) : ensure_contrast(a, p.bg, 4.6f);
-        p.accentHi = mix(a, p.accentInk, 0.55f);
-        p.accentLo = p.accentInk;
-    } else {
-        p.accentInk = ensure_contrast(a, p.bg, 4.6f);
-        p.accentHi = mix(a, ImVec4(1, 1, 1, 1), 0.16f);
-        p.accentLo = mix(a, ImVec4(0, 0, 0, 1), 0.18f);
-    }
-    p.onAccent = best_on(a);
+    p.accent2 = ad.color2;
+    p.accentInk = ensure_contrast(a, p.bg, 4.6f);
+    p.accentHi = mix(a, ImVec4(1, 1, 1, 1), 0.16f);
+    p.accentLo = mix(a, ImVec4(0, 0, 0, 1), 0.18f);
+    // Degradenin iki ucunda da okunur yazı: iki dolgunun daha zayıf kontrastına göre seçilir.
+    p.onAccent = best_on(contrast(ImVec4(1, 1, 1, 1), a) < contrast(ImVec4(1, 1, 1, 1), ad.color2) ? a : ad.color2);
     return p;
 }
 
@@ -147,11 +148,12 @@ Palette blend(const Palette& a, const Palette& b, float t) {
     p.bg = mix(a.bg, b.bg, t), p.side = mix(a.side, b.side, t), p.card = mix(a.card, b.card, t);
     p.border = mix(a.border, b.border, t), p.frame = mix(a.frame, b.frame, t), p.popup = mix(a.popup, b.popup, t);
     p.text = mix(a.text, b.text, t), p.muted = mix(a.muted, b.muted, t), p.logText = mix(a.logText, b.logText, t);
-    p.accent = mix(a.accent, b.accent, t), p.accentHi = mix(a.accentHi, b.accentHi, t), p.accentLo = mix(a.accentLo, b.accentLo, t);
+    p.accent = mix(a.accent, b.accent, t), p.accent2 = mix(a.accent2, b.accent2, t), p.accentHi = mix(a.accentHi, b.accentHi, t), p.accentLo = mix(a.accentLo, b.accentLo, t);
     p.accentInk = mix(a.accentInk, b.accentInk, t), p.onAccent = mix(a.onAccent, b.onAccent, t);
     p.second = mix(a.second, b.second, t), p.secondInk = mix(a.secondInk, b.secondInk, t);
     p.ok = mix(a.ok, b.ok, t), p.warn = mix(a.warn, b.warn, t), p.hover = mix(a.hover, b.hover, t);
     p.highlight = mix(a.highlight, b.highlight, t), p.shadow = mix(a.shadow, b.shadow, t);
+    p.blob = a.blob + (b.blob - a.blob) * t;
     return p;
 }
 
@@ -179,10 +181,10 @@ unsigned pack_rgba(const ImVec4& c) {
 void backdrop_pixels(int w, int h, const Palette& p, std::vector<unsigned>& out) {
     out.assign(static_cast<std::size_t>(w) * h, 0);
     const float m = static_cast<float>(std::min(w, h));
-    const float la = p.light ? 1.35f : 1.f;  // açık zeminde lekeler biraz daha belirgin olmalı
+    const float la = p.blob;  // v6.3 Karbon: lekeler sönük, zemin neredeyse düz karbon siyahı
     const Blob blobs[] = {
         {0.90f, 0.02f, 0.78f, 0.07f, 0.04f, 0.6f, p.accent, 0.17f * la},   // sağ üst: birincil vurgu
-        {0.08f, 1.02f, 0.66f, 0.06f, 0.05f, 2.1f, p.second, 0.11f * la},  // sol alt: terakota
+        {0.08f, 1.02f, 0.66f, 0.06f, 0.05f, 2.1f, p.second, 0.11f * la},  // sol alt: ikincil vurgu
         {0.62f, 0.78f, 0.30f, 0.09f, 0.03f, 4.0f, p.accent, 0.06f * la},   // ortada küçük, sönük
     };
     for (int y = 0; y < h; ++y) {

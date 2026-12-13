@@ -34,6 +34,7 @@ App* g_app = nullptr;
 
 void on_drop(GLFWwindow*, int count, const char** paths) {
     if (!g_app || count < 1) return;
+    if (g_app->guard.visible) return guard_drop(*g_app, paths[0]);  // v6.3: Güvenlik sekmesi tarama hedefi
     std::snprintf(g_app->skin.pathBuf, sizeof(g_app->skin.pathBuf), "%s", paths[0]);
     std::string err;
     g_app->skin.status = g_app->skin.load_png(paths[0], err) ? std::string("Yüklendi: ") + paths[0] : err;
@@ -44,7 +45,7 @@ void on_drop(GLFWwindow*, int count, const char** paths) {
 } // namespace
 
 // Test modları: --dry-run (oyun komutunu launcher_dryrun.txt'ye yazar, başlatmaz),
-// --shot <png> <sekme 0-7> [--accent sage|photon|emerald|ruby|violet] [--theme obsidian|daylight] [--welcome 0-2] (1 = Görünüm, 4 = Modlar, 6 = Arkadaşlar, 7 = Katalog Pazarı) (birkaç kare çizip ekran görüntüsünü kaydeder ve çıkar).
+// --shot <png> <sekme 0-7> [--accent aurora|sage|photon|emerald|ruby|violet] [--theme carbon|obsidian] [--welcome 0-2] (1 = Görünüm, 4 = Modlar, 6 = Arkadaşlar, 7 = Katalog Pazarı) (birkaç kare çizip ekran görüntüsünü kaydeder ve çıkar).
 static int dry_run() {
     Config c;
     std::string err, warn;
@@ -133,7 +134,7 @@ int main(int argc, char** argv) {
     const char* shot = nullptr;
     const char* langArg = nullptr;
     const char* accentArg = nullptr;
-    const char* themeArg = nullptr;  // v5.1 --shot: obsidian | daylight
+    const char* themeArg = nullptr;  // --shot: carbon | obsidian
     int welcomeArg = -1;             // v5.1 --shot: karşılama sihirbazı adımı (0-2)
     const char* analysisArg = nullptr;  // v5.1 --shot: örnek analysis/last.json (kare süresi grafiği)
     int shotTab = 0;

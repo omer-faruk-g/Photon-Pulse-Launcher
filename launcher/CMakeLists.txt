@@ -45,7 +45,8 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cp
   src/category.cpp src/engine_inst.cpp src/ui_catbar.cpp src/quickplay.cpp src/page_quick.cpp
   src/benchcard.cpp src/benchwatch.cpp src/page_analysis.cpp src/mrpack.cpp
   src/catalog.cpp src/catalog_install.cpp src/catalog_pack.cpp src/page_market.cpp src/ui_packwiz.cpp
-  src/gfx_select.cpp src/gfx_probe.cpp src/gfx_apply.cpp src/secure.cpp)
+  src/gfx_select.cpp src/gfx_probe.cpp src/gfx_apply.cpp src/secure.cpp
+  src/guard.cpp src/quarantine.cpp src/page_guard.cpp src/page_lan.cpp src/ui_hero.cpp src/ui_sidepanel.cpp src/gfx_profile.cpp src/page_profile.cpp)
 # v5.0: Vulkan yoklaması native motorla aynı kod (loader dinamik yüklenir, Vulkan bağlantı bağımlılığı yok).
 set(GFX_NATIVE ../native/src/gfx/vk_loader.cpp ../native/src/gfx/vk_backend.cpp ../native/src/gfx/gl_backend.cpp
   ../native/src/gfx/backend_router.cpp)
@@ -238,6 +239,20 @@ else()
   target_link_libraries(gfx_select_test PRIVATE dl)
 endif()
 
+# v6.3 birim testleri: donanım profili önerisi; PPL Guard rapor birleştirme + karantina döngüsü.
+add_executable(gfx_profile_test tests/gfx_profile_test.cpp src/gfx_profile.cpp)
+target_include_directories(gfx_profile_test PRIVATE src)
+target_compile_options(gfx_profile_test PRIVATE -O2 -Wall -Wextra)
+add_executable(guard_test tests/guard_test.cpp src/guard.cpp src/quarantine.cpp src/json.cpp src/platform.cpp)
+add_dependencies(guard_test i18n_gen)
+target_include_directories(guard_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_compile_options(guard_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(guard_test PRIVATE shell32 advapi32)
+else()
+  target_link_libraries(guard_test PRIVATE dl pthread)
+endif()
+
 # Birim testi (ağ yok, sahte Modrinth): v4.0 .mrpack dışa aktarma — zip yazıcı, sürüm profili, index, overrides.
 add_executable(mrpack_test tests/mrpack_test.cpp src/mrpack.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/versions.cpp
   src/sha256.cpp src/sha512.cpp src/json.cpp src/net.cpp src/platform.cpp src/props.cpp)
@@ -283,6 +298,7 @@ foreach(t modscan_test crashdoc_test)  # modscan bağımlılık indirmesi artık
   target_sources(${t} PRIVATE src/sha512.cpp)
 endforeach()
 foreach(t viaproto_test crypto_test modscan_test vtscan_test modstore_test crashdoc_test social_test hub_e2e skinlib_test
-          datadir_test ui_test theme_test category_test benchcard_test gfx_select_test mrpack_test catalog_test security_test)
+          datadir_test ui_test theme_test category_test benchcard_test gfx_select_test mrpack_test catalog_test security_test
+          guard_test)
   target_sources(${t} PRIVATE src/secure.cpp)
 endforeach()

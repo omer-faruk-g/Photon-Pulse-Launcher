@@ -123,11 +123,13 @@ void job_status(App& a) {
 } // namespace
 
 // ---- Sayfalar ----
-void page_play(App& a) {
-    page_header(T("Ana Ekran"), T("Kategoriyi, hesabı, sürümü ve belleği seç, ardından oyunu başlat."));
-    theme_hint(a);  // v5.1: eski kullanıcıya bir kez
-    category_bar(a);
-    ImGui::Dummy(ImVec2(0, 6));
+namespace {
+
+void play_main(App& a) {
+    theme_hint(a);  // v6.3 öncesi kullanıcıya bir kez "yeni görünüm" şeridi
+    hero_card(a);   // vitrin: kategori, rozetler, OYNA, Hızlı Sunucu Girişi
+    job_status(a);
+    held_mods_card(a);
 
     card_begin("##profil", T("Profil"));
     row(T("Hesap"));
@@ -169,38 +171,9 @@ void page_play(App& a) {
     row(T("Oyun klasörü"));
     muted_wrapped(t.gameDir.c_str());
     card_end();
-    ImGui::Dummy(ImVec2(0, 8));
     hud_card(a);
-    ImGui::Dummy(ImVec2(0, 8));
     quick_cmds_card(a);
-    job_status(a);
-
-    ImGui::Dummy(ImVec2(0, 4));
-    ImGui::PushFont(g_font.large);
-    ImGui::BeginDisabled(a.job.busy() || (a.watch.running() > 0));
-    const bool play = fx::play_button(T("OYNA"), ImVec2(260, 58));
-    ImGui::EndDisabled();
-    ImGui::PopFont();
-    if (play) a.play();
-    ImGui::SameLine(0, 22);
-    ImGui::BeginGroup();
-    ImGui::Dummy(ImVec2(0, 2));
-    if ((a.watch.running() > 0)) {
-        ImGui::TextColored(kAccentHi, "%s", T("Oyun açık"));
-        ImGui::TextDisabled("PID %ld  ·  %s", a.lastPid, T("launcher duraklatıldı"));
-    } else if (a.lastPid) {
-        ImGui::TextUnformatted(T("Oyun başlatıldı"));
-        ImGui::TextDisabled("PID %ld", a.lastPid);
-    } else {
-        ImGui::TextUnformatted(T("Hazır"));
-        ImGui::TextDisabled("%s", T("Modpack başlatmadan önce doğrulanır."));
-    }
-    ImGui::EndGroup();
-
-    held_mods_card(a);
-    ImGui::Dummy(ImVec2(0, 8));
     quick_servers_card(a);
-    ImGui::Dummy(ImVec2(0, 8));
     card_begin("##gunluk", T("Günlük"), nullptr, std::max(170.f, ImGui::GetContentRegionAvail().y));
     ImGui::BeginChild("##gunlukic");
     ImGui::PushStyleColor(ImGuiCol_Text, kLogText);
@@ -209,6 +182,27 @@ void page_play(App& a) {
     if (ImGui::GetScrollY() >= ImGui::GetScrollMaxY()) ImGui::SetScrollHereY(1.0f);
     ImGui::EndChild();
     card_end();
+}
+
+} // namespace
+
+// v6.3 Pro Client: geniş pencerede vitrin + ayarlar solda, 300 px sağ panel (dönen skin, sistem, son benchmark).
+// 1100 px'ten dar içerikte sağ panel vitrin akışının altına iner.
+void page_play(App& a) {
+    const float avail = ImGui::GetContentRegionAvail().x;
+    constexpr float kRight = 300.f, kGap = 22.f;
+    if (avail >= 1100.f - 140.f) {  // içerik alanı = pencere - ince menü - kenar boşlukları
+        ImGui::BeginChild("##oyna_sol", ImVec2(avail - kRight - kGap, 0), 0, ImGuiWindowFlags_NoBackground);
+        play_main(a);
+        ImGui::EndChild();
+        ImGui::SameLine(0, kGap);
+        ImGui::BeginChild("##oyna_sag", ImVec2(kRight, 0), 0, ImGuiWindowFlags_NoBackground);
+        side_panel(a);
+        ImGui::EndChild();
+    } else {
+        play_main(a);
+        side_panel(a);
+    }
 }
 
 } // namespace hl

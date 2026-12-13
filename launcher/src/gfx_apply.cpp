@@ -161,6 +161,9 @@ void gfx_crash_buttons(App& a) {
 }
 
 // Oyna sayfası: seçili sürüm için planlanan, oyun açıkken de oyunun bildirdiği grafik motoru.
+// v6.3 Pro Client vitrin rozeti: etkin kategorinin açılacağı grafik motoru ("Vulkan" / "OpenGL" / "Vulkan (VulkanMod)").
+const char* gfx_route_label(const App& a) { return gfx_route_name(plan_for(a).route); }
+
 void gfx_play_status(App& a) {
     GfxUi& s = ui_state();
     std::string line = std::string(T("Grafik motoru:")) + " " + gfx_route_name(plan_for(a).route);

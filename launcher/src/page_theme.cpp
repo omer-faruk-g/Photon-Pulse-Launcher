@@ -9,15 +9,16 @@ namespace hl {
 using namespace hl::ui;
 
 const char* theme_name(int i) {  // T("...") düz metin olmalı (tools/gen_i18n.cmake)
-    return i == 1 ? T("Sıcak Gün Işığı") : T("Sakin Gece");
+    return i == 1 ? T("Sakin Gece") : T("Karbon");
 }
 
 const char* accent_name(int i) {
     switch (i) {
-    case 0: return T("Adaçayı");
-    case 1: return T("Photon Mavi");
-    case 2: return T("Zümrüt");
-    case 3: return T("Yakut");
+    case 0: return T("Aurora");
+    case 1: return T("Adaçayı");
+    case 2: return T("Photon Mavi");
+    case 3: return T("Zümrüt");
+    case 4: return T("Yakut");
     default: return T("Mor");
     }
 }
@@ -76,7 +77,7 @@ bool theme_preview(const char* id, int theme, int accent, bool selected, ImVec2 
     dl->PopClipRect();
     // Etiket: tema ikonu + ad (ekrandaki temanın renkleriyle değil, önizlenen temanın kendi metin rengiyle)
     const float ly = b.y - labelH * 0.5f - 2;
-    draw_icon(dl, theme == 1 ? Icon::Sun : Icon::Moon, ImVec2(a.x + 30, ly), 20.f, c(p.accentInk));
+    draw_icon(dl, theme == 1 ? Icon::Moon : Icon::Chip, ImVec2(a.x + 30, ly), 20.f, c(p.accentInk));
     ImGui::PushFont(g_font.semi);
     dl->AddText(ImVec2(a.x + 50, ly - ImGui::GetTextLineHeight() * 0.5f), c(p.text), theme_name(theme));
     ImGui::PopFont();
@@ -148,9 +149,9 @@ void theme_hint(App& a) {
     ImGui::SameLine(0, 12);
     ImGui::BeginGroup();
     ImGui::PushFont(g_font.semi);
-    ImGui::TextUnformatted(T("Yeni görünüm: Sakin Gece ve Sıcak Gün Işığı"));
+    ImGui::TextUnformatted(T("Yeni görünüm: Pro Client (Karbon)"));
     ImGui::PopFont();
-    muted_wrapped(T("Ayarların aynen korundu. Temanı ve vurgu rengini şimdi seçebilir ya da daha sonra Ayarlar > Genel'den değiştirebilirsin."));
+    muted_wrapped(T("Ayarların ve kategorilerin aynen korundu. Açık krem tema kaldırıldı. Sakin Gece temasına ve diğer vurgu renklerine Ayarlar > Genel bölümünden geçebilirsin."));
     ImGui::EndGroup();
     ImGui::Dummy(ImVec2(0, 2));
     if (fx::button(T("Temamı seç"), ImVec2(0, 0), true, Icon::Sparkle)) {

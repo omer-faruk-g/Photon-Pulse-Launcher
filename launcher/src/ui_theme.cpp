@@ -21,7 +21,7 @@ void write_tokens(const Palette& p) {
     kLight = p.light;
     kBg = p.bg, kSide = p.side, kCard = p.card, kBorder = p.border, kFrame = p.frame, kPopup = p.popup;
     kText = p.text, kMuted = p.muted, kLogText = p.logText;
-    kAccent = p.accent, kAccentHi = p.accentHi, kAccentLo = p.accentLo, kAccentInk = p.accentInk, kOnAccent = p.onAccent;
+    kAccent = p.accent, kAccentHi = p.accentHi, kAccentLo = p.accentLo, kAccent2 = p.accent2, kAccentInk = p.accentInk, kOnAccent = p.onAccent;
     kSecond = p.second, kSecondInk = p.secondInk, kOk = p.ok, kWarn = p.warn;
     kHover = p.hover, kHighlight = p.highlight, kShadow = p.shadow;
 }
@@ -119,8 +119,8 @@ void style() {
     ImGuiStyle& s = ImGui::GetStyle();
     // v5.1 ferah ve yumuşak: kart 18, açılır pencere 20, buton/giriş 12 px köşe, daha geniş boşluklar.
     s.WindowPadding = ImVec2(0, 0);
-    s.WindowRounding = 0, s.ChildRounding = 18, s.FrameRounding = 12, s.PopupRounding = 20;
-    s.GrabRounding = 10, s.ScrollbarRounding = 8, s.TabRounding = 10;
+    s.WindowRounding = 0, s.ChildRounding = 10, s.FrameRounding = 8, s.PopupRounding = 10;  // v6.3 Pro Client: keskin-yuvarlak
+    s.GrabRounding = 6, s.ScrollbarRounding = 6, s.TabRounding = 8;
     s.WindowBorderSize = 0, s.ChildBorderSize = 1, s.FrameBorderSize = 0, s.PopupBorderSize = 1;
     s.FramePadding = ImVec2(13, 7), s.ItemSpacing = ImVec2(12, 11), s.ItemInnerSpacing = ImVec2(8, 6);
     s.GrabMinSize = 12, s.ScrollbarSize = 8;

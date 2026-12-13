@@ -41,6 +41,10 @@ enum class Icon {
     Chip,     // donanım özeti
     Sparkle,  // karşılama sihirbazı
     Chart,    // kare süresi grafiği
+    // v6.3 Pro Client
+    Guard,     // PPL Guard: kalkan + büyüteç
+    FairPlay,  // PPL Fair-Play: kalkan + terazi çizgisi
+    Lan,       // LAN: üç düğümlü ağ
     Count
 };
 

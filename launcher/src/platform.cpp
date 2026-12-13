@@ -392,4 +392,74 @@ long long total_ram_mb() {
     return static_cast<long long>(pages) * size / (1024 * 1024);
 #endif
 }
+bool poll_process(ProcHandle h, int& exitCode) {
+    exitCode = 0;
+    if (h == 0) return true;
+#ifdef _WIN32
+    HANDLE p = reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(h));
+    if (WaitForSingleObject(p, 0) != WAIT_OBJECT_0) return false;
+    DWORD code = 0;
+    GetExitCodeProcess(p, &code);
+    CloseHandle(p);
+    exitCode = static_cast<int>(code);
+    return true;
+#else
+    int st = 0;
+    const pid_t r = waitpid(static_cast<pid_t>(h), &st, WNOHANG);
+    if (r == 0) return false;
+    if (r > 0) exitCode = WIFEXITED(st) ? WEXITSTATUS(st) : WIFSIGNALED(st) ? 128 + WTERMSIG(st) : 0;
+    return true;
+#endif
+}
+
+void kill_process(ProcHandle h) {
+    if (h == 0) return;
+#ifdef _WIN32
+    HANDLE p = reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(h));
+    TerminateProcess(p, 1);
+    WaitForSingleObject(p, 2000);
+    CloseHandle(p);
+#else
+    const pid_t pid = static_cast<pid_t>(h);
+    kill(pid, SIGKILL);
+    int st = 0;
+    while (waitpid(pid, &st, 0) < 0 && errno == EINTR) {}
+#endif
+}
+
+fs::path downloads_dir() {
+#ifdef _WIN32
+    // shell32/ole32 çalışma anında bağlanır: platform.cpp'yi kullanan testler ek kütüphane istemesin.
+    using GetKf = HRESULT(WINAPI*)(const GUID&, DWORD, HANDLE, PWSTR*);
+    static const GUID kDownloads = {0x374de290, 0x123f, 0x4565, {0x91, 0x64, 0x39, 0xc4, 0x92, 0x5e, 0x46, 0x7b}};
+    using MemFree = void(WINAPI*)(LPVOID);
+    fs::path out;
+    HMODULE sh = LoadLibraryW(L"shell32.dll"), ole = LoadLibraryW(L"ole32.dll");
+    auto kf = sh ? reinterpret_cast<GetKf>(reinterpret_cast<void*>(GetProcAddress(sh, "SHGetKnownFolderPath"))) : nullptr;
+    auto mf = ole ? reinterpret_cast<MemFree>(reinterpret_cast<void*>(GetProcAddress(ole, "CoTaskMemFree"))) : nullptr;
+    PWSTR w = nullptr;
+    if (kf && SUCCEEDED(kf(kDownloads, 0, nullptr, &w)) && w) out = fs::path(w);
+    if (w && mf) mf(w);
+    if (out.empty())
+        if (const wchar_t* up = _wgetenv(L"USERPROFILE")) out = fs::path(up) / L"Downloads";
+    return out;
+#else
+    const char* home = std::getenv("HOME");
+    const fs::path h = home ? fs::path(home) : fs::path("/tmp");
+    std::string cfg;
+    const char* xc = std::getenv("XDG_CONFIG_HOME");
+    // user-dirs.dirs: XDG_DOWNLOAD_DIR="$HOME/İndirilenler"
+    if (read_text((xc && *xc ? fs::path(xc) : h / ".config") / "user-dirs.dirs", cfg)) {
+        const std::size_t k = cfg.find("XDG_DOWNLOAD_DIR=\"");
+        if (k != std::string::npos) {
+            const std::size_t a = k + 18, b = cfg.find('"', a);
+            std::string v = cfg.substr(a, b == std::string::npos ? std::string::npos : b - a);
+            if (v.rfind("$HOME", 0) == 0) v = h.string() + v.substr(5);
+            if (!v.empty() && v[0] == '/') return fs::path(v);
+        }
+    }
+    return h / "Downloads";
+#endif
+}
+
 } // namespace hl

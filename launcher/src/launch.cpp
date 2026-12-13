@@ -240,21 +240,26 @@ bool config_load(Config& c, std::string& err) {
     c.language   = j["language"].str("tr");
     const Json& vt = j["askVirusTotal"];
     c.askVirusTotal = !(vt.type == Json::Bool && !vt.b);  // yalnızca açık false kapatır
-    // v5.1 göç: "theme" anahtarı yoksa dosya v5.1 öncesidir. Eski varsayılan "photon" adaçayına çevrilir (bilerek seçildiği
-    // ayırt edilemez), Zümrüt/Yakut/Mor korunur. Eski kullanıcı sihirbazı görmez, bir kez "yeni görünüm" şeridi görür.
+    // v5.1 göç: "theme" anahtarı yoksa dosya v5.1 öncesidir. Eski varsayılan "photon" adaçayına çevrilirdi; v6.3'te
+    // varsayılan Aurora'dır. Eski kullanıcı sihirbazı görmez, bir kez "yeni görünüm" şeridi görür.
+    // v6.3 göç ("ui63" yok): tema Karbon olur (kaldırılan daylight dahil), v5.1 varsayılanı sage ve eski photon Aurora olur.
     const bool pre51 = j["theme"].type != Json::Str;
-    c.accent = j["accent"].str("sage");
-    if (pre51 && c.accent == "photon") c.accent = "sage";
-    if (c.accent != "sage" && c.accent != "photon" && c.accent != "emerald" && c.accent != "ruby" && c.accent != "violet") c.accent = "sage";
-    c.theme = j["theme"].str("obsidian") == "daylight" ? "daylight" : "obsidian";
+    const bool pre63 = !(j["ui63"].type == Json::Bool && j["ui63"].b);
+    c.accent = j["accent"].str("aurora");
+    if (pre63 && (c.accent == "sage" || (pre51 && c.accent == "photon"))) c.accent = "aurora";
+    if (c.accent != "aurora" && c.accent != "sage" && c.accent != "photon" && c.accent != "emerald" && c.accent != "ruby" &&
+        c.accent != "violet")
+        c.accent = "aurora";
+    c.theme = !pre63 && j["theme"].str() == "obsidian" ? "obsidian" : "carbon";
     c.reduceMotion = j["reduceMotion"].type == Json::Bool && j["reduceMotion"].b;
     c.onboarded = pre51 || (j["onboarded"].type == Json::Bool && j["onboarded"].b);
-    c.themeHintSeen = !pre51 && !(j["themeHintSeen"].type == Json::Bool && !j["themeHintSeen"].b);
+    c.themeHintSeen = !pre63 && !(j["themeHintSeen"].type == Json::Bool && !j["themeHintSeen"].b);
     c.minimizeOnPlay = !(j["minimizeOnPlay"].type == Json::Bool && !j["minimizeOnPlay"].b);
     c.graphicsBackend = j["graphicsBackend"].str("auto");
     if (c.graphicsBackend != "vulkan" && c.graphicsBackend != "opengl") c.graphicsBackend = "auto";
     c.gfxVulkanBad = j["gfxVulkanBad"].str();
     c.hudBackend = !(j["hudBackend"].type == Json::Bool && !j["hudBackend"].b);
+    c.fairPlay = j["fairPlay"].type == Json::Bool && j["fairPlay"].b;  // yalnızca açık true açar
     for (const Json& g : j["gfxDisabled"].a)
         if (!g.str().empty() && g.str().find_first_of("/\\") == std::string::npos) c.gfxDisabled.push_back(g.str());
     for (const Json& h : j["approvedMods"].a) {
@@ -314,12 +319,14 @@ bool config_save(const Config& cur) {
     s += "  \"accent\": \"" + json_escape(c.accent) + "\",\n";
     s += std::string("  \"minimizeOnPlay\": ") + (c.minimizeOnPlay ? "true" : "false") + ",\n";
     s += "  \"theme\": \"" + json_escape(c.theme) + "\",\n";
+    s += "  \"ui63\": true,\n";  // v6.3 Pro Client göçü yapıldı
     s += std::string("  \"reduceMotion\": ") + (c.reduceMotion ? "true" : "false") + ",\n";
     s += std::string("  \"onboarded\": ") + (c.onboarded ? "true" : "false") + ",\n";
     s += std::string("  \"themeHintSeen\": ") + (c.themeHintSeen ? "true" : "false") + ",\n";
     s += "  \"graphicsBackend\": \"" + json_escape(c.graphicsBackend) + "\",\n";
     s += "  \"gfxVulkanBad\": \"" + json_escape(c.gfxVulkanBad) + "\",\n";
     s += std::string("  \"hudBackend\": ") + (c.hudBackend ? "true" : "false") + ",\n";
+    s += std::string("  \"fairPlay\": ") + (c.fairPlay ? "true" : "false") + ",\n";
     s += "  \"gfxDisabled\": [";
     for (std::size_t i = 0; i < c.gfxDisabled.size(); ++i)
         s += std::string(i ? ", " : "") + "\"" + json_escape(c.gfxDisabled[i]) + "\"";

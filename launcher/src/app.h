@@ -35,6 +35,7 @@
 #include "engine_inst.h"
 #include "benchcard.h"
 #include "benchwatch.h"
+#include "guard.h"
 
 namespace hl {
 
@@ -59,6 +60,7 @@ void bench_watch_start(App& a, const std::string& gameDir);  // v4.0 page_analys
 void watch_game(App& a, ProcHandle proc, long pid, const std::string& gameDir, long long startAt, long long outOffset);
 void gfx_prepare_mods(App& a);                      // v5.0 gfx_apply.cpp: OYNA öncesi VulkanMod / Sodium / Iris
 void gfx_on_launch(App& a, const LaunchTarget& t);  // v5.0: 26.4 options.txt, son rota
+void guard_stop(App& a);  // v6.3 page_guard.cpp
 
 struct App {
     Config cfg;
@@ -112,6 +114,7 @@ struct App {
     std::string analysisDir;     // analizin oyun klasörü
     std::string lastCard;        // son kaydedilen kart
     void (*wakeFn)() = nullptr;  // main.cpp: glfwPostEmptyEvent
+    GuardUi guard;         // v6.3 PPL Guard (Güvenlik sekmesi)
     std::string joinAddr;  // bir sonraki başlatmada doğrudan bağlanılacak sunucu (host:port); başlatınca silinir
 
     fs::path user_dir() const { return category_mods_dir(cfg); }
@@ -533,6 +536,7 @@ struct App {
         const auto outSize = fs::file_size(data_file("game_output.log"), sec);
         const long long startAt = static_cast<long long>(std::time(nullptr));
         ProcHandle proc = 0;
+        guard_stop(*this);  // v6.3: PPL Guard taraması oyundan önce kapanır
         const long pid = spawn_detached(argv, P(t.gameDir), data_file("game_output.log"), err, true, &proc);  // ABOVE_NORMAL
         if (niced) {
             int ignored = 0;
@@ -569,6 +573,8 @@ std::string fmt2(float v);
 void        commit_prop(App& a, Props& p, const fs::path& path, const std::string& key, const std::string& val);
 
 void page_play(App& a);
+void hero_card(App& a);     // v6.3 ui_hero.cpp: kategori vitrini, OYNA, Hızlı Sunucu Girişi
+void side_panel(App& a);    // v6.3 ui_sidepanel.cpp: dönen 3B skin + donanım + son F9 benchmark
 void category_bar(App& a);  // v4.0 ui_catbar.cpp: Ana Ekran kategori çubuğu
 void category_switch(App& a, const std::string& id);
 void quick_servers_card(App& a);  // v4.0 page_quick.cpp: favori sunucular (Direct Launch)
@@ -594,6 +600,7 @@ void page_perf(App& a);
 void page_look(App& a);  // v3.5 Görünüm: Stüdyo + Editör
 void page_settings(App& a);
 void page_friends(App& a);
+void friends_body(App& a);  // v6.3: page_friends'in başlıksız kartları (LAN ve Fair-Play sayfası)
 void social_tick(App& a);
 bool social_active(App& a);  // v3.6: arkadaş sunucusu/LAN paylaşımı çalışıyor: döngü en az 1 Hz uyanmalı
 std::shared_ptr<FriendHub> social_hub(App& a);  // arkadaş sunucusu (adres/ad değişince yeniden kurulur); yalnızca social.q içinde kullan  // her karede: arkadaş sunucusu sonuçları, LAN paylaşım durumu, periyodik yoklama
@@ -602,7 +609,9 @@ void social_stop(App& a);
 void gfx_start_probe(App& a);                         // açılış: Vulkan yoklaması alt süreçte, arka planda
 void gfx_on_exit(App& a, const GameExit& e);          // oyun kapandı: Vulkan açılış çökmesi -> OpenGL
 void gfx_crash_buttons(App& a);                       // çökme doktoru: "OpenGL ile tekrar dene"
+const char* gfx_route_label(const App& a);           // v6.3: vitrin rozeti (Vulkan / OpenGL)
 void gfx_play_status(App& a);                         // Oyna sayfası: grafik motoru satırı
+void gfx_profile_card(App& a);                        // v6.3 Performans: donanım profili önerisi + Uygula
 void gfx_card(App& a);                                // Performans sayfası: Grafik Arka Ucu seçicisi
 bool gfx_probe_ready(GfxProbe& out);                  // v5.1: açılış yoklaması bittiyse sonucu verir
 // v5.1 görsel kimlik (ui_welcome.cpp)
@@ -615,6 +624,10 @@ const char* accent_name(int i);
 void theme_choose(App& a, int theme);  // uygula + kaydet
 bool theme_preview(const char* id, int theme, int accent, bool selected, ImVec2 size);
 void accent_swatches(App& a);
+// v6.3 PPL Guard (page_guard.cpp)
+void page_guard(App& a);
+void guard_stop(App& a);                    // oyun başlarken: süren taramayı durdur (oyun sırasında 0 yük)
+void guard_drop(App& a, const char* path);  // Güvenlik sayfası açıkken pencereye bırakılan yol
 // v4.1 Katalog Pazarı
 void page_market(App& a);                                // page_market.cpp
 void packwiz_open(App& a, const std::string& catId);    // ui_packwiz.cpp: "Katalog için Paketle"
