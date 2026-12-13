@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <cwchar>
 
 #include "bgthrottle.h"
 #include "controller.h"
@@ -164,6 +165,10 @@ JNIEXPORT jint JNICALL Java_com_hybridengine_NativeBridge_createShortcut(JNIEnv*
     copy_jstring(env, workDir, w, kPathCap);
     copy_jstring(env, name, n, 128);
     if (!t[0] || !n[0]) return -1;
+    // v6.2: kısayol adı masaüstü dışına yol taşıyamaz (..\, \, /, :, aygıt karakterleri).
+    for (const wchar_t* c = n; *c; ++c)
+        if (*c < 0x20 || std::wcschr(L"\\/:*?\"<>|", *c)) return -2;
+    if (n[0] == L'.') return -2;
     PWSTR desk = nullptr;
     HRESULT hr = SHGetKnownFolderPath(FOLDERID_Desktop, 0, nullptr, &desk);
     if (FAILED(hr)) return static_cast<jint>(hr);

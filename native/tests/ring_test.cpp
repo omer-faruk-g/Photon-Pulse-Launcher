@@ -44,6 +44,16 @@ int main() {
     const double ns = std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - t0).count();
 
     std::printf("[ring_test] %u kayit, hata=%u, %.2f ns/kayit\n", kCount, errors, ns / kCount);
+    // v6.2 negatif test: Java tarafı head'i bozuk yazarsa tüketici en çok kapasite kadar kayıt okur.
+    {
+        alignas(64) static std::uint8_t bad[hybrid::kRingData + 64 * sizeof(hybrid::RingRecord)] = {};
+        hybrid::SpscRing r2(bad, sizeof(bad));
+        *reinterpret_cast<std::uint32_t*>(bad + hybrid::kRingHead) = 0xFFFFFFF0u;  // tail 0, head ~4 milyar
+        std::uint32_t seen = 0;
+        const std::uint32_t n = r2.drain([&seen](const hybrid::RingRecord&) { ++seen; });
+        if (n > r2.capacity() || seen > r2.capacity()) ++errors;
+        std::printf("[ring_test] bozuk head: %u kayit okundu (sinir %u)\n", seen, r2.capacity());
+    }
     std::printf("[ring_test] %s\n", errors == 0 ? "OK" : "BASARISIZ");
     return errors == 0 ? 0 : 1;
 }

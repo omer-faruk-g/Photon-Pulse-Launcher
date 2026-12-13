@@ -49,10 +49,12 @@ public:
     }
 
     // Tüketici: o an yayınlanmış tüm kayıtları f'ye verir, tail'i tek seferde ilerletir.
+    // v6.2: head bozuk yazılmışsa (head - tail > kapasite) en çok kapasite kadar kayıt okunur: 4 milyarlık döngü yok.
     template <class F>
     std::uint32_t drain(F&& f) {
-        const std::uint32_t t = __atomic_load_n(tail(), __ATOMIC_RELAXED);  // tail'in sahibi biziz
+        std::uint32_t t = __atomic_load_n(tail(), __ATOMIC_RELAXED);  // tail'in sahibi biziz
         const std::uint32_t h = __atomic_load_n(head(), __ATOMIC_ACQUIRE);
+        if (h - t > capacity()) t = h - capacity();
         for (std::uint32_t i = t; i != h; ++i) f(slots()[i & mask_]);
         __atomic_store_n(tail(), h, __ATOMIC_RELEASE);  // yuvalar artık üreticiye serbest
         return h - t;

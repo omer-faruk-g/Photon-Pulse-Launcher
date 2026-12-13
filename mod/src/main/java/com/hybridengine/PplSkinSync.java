@@ -2,11 +2,11 @@ package com.hybridengine;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import com.hybridengine.core.SafeNet;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -143,9 +143,10 @@ final class PplSkinSync {
         String names = URLEncoder.encode(String.join(",", want.keySet()), StandardCharsets.UTF_8);
         final String base = hub;
         inFlight = true;
-        http().sendAsync(get(base + "/ppl/v1/skins?names=" + names), HttpResponse.BodyHandlers.ofString())
+        // v6.2: yanıt gövdesi sınırlı (kötü niyetli hub belleği dolduramaz)
+        http().sendAsync(get(base + "/ppl/v1/skins?names=" + names), SafeNet.limitedString(256 * 1024))
                 .thenAccept(r -> {
-                    if (r.statusCode() != 200) return;
+                    if (r.statusCode() != 200 || r.body() == null) return;
                     for (JsonElement e : JsonParser.parseString(r.body()).getAsJsonObject().getAsJsonArray("skins")) {
                         JsonObject o = e.getAsJsonObject();
                         String name = str(o, "name").toLowerCase(Locale.ROOT), sha = str(o, "skinSha256");
@@ -175,10 +176,12 @@ final class PplSkinSync {
             done.accept(have);
             return;
         }
-        http().sendAsync(get(base + "/ppl/v1/skin/" + sha + ".png"), HttpResponse.BodyHandlers.ofByteArray())
+        http().sendAsync(get(base + "/ppl/v1/skin/" + sha + ".png"), SafeNet.limited(SafeNet.MAX_SKIN_PNG))
                 .thenAccept(r -> {
                     byte[] png = r.body();
-                    if (r.statusCode() != 200 || png == null || png.length > 64 * 1024) return;
+                    // v6.2: çözmeden önce IHDR boyutu (64x64/64x32) ve içerik özeti (istenen sha) denetlenir:
+                    // sıkıştırma bombası ya da başka bir görüntü doku olarak yüklenemez.
+                    if (r.statusCode() != 200 || !SafeNet.safeSkinPng(png, sha)) return;
                     mc.execute(() -> {
                         try {
                             NativeImage img = NativeImage.read(new ByteArrayInputStream(png));

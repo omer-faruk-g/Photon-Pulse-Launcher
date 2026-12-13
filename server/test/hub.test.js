@@ -153,3 +153,26 @@ test('skinler: dogrulama, ad sahipligi, herkese acik okuma, kalicilik', async ()
   store.close();
   server.close();
 });
+
+test('v6.2: prototip anahtarlari (__proto__, constructor) veri sizdirmaz ve kirletmez', async () => {
+  const { Store: S } = require('../src/store');
+  const st = new S(null);
+  for (const k of ['devices', 'skins', 'blobs', 'invites']) assert.strictEqual(Object.getPrototypeOf(st.data[k]), null);
+  const hub = createHub({ store: st });
+  const srv = http.createServer(hub.handle);
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  const port = srv.address().port;
+  try {
+    const body = await new Promise((resolve, reject) => {
+      http.get({ host: '127.0.0.1', port, path: '/ppl/v1/skins?names=constructor,__proto__,toString,hasOwnProperty' }, (res) => {
+        let b = '';
+        res.on('data', (c) => (b += c));
+        res.on('end', () => resolve(JSON.parse(b)));
+      }).on('error', reject);
+    });
+    assert.deepStrictEqual(body.skins, []);
+    assert.strictEqual({}.polluted, undefined);
+  } finally {
+    srv.close();
+  }
+});

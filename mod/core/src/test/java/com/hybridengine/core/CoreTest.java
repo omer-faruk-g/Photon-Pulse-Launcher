@@ -132,6 +132,8 @@ public final class CoreTest {
         rp.setProperty("render.scale", "bozuk");
         check(RenderProps.parse(rp).percent() == 100, "bozuk olcek %100");
 
+        SafeNetTest.run(CoreTest::check);
+
         String lib = System.getProperty("hybridengine.native");
         if (lib == null) return;
         System.load(lib);
