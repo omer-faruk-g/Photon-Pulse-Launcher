@@ -74,7 +74,7 @@ endif()
 # vault: oyun içi hesap ekranı accounts.bin'i launcher'la aynı kodla açar (Windows DPAPI / Linux ChaCha20-Poly1305).
 # v5.0 çift grafik arka ucu: Vulkan loader'ı dinamik yüklenir (bağlantı zamanı Vulkan bağımlılığı yok).
 set(GFX_SRC src/gfx/vk_loader.cpp src/gfx/vk_backend.cpp src/gfx/gl_backend.cpp src/gfx/backend_router.cpp)
-add_library(engine SHARED src/engine.cpp src/lua_bridge.cpp src/controller.cpp ${CULL_SRC}
+add_library(engine SHARED src/engine.cpp src/cull_mt.cpp src/lua_bridge.cpp src/controller.cpp ${CULL_SRC}
   src/vault_jni.cpp ../launcher/src/vault.cpp ${PLATFORM_SRC} ${GFX_SRC} src/gfx_jni.cpp)
 target_include_directories(engine PRIVATE ${JNI_INC} ${LUAJIT_INC} "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_compile_options(engine PRIVATE ${HYBRID_OPTS})
@@ -92,9 +92,12 @@ else()
 endif()
 
 # Doğruluk + benchmark testi (Minecraft'sız): build/native/cull_test(.exe)
-add_executable(cull_test tests/cull_test.cpp ${CULL_SRC})
+add_executable(cull_test tests/cull_test.cpp src/cull_mt.cpp ${CULL_SRC})
 target_compile_options(cull_test PRIVATE ${HYBRID_OPTS})
 target_link_options(cull_test PRIVATE ${EXE_STATIC})
+if(NOT WIN32)
+  target_link_libraries(cull_test PRIVATE Threads::Threads)  # v6.3 cull_mt
+endif()
 
 # v5.0 grafik arka ucu: loader yokken, sahte Vulkan tablosuyla ve varsa gerçek sürücüyle yoklama + özellik kapıları
 add_executable(gfx_test tests/gfx_test.cpp ${GFX_SRC})

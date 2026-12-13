@@ -1,0 +1,36 @@
+# PPL Fair-Play engel listesi (v6.3). Satır biçimi:
+#   id|Görünen ad          Fabric/Quilt mod kimliği birebir eşleşir
+#   ~parça|Görünen ad       kimlikte geçen parça (küçük harf) eşleşir
+# Yalnızca LAN dünyasında, dünya sahibi Fair-Play'i açtıysa kullanılır. Kimsenin dosyasına dokunulmaz.
+wurst|Wurst
+meteor-client|Meteor Client
+aristois|Aristois
+liquidbounce|LiquidBounce
+impact|Impact
+future|Future Client
+rusherhack|RusherHack
+thunderhack|ThunderHack
+bleachhack|BleachHack
+coffee|Coffee Client
+inertia|Inertia
+sigma|Sigma
+konas|Konas
+phobos|Phobos
+salhack|SalHack
+kami|KAMI
+kamiblue|KAMI Blue
+lambda|Lambda
+3arthh4ck|3arthh4ck
+baritone|Baritone
+~xray|X-Ray
+~x-ray|X-Ray
+~killaura|KillAura
+~kill-aura|KillAura
+~autoclicker|AutoClicker
+~flyhack|Fly
+~fly-hack|Fly
+~speedhack|Speed
+~nofall|NoFall
+~esp|ESP
+~triggerbot|TriggerBot
+~aimbot|Aimbot

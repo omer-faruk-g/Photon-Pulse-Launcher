@@ -129,6 +129,11 @@ public final class HybridEngineClient implements ClientModInitializer {
         if (hud.any()) PvpHud.init(hud);
         if (Boolean.getBoolean("hybridengine.selftest.hud")) SelfTestHud.start(hud);  // SelfTestHud.ON (sınıf yüklenmesin)
         PplAccounts.init();  // ana menü hesap butonu (yalnızca PPL ile açıldıysa)
+        try {  // v6.3 PPL Fair-Play: yalnızca LAN'a açılan dünyada ve anahtar açıkken iş yapar
+            com.hybridengine.fairplay.FairPlay.init(dir);
+        } catch (Throwable t) {
+            LOG.error("PPL Fair-Play baslatilamadi", t);
+        }
         // v4.0 çekirdek özellikleri: kısa komutlar, Mod FPS Analizi, kart tuşu (F9). CPS bu sürümde mixin sayacından.
         com.hybridengine.core.Features.init(new LegacyHost(), false);
         ClientTickEvents.END_CLIENT_TICK.register(client -> com.hybridengine.core.Features.tick());

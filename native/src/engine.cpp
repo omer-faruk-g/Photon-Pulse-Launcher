@@ -15,6 +15,7 @@
 #include "bgthrottle.h"
 #include "controller.h"
 #include "cull.h"
+#include "cull_mt.h"
 #include "hw.h"
 #include "lua_bridge.h"
 #include "ring.h"
@@ -54,8 +55,9 @@ JNIEXPORT jint JNICALL Java_com_hybridengine_NativeBridge_cull(JNIEnv* env, jcla
 
     const float* const soa[hybrid::kAxisCount] = {b, b + stride, b + 2 * stride,
                                                   b + 3 * stride, b + 4 * stride, b + 5 * stride};
-    hybrid::cull_best()(*reinterpret_cast<const hybrid::Frustum*>(f), soa,
-                        static_cast<std::uint32_t>(count), m);
+    // v6.3: büyük listeler (yüksek görüş mesafesi) çok çekirdekte; sonuç tek çekirdekle bit bit aynı.
+    hybrid::cull_mt(hybrid::cull_best(), *reinterpret_cast<const hybrid::Frustum*>(f), soa,
+                    static_cast<std::uint32_t>(count), m);
     return static_cast<jint>(maskBytes);
 }
 

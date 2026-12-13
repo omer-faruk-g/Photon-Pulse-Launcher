@@ -16,6 +16,7 @@ static void* _aligned_malloc(std::size_t n, std::size_t a) { return std::aligned
 #endif
 
 #include "../src/cull.h"
+#include "../src/cull_mt.h"
 
 using namespace hybrid;
 
@@ -188,7 +189,23 @@ int main() {
     std::printf("[3] %u section: %s %.1f us (%.2f ns/section) | skaler %.1f us (%.2f ns/section) | hizlanma x%.1f\n",
                 kCount, cull_path_name(), tAvx / 1000, tAvx / kCount, tSca / 1000, tSca / kCount, tSca / tAvx);
 
-    const bool all = ok && ok2;
+    // 4) v6.3 çok çekirdekli yol: tek iş parçacığı sonucuyla bayt bayt aynı olmalı (kuyruk dahil).
+    bool ok4 = true;
+    for (int k = 0; k < 24; ++k) {
+        const std::uint32_t n = k == 0 ? kCullMtMin - 1 : kCount - static_cast<std::uint32_t>(k * 977 % 5000);
+        const Frustum fk = camera_frustum(U(rng) * 8, 70 + U(rng) * 30, U(rng) * 8, U(rng) * 3.14159f, U(rng) * 1.4f);
+        std::memset(ma, 0xAA, kStride / 8);
+        std::memset(ms, 0x55, kStride / 8);
+        cull_mt(simd, fk, b.axis, n, ma, 3);
+        simd(fk, b.axis, n, ms);
+        if (std::memcmp(ma, ms, (n + 7) / 8) != 0) { std::printf("  HATA: mt farki n=%u\n", n); ok4 = false; }
+    }
+    const double tMt = bench_ns([&] { cull_mt(simd, f, b.axis, kCount, ma); });
+    std::printf("[4] cok cekirdek (%u isci): %s | %.1f us | tek cekirdege gore x%.1f\n", cull_mt_workers(),
+                ok4 ? "OK" : "BASARISIZ", tMt / 1000, tAvx / tMt);
+    cull_mt_shutdown();
+
+    const bool all = ok && ok2 && ok4;
     std::printf("%s\n", all ? "SONUC: BASARILI" : "SONUC: BASARISIZ");
     return all ? 0 : 1;
 }

@@ -133,6 +133,7 @@ public final class CoreTest {
         check(RenderProps.parse(rp).percent() == 100, "bozuk olcek %100");
 
         SafeNetTest.run(CoreTest::check);
+        FairPlayTest.run(CoreTest::check);  // v6.3
 
         String lib = System.getProperty("hybridengine.native");
         if (lib == null) return;
