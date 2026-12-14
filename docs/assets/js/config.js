@@ -5,7 +5,7 @@ window.PPL_CONFIG = {
 
   // URL of the Cloudflare Worker in bridge/ (for example "https://ppl-build.<account>.workers.dev").
   // Empty = the live build button shows "Coming soon" and points to the build-from-source guide.
-  bridgeUrl: "",
+  bridgeUrl: "https://ppl-build.ppl-build-bridge.workers.dev",
 
   // Cloudflare Turnstile site key (public). Empty = no bot check on the page (the worker still requires one if
   // its TURNSTILE_SECRET is set).

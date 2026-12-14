@@ -16,7 +16,7 @@ PER_IP_HOUR = "2"
 # Rate-limit counters (hashed IPs, 1 hour TTL). Create with: npx wrangler kv namespace create RATE
 [[kv_namespaces]]
 binding = "RATE"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "7c3e1507109e4bcbae77087dbb67ddb4"
 
 # Secrets (never in this file):
 #   npx wrangler secret put GH_TOKEN          fine-grained token: Photon-Pulse-Launcher + PPL-Android only, "Actions: Read and write"
