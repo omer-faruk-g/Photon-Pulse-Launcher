@@ -10,7 +10,7 @@ namespace hl {
 
 // Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
 inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
-inline constexpr const char* kLauncherVersion = "v6.4.0";
+inline constexpr const char* kLauncherVersion = "v6.5.0";
 
 struct Config {
     std::string mcDir;            // .minecraft kökü (libraries, assets, versions)
@@ -70,6 +70,7 @@ struct Config {
     // v5.0 grafik arka ucu (gfx_select.h): auto | vulkan | opengl, tüm kategoriler için tek ayar.
     std::string graphicsBackend = "auto";
     bool        hudBackend = true;  // HUD'da "Backend: Vulkan / OpenGL" satırı
+    bool        autoUpdate = true;  // v6.5 otomatik güncelleme (updater.h); launcher.json "autoUpdate": false kapatır
     bool        fairPlay = false;   // v6.3 PPL Fair-Play: LAN'a açılan dünyada adil oyun kilidi (varsayılan kapalı)
     std::string gfxVulkanBad;   // Vulkan'ın açılışta çöktüğü sürücünün anahtarı (Otomatik bu sürücüde OpenGL kullanır)
     std::vector<std::string> gfxDisabled;  // PPL'in grafik seçimi için kenara aldığı jar'lar (Sodium/Iris/VulkanMod)

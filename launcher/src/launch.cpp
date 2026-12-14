@@ -259,6 +259,7 @@ bool config_load(Config& c, std::string& err) {
     if (c.graphicsBackend != "vulkan" && c.graphicsBackend != "opengl") c.graphicsBackend = "auto";
     c.gfxVulkanBad = j["gfxVulkanBad"].str();
     c.hudBackend = !(j["hudBackend"].type == Json::Bool && !j["hudBackend"].b);
+    c.autoUpdate = !(j["autoUpdate"].type == Json::Bool && !j["autoUpdate"].b);  // v6.5: yalnızca açık false kapatır
     c.fairPlay = j["fairPlay"].type == Json::Bool && j["fairPlay"].b;  // yalnızca açık true açar
     for (const Json& g : j["gfxDisabled"].a)
         if (!g.str().empty() && g.str().find_first_of("/\\") == std::string::npos) c.gfxDisabled.push_back(g.str());
@@ -326,6 +327,7 @@ bool config_save(const Config& cur) {
     s += "  \"graphicsBackend\": \"" + json_escape(c.graphicsBackend) + "\",\n";
     s += "  \"gfxVulkanBad\": \"" + json_escape(c.gfxVulkanBad) + "\",\n";
     s += std::string("  \"hudBackend\": ") + (c.hudBackend ? "true" : "false") + ",\n";
+    s += std::string("  \"autoUpdate\": ") + (c.autoUpdate ? "true" : "false") + ",\n";
     s += std::string("  \"fairPlay\": ") + (c.fairPlay ? "true" : "false") + ",\n";
     s += "  \"gfxDisabled\": [";
     for (std::size_t i = 0; i < c.gfxDisabled.size(); ++i)

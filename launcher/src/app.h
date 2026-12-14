@@ -36,6 +36,7 @@
 #include "benchcard.h"
 #include "benchwatch.h"
 #include "guard.h"
+#include "updater.h"
 
 namespace hl {
 
@@ -115,6 +116,7 @@ struct App {
     std::string lastCard;        // son kaydedilen kart
     void (*wakeFn)() = nullptr;  // main.cpp: glfwPostEmptyEvent
     GuardUi guard;         // v6.3 PPL Guard (Güvenlik sekmesi)
+    Updater upd;           // v6.5 otomatik güncelleme (Ayarlar > Genel > Güncellemeler)
     std::string joinAddr;  // bir sonraki başlatmada doğrudan bağlanılacak sunucu (host:port); başlatınca silinir
 
     fs::path user_dir() const { return category_mods_dir(cfg); }
@@ -635,6 +637,8 @@ bool theme_preview(const char* id, int theme, int accent, bool selected, ImVec2 
 void accent_swatches(App& a);
 // v6.3 PPL Guard (page_guard.cpp)
 void page_guard(App& a);
+void update_card(App& a);  // v6.5 page_update.cpp: Ayarlar > Genel
+void update_hint(App& a);  // v6.5: hazır güncelleme şeridi (Oyna)
 void guard_stop(App& a);                    // oyun başlarken: süren taramayı durdur (oyun sırasında 0 yük)
 void guard_drop(App& a, const char* path);  // Güvenlik sayfası açıkken pencereye bırakılan yol
 // v4.1 Katalog Pazarı

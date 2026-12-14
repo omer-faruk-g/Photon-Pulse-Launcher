@@ -126,6 +126,7 @@ void job_status(App& a) {
 namespace {
 
 void play_main(App& a) {
+    update_hint(a);  // v6.5: indirilmiş güncelleme hazırsa
     theme_hint(a);  // v6.3 öncesi kullanıcıya bir kez "yeni görünüm" şeridi
     hero_card(a);   // vitrin: kategori, rozetler, OYNA, Hızlı Sunucu Girişi
     job_status(a);

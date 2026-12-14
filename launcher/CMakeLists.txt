@@ -46,7 +46,8 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cp
   src/benchcard.cpp src/benchwatch.cpp src/page_analysis.cpp src/mrpack.cpp
   src/catalog.cpp src/catalog_install.cpp src/catalog_pack.cpp src/page_market.cpp src/ui_packwiz.cpp
   src/gfx_select.cpp src/gfx_probe.cpp src/gfx_apply.cpp src/secure.cpp
-  src/guard.cpp src/quarantine.cpp src/page_guard.cpp src/page_lan.cpp src/ui_hero.cpp src/ui_sidepanel.cpp src/gfx_profile.cpp src/page_profile.cpp)
+  src/guard.cpp src/quarantine.cpp src/page_guard.cpp src/page_lan.cpp src/ui_hero.cpp src/ui_sidepanel.cpp src/gfx_profile.cpp src/page_profile.cpp
+  src/updater.cpp src/page_update.cpp)
 # v5.0: Vulkan yoklaması native motorla aynı kod (loader dinamik yüklenir, Vulkan bağlantı bağımlılığı yok).
 set(GFX_NATIVE ../native/src/gfx/vk_loader.cpp ../native/src/gfx/vk_backend.cpp ../native/src/gfx/gl_backend.cpp
   ../native/src/gfx/backend_router.cpp)
@@ -293,12 +294,23 @@ else()
   target_link_libraries(security_test PRIVATE dl Threads::Threads)
 endif()
 
+# Birim testi (ağ yok, sahte ağ): v6.5 otomatik güncelleme.
+add_executable(updater_test tests/updater_test.cpp src/updater.cpp src/engine_inst.cpp src/launch.cpp src/category.cpp
+  src/versions.cpp src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/props.cpp)
+target_include_directories(updater_test PRIVATE src "${TP}/stb")
+target_compile_options(updater_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(updater_test PRIVATE shell32 winhttp)
+else()
+  target_link_libraries(updater_test PRIVATE dl Threads::Threads)
+endif()
+
 # v6.2: secure.cpp (yol/adres/komut denetimleri, günlük maskesi) her test hedefinde.
 foreach(t modscan_test crashdoc_test)  # modscan bağımlılık indirmesi artık SHA-512 de doğrular
   target_sources(${t} PRIVATE src/sha512.cpp)
 endforeach()
 foreach(t viaproto_test crypto_test modscan_test vtscan_test modstore_test crashdoc_test social_test hub_e2e skinlib_test
           datadir_test ui_test theme_test category_test benchcard_test gfx_select_test mrpack_test catalog_test security_test
-          guard_test)
+          guard_test updater_test)
   target_sources(${t} PRIVATE src/secure.cpp)
 endforeach()

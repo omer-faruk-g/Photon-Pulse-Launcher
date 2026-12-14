@@ -191,6 +191,7 @@ void page_perf(App& a) {
 void page_settings(App& a) {
     page_header(T("Ayarlar"), T("Arayüz, dil, oyun yolları ve mod güvenliği."));
     theme_card(a);
+    update_card(a);  // v6.5
     card_begin("##yollar", T("Yollar"), T("Java ve oyun yolları. Değerler kurulumda otomatik yazılır. Yalnızca gerekirse değiştir."));
     auto path_row = [](const char* label, const char* id, char* buf, std::size_t n) {
         row(label);

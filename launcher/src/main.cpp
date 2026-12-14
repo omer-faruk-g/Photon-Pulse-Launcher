@@ -44,7 +44,7 @@ void on_drop(GLFWwindow*, int count, const char** paths) {
 
 } // namespace
 
-// Test modları: --dry-run (oyun komutunu launcher_dryrun.txt'ye yazar, başlatmaz),
+// Test modları: --dry-run (oyun komutunu launcher_dryrun.txt'ye yazar, başlatmaz), --update-check / --update-apply (v6.5),
 // --shot <png> <sekme 0-7> [--accent aurora|sage|photon|emerald|ruby|violet] [--theme carbon|obsidian] [--welcome 0-2] (1 = Görünüm, 4 = Modlar, 6 = Arkadaşlar, 7 = Katalog Pazarı) (birkaç kare çizip ekran görüntüsünü kaydeder ve çıkar).
 static int dry_run() {
     Config c;
@@ -141,6 +141,12 @@ int main(int argc, char** argv) {
     int shotTab = 0;
     for (int i = 1; i < argc; ++i) {
         if (std::strcmp(argv[i], "--dry-run") == 0) return dry_run();
+        if (std::strcmp(argv[i], "--update-check") == 0) return hl::upd_cli_check();  // v6.5
+        if (std::strcmp(argv[i], "--update-apply") == 0) {  // v6.5: hazır güncellemeyi kurar, başlatmaz
+            const bool ok = hl::upd_apply_at_start(argc, argv, false);
+            std::printf("%s\n", ok ? "guncelleme kuruldu" : "kurulacak guncelleme yok ya da kurulamadi (update.log)");
+            return ok ? 0 : 1;
+        }
         if (std::strcmp(argv[i], "--gfx-probe") == 0 && i + 1 < argc) return hl::gfx_probe_child(hl::P(argv[i + 1]));  // v5.0
         if (std::strcmp(argv[i], "--watch") == 0) return bg_watch_main();
         if (std::strcmp(argv[i], "--install") == 0 && i + 2 < argc) return install_cli(argv[i + 1], argv[i + 2]);
@@ -158,6 +164,11 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--size") == 0 && i + 1 < argc) std::sscanf(argv[i + 1], "%dx%d", &winW, &winH);  // --shot ile
         if (std::strcmp(argv[i], "--resize") == 0 && i + 1 < argc) std::sscanf(argv[i + 1], "%dx%d", &resizeW, &resizeH);  // --shot: 4. karede pencere boyutu değişir
     }
+    // v6.5: hazırlanmış güncelleme varsa pencere açılmadan kurulur ve yeni sürüm başlatılır.
+    if (!shot && hl::upd_apply_at_start(argc, argv)) return 0;
+    const char* updatedTo = nullptr;
+    for (int i = 1; i + 1 < argc; ++i)
+        if (std::strcmp(argv[i], "--updated") == 0) updatedTo = argv[i + 1];
     hl::migrate_generated_files();  // v6.1: eski sürümlerin exe yanına bıraktığı günlükler veri klasörüne
     if (!glfwInit()) return 1;
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
@@ -210,6 +221,9 @@ int main(int argc, char** argv) {
     app.load_held();
     app.watch.wake = [] { glfwPostEmptyEvent(); };
     app.wakeFn = [] { glfwPostEmptyEvent(); };  // v4.0 kart izleyicisi  // oyun kapanınca döngü uyansın (çökme doktoru + çizimi sürdür)
+    if (updatedTo) app.add(std::string("Güncellendi: ") + hl::kLauncherName + " v" + updatedTo + " kuruldu.");
+    if (shot) app.upd.load_state();
+    else app.upd.start(app.cfg.autoUpdate, [] { return g_app->watch.running() > 0; }, [] { glfwPostEmptyEvent(); });
     crash_check_previous(app);  // launcher kapalıyken oluşan çökme raporu
     gfx_start_probe(app);  // v5.0: Vulkan yoklaması (alt süreç, arka planda)
     const std::string lang = langArg ? langArg : app.cfg.language;
@@ -296,6 +310,7 @@ int main(int argc, char** argv) {
         }
         glfwSwapBuffers(win);
     }
+    app.upd.stop();
     social_stop(app);  // LAN paylaşımı: modemdeki port eşlemesini sil
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
