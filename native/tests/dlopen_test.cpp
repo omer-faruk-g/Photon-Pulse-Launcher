@@ -18,7 +18,11 @@ int main(int argc, char** argv) {
         "Java_com_hybridengine_NativeBridge_controllerStop", "Java_com_hybridengine_NativeBridge_hwBoost",
         "Java_com_hybridengine_NativeBridge_renderProbe",  "Java_com_hybridengine_NativeBridge_bgStart",
         "Java_com_hybridengine_NativeBridge_bgStop",       "Java_com_hybridengine_NativeBridge_shutdown",
-        "Java_com_hybridengine_NativeBridge_createShortcut", "Java_com_hybridengine_NativeBridge_gfxSelect"};
+        "Java_com_hybridengine_NativeBridge_createShortcut", "Java_com_hybridengine_NativeBridge_gfxSelect",
+        // v7.1 hibrit Vulkan (desteksiz platformda saplama) + pil
+        "Java_com_hybridengine_NativeBridge_vktInit",      "Java_com_hybridengine_NativeBridge_vktFrame",
+        "Java_com_hybridengine_NativeBridge_vktUpload",    "Java_com_hybridengine_NativeBridge_vktStats",
+        "Java_com_hybridengine_NativeBridge_powerStatus"};
     int fail = 0;
     for (const char* s : kSyms)
         if (!dlsym(h, s)) {

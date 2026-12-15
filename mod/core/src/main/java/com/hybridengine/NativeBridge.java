@@ -63,6 +63,35 @@ public final class NativeBridge {
      */
     public static native int cull(ByteBuffer frustum, ByteBuffer boxes, int count, ByteBuffer mask);
 
+    /** v7.1 pil: (prizde ? 1 : 0) &lt;&lt; 8 | yüzde; -1 bilinmiyor/pil yok (yalnızca Windows'ta dolu). */
+    public static native int powerStatus();
+
+    // ---- v7.1 hibrit Vulkan arazi hattı (native/src/vkt/vkt_jni.cpp). Hepsi render thread'inden (GL bağlamı). ----
+    /** vktInit flags: GL semaforu olsa da CPU çiti; CPU (yazılım) Vulkan sürücüsüne izin. */
+    public static final int VKT_FENCE = 1, VKT_SOFTWARE = 2;
+    /** vktFrame parametre tamponu (bayt) ve vktStats çıktı tamponu (bayt). */
+    public static final int VKT_FRAME_BYTES = 160, VKT_STATS_BYTES = 80;
+    /** Native hat bu platformda yok (macOS/Android ya da glslang'sız derleme). */
+    public static final int VKT_UNSUPPORTED = -100;
+
+    /**
+     * Vulkan cihazını açar ve GL paylaşımını hazırlar. glGetProcAddress: GLFW.Functions.GetProcAddress.
+     * cacheDir: VkPipelineCache klasörü (UTF-8). out: direct buffer, sıfır sonlu JSON (neden, cihaz, VRAM...).
+     * Dönüş: 0 hazır; &gt;0 InitCode; -3 GL paylaşımı yok; {@link #VKT_UNSUPPORTED}.
+     */
+    public static native int vktInit(long glGetProcAddress, String cacheDir, int flags, ByteBuffer out);
+    public static native void vktShutdown();
+    /** uv: count x (u0 v0 u1 v1) float, yerel bayt sırası. */
+    public static native int vktSprites(ByteBuffer uv, int count, float shrinkU, float shrinkV);
+    public static native int vktAtlas(int width, int height, int levels);
+    /** data: FacePacker.writeUpload yerleşimi (8 bayt hizalı direct buffer). Dönüş 0 ya da -hata. */
+    public static native int vktUpload(long key, int ox, int oy, int oz, ByteBuffer data, int nPal, int nCompact, int nWide);
+    public static native boolean vktRemove(long key);
+    public static native void vktClear();
+    /** O an bağlı FBO'ya Vulkan arazisini bindirir. params: {@link #VKT_FRAME_BYTES}. */
+    public static native int vktFrame(ByteBuffer params, int glAtlas, int glLight, boolean atlasDirty);
+    public static native int vktStats(ByteBuffer out);
+
     /** {@link SpscRing} tamponundaki yayınlanmış kayıtları C++'ta tüketir. Dönüş: kayıt sayısı, &lt;0 hata. */
     public static native int ringDrain(ByteBuffer ring);
 

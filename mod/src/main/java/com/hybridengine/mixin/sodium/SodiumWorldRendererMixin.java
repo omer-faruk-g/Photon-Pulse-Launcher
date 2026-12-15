@@ -16,6 +16,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -28,6 +29,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(value = SodiumWorldRenderer.class, remap = false)
 public abstract class SodiumWorldRendererMixin {
+    @Shadow
+    private FogParameters lastFogParameters;
+
+    // v7.1 hibrit Vulkan arazi: Sodium'un opak geçişinden önce Vulkan'ın çizdiği tam küp yüzleri ana hedefe bindirilir
+    // (renk + derinlik); Sodium kalan geometriyi aynı derinliğe karşı üstüne çizer. Hat kapalıyken tek bir dal.
+    @Inject(method = "drawChunkLayer", at = @At("HEAD"))
+    private void hybridengine$vktFrame(ChunkSectionLayerGroup group, ChunkRenderMatrices m, double x, double y, double z,
+                                       CallbackInfo ci) {
+        if (group == ChunkSectionLayerGroup.OPAQUE) com.hybridengine.vkt.VktTerrain.frame(m, x, y, z, lastFogParameters);
+    }
+
     @Inject(method = "drawChunkLayer", at = @At("TAIL"))
     private void hybridengine$hiz(ChunkSectionLayerGroup group, ChunkRenderMatrices m, double x, double y, double z,
                                   CallbackInfo ci) {

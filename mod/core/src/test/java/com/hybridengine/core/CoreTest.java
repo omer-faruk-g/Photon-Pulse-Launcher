@@ -74,9 +74,143 @@ public final class CoreTest {
         check(Json.q("a\"b\\c\n").equals("\"a\\\"b\\\\c\\n\"") && Json.num(1.5).equals("1.500") && Json.num(Double.NaN).equals("0"), "json");
         check(CoreConfig.validCommand("/hub") && !CoreConfig.validCommand("hub") && !CoreConfig.validCommand("/ x"), "komut dogrulama");
         gfx(dir);
+        facePacker();
+        governor();
         System.out.println("core: " + (fail == 0 ? "tum testler gecti" : "BASARISIZ") + " (" + fail + " hata)");
         System.exit(fail == 0 ? 0 : 1);
     
+    }
+
+    private static Governor.Sample smp(long sec, double avg, double low1, boolean battery, double temp, double heap) {
+        return new Governor.Sample(sec, avg, low1, 1000 / Math.max(1, avg), Double.NaN, battery ? 55 : 90, battery, temp, heap,
+                144, 0, 0, false);
+    }
+
+    /** v7.1 donanım bekçisi: pil, ısı (histerezis), uyarlanır hedef, düşük RAM, darboğaz. */
+    private static void governor() {
+        Governor g = new Governor();
+        g.step(smp(0, 200, 190, false, Double.NaN, 40));
+        check(g.cap == 0 && g.health.contains("prizde"), "v7.1 bekci: normalde sinir yok");
+        g.step(smp(1, 200, 190, true, Double.NaN, 40));
+        check(g.cap == 30 && g.capReason.equals("pil") && g.bottleneck.startsWith("CPU/GPU") == false, "v7.1 bekci: pilde 30 FPS");
+        g.batteryGuard = false;
+        g.step(smp(2, 200, 190, true, 91, 40));
+        check(g.cap == 30 && g.capReason.equals("isi"), "v7.1 bekci: 90 C ustu 30 FPS");
+        g.step(smp(3, 200, 190, true, 85, 40));
+        check(g.cap == 30, "v7.1 bekci: 85 C'de sicak kalir (histerezis)");
+        g.step(smp(4, 200, 190, true, 79, 40));
+        check(g.cap == 0, "v7.1 bekci: 80 C alti sinir kalkar");
+        Governor a = new Governor();
+        for (int i = 0; i < 3; i++) a.step(smp(10 + i, 240, 60, false, Double.NaN, 40));
+        check(a.cap == 85 && a.capReason.startsWith("uyarlanir"), "v7.1 uyarlanir hedef: takilmada %1 dusuk x1.4 (" + a.cap + ")");
+        for (int i = 0; i < 10; i++) a.step(smp(20 + i, 85, 80, false, Double.NaN, 40));
+        check(a.cap == 98, "v7.1 uyarlanir hedef: kararli 10 sn sonra %15 gevser (" + a.cap + ")");
+        boolean act = false;
+        for (int i = 0; i < 3; i++) act |= a.step(smp(40 + i, 85, 80, false, Double.NaN, 92));
+        boolean again = a.step(smp(44, 85, 80, false, Double.NaN, 92)) || a.step(smp(45, 85, 80, false, Double.NaN, 92))
+                || a.step(smp(46, 85, 80, false, Double.NaN, 92));
+        check(act && !again, "v7.1 dusuk RAM: 3 sn sonra bir kez, 60 sn araliklarla");
+        Governor b = new Governor();
+        b.adaptive = false;
+        b.step(new Governor.Sample(1, 100, 90, 10, 9.5, -1, false, Double.NaN, 30, 60, 900, 4000, false));
+        check(b.bottleneck.startsWith("GPU") && b.health.contains("VRAM 900/4000"), "v7.1 darbogaz: GPU, saglik VRAM");
+        b.step(new Governor.Sample(2, 100, 90, 10, 3.0, -1, false, Double.NaN, 30, 60, 0, 0, false));
+        check(b.bottleneck.startsWith("CPU"), "v7.1 darbogaz: CPU");
+    }
+
+    /** v7.1 hibrit Vulkan arazi paketleyicisi: native pack.h ile aynı bitler, tanıma ve ret nedenleri. */
+    private static void facePacker() {
+        int[] ao = {0, 1, 2, 3};
+        long c = FacePacker.encodeCompact(15, 0, 7, 5, 12345, 6, 3, 200, 10, 15, ao);
+        check(c == 0x688FAC87981CD70FL, "v7.1 kompakt paket altin deger (pack_test ile ayni)");
+        long[] w = new long[2];
+        FacePacker.encodeWide(15, 0, 7, 5, 12345, 6, 3, 200, new int[] {160, 160, 33, 160}, new int[] {240, 240, 240, 7}, ao, w, 0);
+        check(w[0] == 0x00688C87981CD70FL && w[1] == 0x07A0F021F0A0F0A0L, "v7.1 genis paket altin deger");
+
+        float[] shade = {0.5F, 1.0F, 0.8F, 0.8F, 0.6F, 0.6F};
+        int[] white = {-1, -1, -1, -1};
+        int[] light = {0xF000F0, 0xF000F0, 0xF000F0, 0xF000F0};
+        float su0 = 0.25F, sv0 = 0.5F, su1 = 0.3125F, sv1 = 0.5625F;
+        // Tüm yönler x 4 başlangıç köşesi: blok (3,4,5) yüzü, CCW (dışarıdan); UV köşeleri köşe sırasıyla.
+        int okAll = 0;
+        for (int dir = 0; dir < 6; dir++)
+            for (int rot = 0; rot < 4; rot++) {
+                FacePacker.Section s = new FacePacker.Section();
+                float[] pos = new float[12], uv = new float[8], br = new float[4];
+                for (int i = 0; i < 4; i++) {
+                    int k = (i + rot) & 3;
+                    int sx = k == 1 || k == 2 ? 1 : 0, tx = k >= 2 ? 1 : 0;
+                    int[] b = FacePacker.BASE[dir], u = FacePacker.U[dir], v = FacePacker.V[dir];
+                    pos[3 * i] = 3 + b[0] + sx * u[0] + tx * v[0];
+                    pos[3 * i + 1] = 4 + b[1] + sx * u[1] + tx * v[1];
+                    pos[3 * i + 2] = 5 + b[2] + sx * u[2] + tx * v[2];
+                    int ab = FacePacker.orientUv(dir, k);  // yön = dir (0-5) olsun
+                    uv[2 * i] = (ab >> 1) == 0 ? su0 : su1;
+                    uv[2 * i + 1] = (ab & 1) == 0 ? sv0 : sv1;
+                    br[i] = 0.6F * shade[dir];
+                }
+                int r = FacePacker.tryAdd(s, pos, white, br, uv, light, su0, sv0, su1, sv1, 77, 1, shade);
+                long q = s.nCompact == 1 ? s.compact[0] : 0;
+                boolean ok = r == FacePacker.COMPACT && q == FacePacker.encodeCompact(3, 4, 5, dir, 77, dir, 1, 0, 15, 15,
+                        new int[] {2, 2, 2, 2});
+                if (ok) okAll++;
+                else System.out.println("  yon " + dir + " dondurme " + rot + ": " + r + " " + Long.toHexString(q));
+            }
+        check(okAll == 24, "v7.1 6 yon x 4 baslangic kosesi tanindi (24/" + okAll + ")");
+
+        // MC UP yüzü (FaceInfo sırası) + vanilla UV; ters sarım = üstteki bloğun alt yüzü.
+        FacePacker.Section s = new FacePacker.Section();
+        float[] up = {0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0};
+        float[] uvUp = {su0, sv0, su0, sv1, su1, sv1, su1, sv0};
+        float[] br = {1, 1, 0.8F, 1};
+        int[] lt = {0x500020, 0x500020, 0x500030, 0x500020};  // köşe başına farklı -> geniş
+        check(FacePacker.tryAdd(s, up, white, br, uvUp, lt, su0, sv0, su1, sv1, 5, 0, shade) == FacePacker.WIDE
+                && s.nWide == 1 && (s.wide[0] >>> 12 & 7) == FacePacker.UP && (s.wide[0] & 0xFFF) == 0, "v7.1 MC ust yuzu (genis paket)");
+        float[] down = {1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 0};
+        check(FacePacker.tryAdd(s, down, white, new float[] {0.5F, 0.5F, 0.5F, 0.5F}, uvUp, light, su0, sv0, su1, sv1, 5, 0, shade)
+                == FacePacker.COMPACT && (s.compact[0] >>> 12 & 7) == FacePacker.DOWN && (s.compact[0] >>> 4 & 15) == 1, "v7.1 ters sarim = ust blogun alt yuzu");
+        // Retler
+        float[] slab = {0, 0.5F, 0, 0, 0.5F, 1, 1, 0.5F, 1, 1, 0.5F, 0};
+        check(FacePacker.tryAdd(s, slab, white, br, uvUp, light, su0, sv0, su1, sv1, 5, 0, shade) == FacePacker.R_SHAPE, "v7.1 yarim blok reddedilir");
+        float[] big = {0, 1, 0, 0, 1, 2, 2, 1, 2, 2, 1, 0};
+        check(FacePacker.tryAdd(s, big, white, br, uvUp, light, su0, sv0, su1, sv1, 5, 0, shade) == FacePacker.R_SHAPE, "v7.1 2x2 dortgen reddedilir");
+        float[] out = {16, 1, 0, 16, 1, 1, 17, 1, 1, 17, 1, 0};
+        check(FacePacker.tryAdd(s, out, white, br, uvUp, light, su0, sv0, su1, sv1, 5, 0, shade) == FacePacker.R_SHAPE, "v7.1 bolum disi reddedilir");
+        float[] uvHalf = {su0, sv0, su0, sv1, (su0 + su1) / 2, sv1, (su0 + su1) / 2, sv0};
+        check(FacePacker.tryAdd(s, up, white, br, uvHalf, light, su0, sv0, su1, sv1, 5, 0, shade) == FacePacker.R_UV, "v7.1 kismi UV reddedilir");
+        float[] uvTwist = {su0, sv0, su1, sv1, su0, sv1, su1, sv0};
+        check(FacePacker.tryAdd(s, up, white, br, uvTwist, light, su0, sv0, su1, sv1, 5, 0, shade) == FacePacker.R_UV, "v7.1 burkulmus UV reddedilir");
+        check(FacePacker.tryAdd(s, up, new int[] {-1, -1, -2, -1}, br, uvUp, light, su0, sv0, su1, sv1, 5, 0, shade) == FacePacker.R_COLOR, "v7.1 kose renkleri farkli reddedilir");
+        check(FacePacker.tryAdd(s, up, white, new float[] {0.7F, 1, 1, 1}, uvUp, light, su0, sv0, su1, sv1, 5, 0, shade) == FacePacker.R_AO, "v7.1 ara AO reddedilir");
+        check(FacePacker.tryAdd(s, up, white, br, uvUp, new int[] {0x10000F0, 0xF0, 0xF0, 0xF0}, su0, sv0, su1, sv1, 5, 0, shade) == FacePacker.R_LIGHT, "v7.1 255 ustu isik reddedilir");
+        check(FacePacker.tryAdd(s, up, white, br, uvUp, light, su0, sv0, su1, sv1, 1 << 15, 0, shade) == FacePacker.R_SPRITE, "v7.1 sprite sinir disi");
+        FacePacker.Section p = new FacePacker.Section();
+        int accepted = 0;
+        for (int i = 0; i < 300; i++) {
+            int col = 0xFF000000 | i;
+            if (FacePacker.tryAdd(p, up, new int[] {col, col, col, col}, br, uvUp, light, su0, sv0, su1, sv1, 5, 0, shade) > 0) accepted++;
+        }
+        check(accepted == 256 && p.paletteSize == 256 && p.rejects[-FacePacker.R_PALETTE] == 44, "v7.1 palet 256 renkle sinirli");
+        check(s.rejects[0] == 3 && s.rejects[-FacePacker.R_UV] == 2 && s.faces() == 2, "v7.1 ret sayaclari");
+
+        // JNI tamponu: [palet][8 hizalı][kompakt][geniş]
+        java.nio.ByteBuffer buf = java.nio.ByteBuffer.allocateDirect(FacePacker.uploadBytes(3, 2, 1));
+        int n = FacePacker.writeUpload(buf, new int[] {1, 2, 3}, 3, new long[] {10, 11}, 2, new long[] {20, 21}, 1);
+        java.nio.ByteBuffer r = buf.duplicate().order(java.nio.ByteOrder.nativeOrder());
+        check(n == 48 && n == buf.capacity() && r.getInt(8) == 3 && r.getLong(16) == 10 && r.getLong(24) == 11
+                && r.getLong(32) == 20 && r.getLong(40) == 21, "v7.1 yukleme tamponu yerlesimi");
+
+        // Hız: tahsissiz yol (1M yüz)
+        FacePacker.Section h = new FacePacker.Section();
+        long t0 = System.nanoTime();
+        int got = 0;
+        for (int i = 0; i < 1_000_000; i++) {
+            if ((i & 4095) == 0) h.reset();
+            got += FacePacker.tryAdd(h, up, white, br, uvUp, lt, su0, sv0, su1, sv1, 5, 0, shade) > 0 ? 1 : 0;
+        }
+        double ns = (System.nanoTime() - t0) / 1e6;
+        System.out.printf("     paketleyici: %.0f ns/yuz%n", ns);
+        check(got == 1_000_000, "v7.1 1M yuz paketlendi");
     }
 
     /** v5.0 grafik motoru: algılama, GL sürümü, Java kuralları, JSON okuma; -Dhybridengine.native=<lib> ile native eşleşmesi. */

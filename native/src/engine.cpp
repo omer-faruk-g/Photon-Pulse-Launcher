@@ -202,6 +202,19 @@ JNIEXPORT jint JNICALL Java_com_hybridengine_NativeBridge_createShortcut(JNIEnv*
 }
 
 // void bgStop(): izleme thread'ini durdurur, tüm kısılmış/askıdaki süreçleri geri alır.
+// v7.1 pil bekçisi: Windows GetSystemPowerStatus. Dönüş: (prizde ? 1 : 0) << 8 | yüzde; -1 bilinmiyor (masaüstü,
+// pil yok ya da Windows dışı: Linux'ta Java /sys/class/power_supply'ı kendisi okur).
+JNIEXPORT jint JNICALL Java_com_hybridengine_NativeBridge_powerStatus(JNIEnv*, jclass) {
+#ifdef _WIN32
+    SYSTEM_POWER_STATUS ps{};
+    if (!GetSystemPowerStatus(&ps) || ps.BatteryFlag == 128 || ps.BatteryFlag == 255 || ps.BatteryLifePercent > 100)
+        return -1;  // 128: pil yok, 255: bilinmiyor
+    return ((ps.ACLineStatus == 1 ? 1 : 0) << 8) | ps.BatteryLifePercent;
+#else
+    return -1;
+#endif
+}
+
 JNIEXPORT void JNICALL Java_com_hybridengine_NativeBridge_bgStop(JNIEnv*, jclass) {
     hybrid::bg_stop();
 }

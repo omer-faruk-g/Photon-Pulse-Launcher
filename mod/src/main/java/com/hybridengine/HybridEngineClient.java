@@ -121,6 +121,15 @@ public final class HybridEngineClient implements ClientModInitializer {
             hudText = "Hibrit Motor YUKLENEMEDI";
         }
 
+        try {  // v7.1 hibrit Vulkan arazi: seçim + Safe-Boot (cihaz ilk karede, GL bağlamıyla açılır)
+            if (shared != null) com.hybridengine.vkt.VktTerrain.init(dir);
+            HardwareWatch.init(dir.resolve("hybridengine.properties"));  // pil/ısı/uyarlanır FPS/düşük RAM/darboğaz
+            ClientTickEvents.END_CLIENT_TICK.register(HardwareWatch::tick);
+            WorldRenderEvents.START.register(ctx -> HardwareWatch.worldStart());
+            WorldRenderEvents.LAST.register(ctx -> HardwareWatch.worldEnd());
+        } catch (Throwable t) {
+            LOG.error("Hibrit Vulkan hazirlanamadi", t);
+        }
         LauncherInstaller.init(dir);  // motor yüklenemese de skin + tek seferlik launcher önerisi çalışır
         // v3.3 PvP HUD: yalnızca işaretli modüller (hepsi kapalıysa hud paketinden hiçbir sınıf yüklenmez).
         HudConfig hud = HudConfig.get();
@@ -170,6 +179,8 @@ public final class HybridEngineClient implements ClientModInitializer {
             ClientTickEvents.END_CLIENT_TICK.register(HybridEngineClient::onTick);  // ana menüde de çalışır
         }
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            com.hybridengine.vkt.VktTerrain.shutdown();  // v7.1: pipeline önbelleği + Safe-Boot bayrağı
+            if (sessionRdOriginal > 0) client.options.renderDistance().set(sessionRdOriginal);
             lod.restore(client.options);  // kullanıcının ayarları bizim düşürdüğümüz değerlerle kalmasın
             if (shared != null) {  // worker'ı durdurur, öncelik/zamanlayıcıyı geri bırakır
                 int m = NativeBridge.shutdown();
@@ -402,6 +413,19 @@ public final class HybridEngineClient implements ClientModInitializer {
         logStats(mc);
     }
 
+    /** v7.1 HardwareWatch: son 2 s'lik kare istatistikleri (FPS, %1 düşük ms...). false: henüz yok/kontrolcü kapalı. */
+    public static boolean frameStats(float[] out) {
+        return ctlState != null && !ctlFailed && NativeBridge.readStats(ctlState, out) != 0;
+    }
+
+    private static int sessionRdOriginal = -1;
+
+    /** v7.1 düşük RAM: görüş mesafesini yalnızca bu oturum için düşürür (çıkışta kullanıcının değeri geri yazılır). */
+    public static void sessionRenderDistance(Minecraft mc, int rd) {
+        if (sessionRdOriginal < 0) sessionRdOriginal = mc.options.renderDistance().get();
+        mc.options.renderDistance().set(rd);
+    }
+
     // 10 s'de bir log satırı (önce/sonra karşılaştırması için). Kare başına yalnızca bir int okuması.
     private static void logStats(Minecraft mc) {
         int seq = NativeBridge.statsSeq(ctlState);
@@ -609,6 +633,10 @@ public final class HybridEngineClient implements ClientModInitializer {
         out.add(hudLine2);
         out.add(hudBase);
         if (com.hybridengine.core.FeatureGate.ready()) out.add(com.hybridengine.core.FeatureGate.hudLine());
+        out.add(com.hybridengine.core.PipelineInfo.hudLine());  // v7.1 hat, elenen %, VRAM
+        out.add(com.hybridengine.vkt.VktTerrain.captureLine());
+        if (!com.hybridengine.core.PipelineInfo.bottleneck.isEmpty()) out.add("Darbogaz: " + com.hybridengine.core.PipelineInfo.bottleneck);
+        if (!com.hybridengine.core.PipelineInfo.health.isEmpty()) out.add("Donanim: " + com.hybridengine.core.PipelineInfo.health);
         if (FrameGen.enabled || PresentCap.active()) out.add(hudLine3);
         if (!GpuProfile.summary.isEmpty()) out.add(GpuProfile.summary);
         out.add(RenderScale.disableStars ? SKY_OFF : SKY_ON);

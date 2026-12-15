@@ -25,6 +25,8 @@ public final class CoreConfig {
     public final boolean hudFps, hudCps, hudPing, hudBackend;
     /** v5.0 launcher tercihi: "auto", "vulkan" ya da "opengl" (yalnızca rapor için; asıl seçim oyun ayarında). */
     public final String gfxPref;
+    /** v7.1 yerleşik grafik motoru: auto | hybridvk | opengl (launcher "Yerleşik Grafik Motoru" seçimi). */
+    public final String gfxEngine;
     public final Path dir;
 
     private static CoreConfig instance;
@@ -48,6 +50,8 @@ public final class CoreConfig {
         hudBackend = Boolean.parseBoolean(p.getProperty("hud.backend", "true").trim());
         String g = p.getProperty("gfx.backend", "auto").trim().toLowerCase(java.util.Locale.ROOT);
         gfxPref = g.equals("vulkan") || g.equals("opengl") ? g : "auto";
+        String e = p.getProperty("gfx.engine", "auto").trim().toLowerCase(java.util.Locale.ROOT);
+        gfxEngine = e.equals("hybridvk") || e.equals("opengl") ? e : "auto";
     }
 
     /** "/" + 1-100 yazdırılabilir karakter (launcher valid_quick_cmd ile aynı). */

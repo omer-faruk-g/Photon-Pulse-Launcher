@@ -27,6 +27,7 @@ final class BenchExport {
         sb.append(",\"avgFps\":").append(Json.num(s.avgFps())).append(",\"peakFps\":").append(Json.num(s.peakFps()));
         sb.append(",\"low1Fps\":").append(Json.num(s.low1Fps())).append(",\"frameMs\":").append(Json.num(s.frameMs()));
         sb.append(",\"seconds\":").append(Json.num(s.seconds())).append(",\"frames\":").append(s.frames());
+        PipelineInfo.appendJson(sb);  // v7.1: hat etiketi, elenen %, darboğaz, sağlık
         long n = sampler == null ? 0 : sampler.samples();
         sb.append(",\"samples\":").append(n).append(",\"mods\":[");
         if (sampler != null && n > 0) {
