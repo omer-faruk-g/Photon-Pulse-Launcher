@@ -11,6 +11,8 @@
 
 #include "gfx_probe.h"
 #include "gfx_select.h"
+#include "perf_args.h"
+#include <algorithm>
 #include "mrpack.h"
 
 using namespace hl;
@@ -73,6 +75,24 @@ static void probe_json() {
           "yoklama JSON");
     check(!gfx_probe_parse("bozuk", p) && !gfx_probe_parse("{}", p), "bozuk yoklama JSON reddedilir");
     check(gfx_probe_parse(R"({"status":100})", p) && !p.ok() && !gfx_probe_summary(p).empty(), "cokme durumu");
+    // v7.1 hibrit alanları
+    check(gfx_probe_parse(R"J({"status":0,"devices":1,"device":"RTX","hybrid":31,"hybridOk":true,"hybridText":"hazir"})J", p) &&
+              p.hybridOk && p.hybridText == "hazir", "v7.1 hibrit uygun");
+    check(gfx_probe_parse(R"J({"status":0,"devices":1,"device":"Intel"})J", p) && !p.hybridOk, "v7.1 eski yoklama: hibrit kapali");
+}
+
+static void perf() {
+    check(perf_bg_threads(0) == 0 && perf_bg_threads(1) == 1 && perf_bg_threads(8) == 4 && perf_bg_threads(32) == 8,
+          "v7.1 arka plan is parcacigi siniri");
+    Config c;
+    const auto a = perf_jvm_args(c, 12);
+    auto has = [&](const std::string& s) { return std::find(a.begin(), a.end(), s) != a.end(); };
+    check(has("-Dmax.bg.threads=6") && has("-XX:ParallelGCThreads=6") && has("-XX:ConcGCThreads=3"), "v7.1 JVM sinirlari");
+    check(!a.empty() && a[0].rfind("-Dhybridengine.vkcache=", 0) == 0 && a[0].find("vk_shader_cache") != std::string::npos,
+          "v7.1 VkPipelineCache klasoru veri dizininde");
+    check(perf_jvm_args(c, 0).size() == 1, "cekirdek bilinmiyor: yalnizca onbellek");
+    c.gpuHigh = false;
+    check(perf_apply_gpu_preference(c, "/usr/bin/java").empty(), "cift GPU kapali: dokunulmaz");
 }
 
 static void options(const fs::path& root) {
@@ -127,6 +147,7 @@ int main(int argc, char** argv) {
     fs::create_directories(root);
     plans();
     probe_json();
+    perf();
     options(root);
     mods(root);
     child();

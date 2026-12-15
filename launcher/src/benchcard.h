@@ -31,12 +31,22 @@ struct BenchResult {
     long long   samples = 0;  // analiz örnek sayısı (0: analiz kapalıydı)
     std::vector<ModCost> mods;  // en çok süre alandan aza
     std::vector<FramePoint> frametimes;  // v5.1, eskiden yeniye, en çok 1800 (30 dakika)
+    // v7.1: mod PipelineInfo alanları ("Hibrit Vulkan (arazi)" / "OpenGL (Sodium)" / "Native Vulkan").
+    std::string pipeline;
+    double      culledPct = -1;  // GPU/CPU ayıklama oranı (yoksa -1)
+    double      gainPct = 0;     // önceki OpenGL ölçümüne göre ortalama FPS farkı (bench_compare doldurur)
+    bool        hasGain = false;
 };
 
 // Mod dosyalarını okur (bench/*.json ve analysis/last.json aynı alan adlarını kullanır). Eksik alan boş kalır.
 bool bench_parse(const std::string& json, BenchResult& out, std::string& err);
 
 // Kart: 1200x630 PNG, seçili vurgu rengiyle (photon | emerald | ruby | violet). Emoji yok, yalnızca vektör şekiller.
+// v7.1: r OpenGL dışı bir hattaysa, aynı MC sürümündeki en yeni önceki OpenGL ölçümüne (benchJson'dan eski dosyalar)
+// göre FPS kazancını r.gainPct/hasGain'e yazar. Karşılaştırılacak ölçüm yoksa false.
+bool bench_compare(const fs::path& gameDir, const fs::path& benchJson, BenchResult& r);
+bool bench_is_opengl(const std::string& pipeline);
+
 bool bench_card_png(const BenchResult& r, const std::string& accent, const fs::path& out, std::string& err);
 
 // Bu bilgisayarın işlemci adı (Windows kayıt defteri / Linux /proc/cpuinfo); bulunamazsa "".

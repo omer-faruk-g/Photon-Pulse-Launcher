@@ -191,7 +191,40 @@ std::string fmt(double v, int dec) {
 // v5.1 Sakin Gece renkleri (kart her temada koyudur: paylaşılan görsel).
 const Rgb kBgC = hex(0x181A20), kCardC = hex(0x22252D), kTextC = hex(0xF4F1EA), kMutedC = hex(0x9A9EAA), kLine = hex(0x30333D);
 
+// v7.1: kartın "Grafik motoru" satırı: hat etiketi (varsa) + OpenGL'e göre kazanç.
+std::string engine_line(const BenchResult& r) {
+    std::string s = !r.pipeline.empty() ? r.pipeline
+                    : r.renderer.empty() ? std::string("-")
+                                         : r.renderer + (r.backendDetail.empty() ? "" : " (" + r.backendDetail + ")");
+    if (r.hasGain) {
+        char b[64];
+        std::snprintf(b, sizeof(b), "  %+.0f%% ", r.gainPct);
+        s += b, s += T("OpenGL'e göre");
+    }
+    return s;
+}
+
 } // namespace
+
+bool bench_is_opengl(const std::string& p) { return p.empty() || p.rfind("OpenGL", 0) == 0; }
+
+bool bench_compare(const fs::path& gameDir, const fs::path& benchJson, BenchResult& r) {
+    r.hasGain = false;
+    if (bench_is_opengl(r.pipeline) || r.avgFps <= 0) return false;
+    const std::string me = U(benchJson.filename());
+    const auto files = bench_new_files(gameDir, "");
+    for (auto it = files.rbegin(); it != files.rend(); ++it) {
+        if (U(it->filename()) >= me) continue;
+        std::string text, err;
+        BenchResult o;
+        if (!read_text(*it, text) || !bench_parse(text, o, err)) continue;
+        if (o.pipeline.empty() || !bench_is_opengl(o.pipeline) || o.avgFps <= 0) continue;  // v7.0 öncesi dosyalar hat yazmaz
+        if (!r.mc.empty() && o.mc != r.mc) continue;
+        r.gainPct = (r.avgFps / o.avgFps - 1.0) * 100.0, r.hasGain = true;
+        return true;
+    }
+    return false;
+}
 
 bool bench_parse(const std::string& json, BenchResult& r, std::string& err) {
     Json j;
@@ -208,6 +241,11 @@ bool bench_parse(const std::string& json, BenchResult& r, std::string& err) {
     r.avgFps = num("avgFps"), r.peakFps = num("peakFps"), r.low1Fps = num("low1Fps");
     r.frameMs = num("frameMs"), r.seconds = num("seconds"), r.samples = static_cast<long long>(num("samples"));
     if (r.frameMs <= 0 && r.avgFps > 0) r.frameMs = 1000.0 / r.avgFps;
+    r.pipeline = j["pipeline"].str();
+    if (j["culledPct"].type == Json::Num) {
+        const double c = j["culledPct"].num(-1);
+        r.culledPct = std::isfinite(c) && c >= 0 && c <= 100 ? c : -1;
+    }
     for (const Json& m : j["mods"].a) {
         ModCost c{m["id"].str(), m["name"].str(), m["ms"].num(0), m["share"].num(0)};
         if (c.id.empty() || !std::isfinite(c.ms) || c.ms < 0) continue;
@@ -280,8 +318,7 @@ bool bench_card_png(const BenchResult& r, const std::string& accentKey, const fs
         std::string value;
     } info[] = {{"GPU", r.gpu.empty() ? "-" : r.gpu}, {"CPU", r.cpu.empty() ? "-" : r.cpu},
                 {"Minecraft", r.mc.empty() ? std::string("-") : r.mc},
-                {T("Grafik motoru"), r.renderer.empty() ? std::string("-")
-                                                        : r.renderer + (r.backendDetail.empty() ? "" : " (" + r.backendDetail + ")")}};
+                {T("Grafik motoru"), engine_line(r)}};
     for (int i = 0; i < 4; ++i) {  // v5.0: dört satır (grafik motoru ayrı satırda)
         text(cv, bold, 16, 80, 486 + i * 26.f, kMutedC, info[i].label);
         text(cv, reg, 17, 200, 486 + i * 26.f, kTextC, info[i].value, 1.f, 480);

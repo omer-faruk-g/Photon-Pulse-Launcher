@@ -41,6 +41,7 @@ std::vector<BenchEvent> bench_process(const fs::path& gameDir, const std::string
             continue;
         }
         if (r.cpu.empty()) r.cpu = cpu_name();
+        bench_compare(gameDir, f, r);  // v7.1: hibrit hatta OpenGL'e göre kazanç
         if (!bench_card_png(r, accent, card, e.err)) {
             out.push_back(e);
             continue;
@@ -49,6 +50,11 @@ std::vector<BenchEvent> bench_process(const fs::path& gameDir, const std::string
         char b[160];
         std::snprintf(b, sizeof(b), "%.0f FPS ortalama, %.0f zirve", r.avgFps, r.peakFps);
         e.summary = b;
+        if (!r.pipeline.empty()) e.summary += ", " + r.pipeline;
+        if (r.hasGain) {
+            std::snprintf(b, sizeof(b), " (OpenGL'e göre %+.0f%%)", r.gainPct);
+            e.summary += b;
+        }
         if (!r.mods.empty()) {
             std::snprintf(b, sizeof(b), ", en çok: %s %.2f ms", r.mods[0].name.c_str(), r.mods[0].ms);
             e.summary += b;

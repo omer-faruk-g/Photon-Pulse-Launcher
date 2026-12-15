@@ -33,7 +33,7 @@ if(UNIX AND NOT APPLE)
   target_compile_options(imgui PRIVATE -include "${CMAKE_CURRENT_SOURCE_DIR}/src/glibc_compat.h")
 endif()
 
-set(SRC src/main.cpp src/json.cpp src/launch.cpp src/modpack.cpp src/platform.cpp src/props.cpp src/sha256.cpp src/skin.cpp
+set(SRC src/main.cpp src/json.cpp src/launch.cpp src/perf_args.cpp src/modpack.cpp src/platform.cpp src/props.cpp src/sha256.cpp src/skin.cpp
   src/bgwatch.cpp src/viaproto.cpp src/ui.cpp src/net.cpp src/vault.cpp
   src/app.cpp src/page_play.cpp src/page_perf.cpp src/versions.cpp src/modscan.cpp src/page_mods.cpp
   src/accounts.cpp src/page_accounts.cpp src/i18n.cpp src/sha512.cpp src/vtscan.cpp
@@ -88,7 +88,7 @@ target_compile_options(viaproto_test PRIVATE -O2 -Wall -Wextra)
 
 # Birim testi: kripto test vektörleri (RFC 8439, SHA-1, PBKDF2) + vault gidiş-dönüş + hesap deposu + dil önbelleği.
 add_executable(crypto_test tests/crypto_test.cpp src/sha256.cpp src/vault.cpp src/platform.cpp src/accounts.cpp
-  src/json.cpp src/net.cpp src/launch.cpp src/category.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
+  src/json.cpp src/net.cpp src/launch.cpp src/perf_args.cpp src/category.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
 add_dependencies(crypto_test i18n_gen)
 target_include_directories(crypto_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_compile_options(crypto_test PRIVATE -O2 -Wall -Wextra)
@@ -100,7 +100,7 @@ endif()
 
 # Birim testi: mod tarayıcısı (Fabric sürüm koşulları, sürüm seçimi, bağımlılık değerlendirmesi).
 add_executable(modscan_test tests/modscan_test.cpp src/modscan.cpp src/versions.cpp src/json.cpp src/net.cpp
-  src/sha256.cpp src/platform.cpp src/launch.cpp src/category.cpp src/props.cpp)
+  src/sha256.cpp src/platform.cpp src/launch.cpp src/perf_args.cpp src/category.cpp src/props.cpp)
 target_include_directories(modscan_test PRIVATE src "${TP}/stb")
 target_compile_options(modscan_test PRIVATE -O2 -Wall -Wextra)
 if(WIN32)
@@ -123,14 +123,14 @@ endif()
 # Birim testi (ağ yok): v3.3 Modrinth mağaza — arama/sürüm URL'leri, sürüm seçimi, SHA-512 doğrulamalı kurulum,
 # bağımlılık zinciri (döngü dahil), güncelleme eşlemesi (sahte Modrinth).
 add_executable(modstore_test tests/modstore_test.cpp src/modstore.cpp src/modscan.cpp src/versions.cpp src/sha512.cpp
-  src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/category.cpp src/props.cpp)
+  src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/perf_args.cpp src/category.cpp src/props.cpp)
 target_include_directories(modstore_test PRIVATE src "${TP}/stb")
 target_compile_options(modstore_test PRIVATE -O2 -Wall -Wextra)
 
 # Birim testi (ağ yok): v3.3 çökme doktoru — gerçek biçimli Fabric/Minecraft/JVM çıktılarında imza tanıma,
 # kaynak seçimi ve .disabled_by_ppl taşımaları; launcher.json HUD alanları gidiş-dönüş.
 add_executable(crashdoc_test tests/crashdoc_test.cpp src/crashdoc.cpp src/modscan.cpp src/versions.cpp src/sha256.cpp
-  src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/category.cpp src/props.cpp)
+  src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/perf_args.cpp src/category.cpp src/props.cpp)
 target_include_directories(crashdoc_test PRIVATE src "${TP}/stb")
 target_compile_options(crashdoc_test PRIVATE -O2 -Wall -Wextra)
 foreach(t modstore_test crashdoc_test)
@@ -144,7 +144,7 @@ endforeach()
 # arkadaş deposu (accounts.bin gidiş-dönüş, eski dosya uyumu) ve sunucu yanıtı ayrıştırma.
 add_executable(social_test tests/social_test.cpp src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp
   src/lanshare.cpp src/friends.cpp src/skinlib.cpp src/accounts.cpp src/vault.cpp src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp
-  src/launch.cpp src/category.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
+  src/launch.cpp src/perf_args.cpp src/category.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
 add_dependencies(social_test i18n_gen)
 target_include_directories(social_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_compile_options(social_test PRIVATE -O2 -Wall -Wextra)
@@ -156,7 +156,7 @@ endif()
 
 # Uçtan uca test (ağ: yalnızca yerel PPL Hub, server/): tools/test_hub.sh çalıştırır.
 add_executable(hub_e2e tests/hub_e2e.cpp src/friends.cpp src/skinlib.cpp src/invite.cpp src/accounts.cpp src/vault.cpp src/sha256.cpp
-  src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/category.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
+  src/json.cpp src/net.cpp src/platform.cpp src/launch.cpp src/perf_args.cpp src/category.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
 add_dependencies(hub_e2e i18n_gen)
 target_include_directories(hub_e2e PRIVATE src "${TP}/stb" "${CMAKE_CURRENT_BINARY_DIR}/gen")
 target_compile_options(hub_e2e PRIVATE -O2 -Wall -Wextra)
@@ -195,7 +195,7 @@ endif()
 # Birim testi (pencere/GPU yok): v5.1 görsel kimlik — kontrast, launcher.json göçü, zemin pikselleri, kare süresi
 # serisi, duraklatılmışken sıfır kare (ImGui bağlamı, arka uç yok) ve T() metinlerinde ';' yok.
 add_executable(theme_test tests/theme_test.cpp src/ui_palette.cpp src/ui_theme.cpp src/ui_fx.cpp src/ui_icons.cpp
-  src/benchcard.cpp src/i18n.cpp src/quickplay.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/versions.cpp
+  src/benchcard.cpp src/i18n.cpp src/quickplay.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/perf_args.cpp src/versions.cpp
   src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/props.cpp)
 add_dependencies(theme_test i18n_gen)
 target_include_directories(theme_test PRIVATE src "${TP}/stb" "${CMAKE_CURRENT_BINARY_DIR}/gen")
@@ -209,7 +209,7 @@ else()
 endif()
 
 # Birim testi (ağ yok): v4.0 kategoriler — göç, geçiş, launcher.json gidiş-dönüşü, HybridEngine jar eşitlemesi.
-add_executable(category_test tests/category_test.cpp src/quickplay.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/versions.cpp
+add_executable(category_test tests/category_test.cpp src/quickplay.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/perf_args.cpp src/versions.cpp
   src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/props.cpp)
 target_include_directories(category_test PRIVATE src)
 target_compile_options(category_test PRIVATE -O2 -Wall -Wextra)
@@ -234,7 +234,7 @@ endif()
 # Birim testi (ağ/GPU gerekmez): v5.0 grafik arka ucu — tercih/sürüm/yoklama tablosu, options.txt, VulkanMod tanıma,
 # --gfx-probe alt süreci (test ikilisi kendini çalıştırır; Vulkan varsa gerçek sürücü yoklanır).
 add_executable(gfx_select_test tests/gfx_select_test.cpp src/gfx_select.cpp src/gfx_probe.cpp ${GFX_NATIVE} src/mrpack.cpp
-  src/modscan.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/versions.cpp src/sha256.cpp src/sha512.cpp
+  src/modscan.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/perf_args.cpp src/versions.cpp src/sha256.cpp src/sha512.cpp
   src/json.cpp src/net.cpp src/platform.cpp src/props.cpp src/i18n.cpp)
 add_dependencies(gfx_select_test i18n_gen)
 target_include_directories(gfx_select_test PRIVATE src "${TP}/stb" "${CMAKE_CURRENT_BINARY_DIR}/gen")
@@ -260,7 +260,7 @@ else()
 endif()
 
 # Birim testi (ağ yok, sahte Modrinth): v4.0 .mrpack dışa aktarma — zip yazıcı, sürüm profili, index, overrides.
-add_executable(mrpack_test tests/mrpack_test.cpp src/mrpack.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/versions.cpp
+add_executable(mrpack_test tests/mrpack_test.cpp src/mrpack.cpp src/category.cpp src/engine_inst.cpp src/launch.cpp src/perf_args.cpp src/versions.cpp
   src/sha256.cpp src/sha512.cpp src/json.cpp src/net.cpp src/platform.cpp src/props.cpp)
 target_include_directories(mrpack_test PRIVATE src)
 target_compile_options(mrpack_test PRIVATE -O2 -Wall -Wextra)
@@ -273,7 +273,7 @@ endif()
 # Birim testi (ağ yok, sahte GitHub ve Modrinth): v4.1 Katalog Pazarı — biçim ve adres kuralları, manifest, index yedeği,
 # filtre, gönderim kodu, dört denetimli indirme, kategori oluşturma ve "Katalog için Paketle" taraması.
 add_executable(catalog_test tests/catalog_test.cpp src/catalog.cpp src/catalog_install.cpp src/catalog_pack.cpp src/category.cpp
-  src/launch.cpp src/versions.cpp src/engine_inst.cpp src/i18n.cpp src/sha256.cpp src/sha512.cpp src/json.cpp src/net.cpp
+  src/launch.cpp src/perf_args.cpp src/versions.cpp src/engine_inst.cpp src/i18n.cpp src/sha256.cpp src/sha512.cpp src/json.cpp src/net.cpp
   src/platform.cpp src/props.cpp)
 add_dependencies(catalog_test i18n_gen)
 target_include_directories(catalog_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")
@@ -288,7 +288,7 @@ endif()
 # Birim testi (ağ yok): v6.2 güvenlik duvarları — yol aşımı / Zip Slip, aygıt adları, adres ve yönlendirme politikası,
 # JVM bayrağı ve kısa komut süzgeci, günlük maskesi, sahte özetli katalog indirmesi, zip bombası.
 add_executable(security_test tests/security_test.cpp src/catalog.cpp src/catalog_install.cpp src/catalog_pack.cpp src/category.cpp
-  src/launch.cpp src/versions.cpp src/engine_inst.cpp src/i18n.cpp src/sha256.cpp src/sha512.cpp src/json.cpp src/net.cpp
+  src/launch.cpp src/perf_args.cpp src/versions.cpp src/engine_inst.cpp src/i18n.cpp src/sha256.cpp src/sha512.cpp src/json.cpp src/net.cpp
   src/platform.cpp src/props.cpp src/modpack.cpp src/modscan.cpp src/sockutil.cpp src/upnp.cpp)
 add_dependencies(security_test i18n_gen)
 target_include_directories(security_test PRIVATE src "${TP}/stb" "${CMAKE_CURRENT_BINARY_DIR}/gen")
@@ -299,8 +299,19 @@ else()
   target_link_libraries(security_test PRIVATE dl Threads::Threads)
 endif()
 
+# v7.1: HTTP Range ile kaldığı yerden indirme (yerel 127.0.0.1 mini sunucu; Windows'ta atlanır).
+add_executable(range_test tests/range_test.cpp src/net.cpp src/secure.cpp src/platform.cpp src/sha256.cpp src/json.cpp src/i18n.cpp)
+add_dependencies(range_test i18n_gen)
+target_include_directories(range_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_compile_options(range_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(range_test PRIVATE shell32 winhttp advapi32)
+else()
+  target_link_libraries(range_test PRIVATE dl Threads::Threads)
+endif()
+
 # Birim testi (ağ yok, sahte ağ): v6.5 otomatik güncelleme.
-add_executable(updater_test tests/updater_test.cpp src/updater.cpp src/engine_inst.cpp src/launch.cpp src/category.cpp
+add_executable(updater_test tests/updater_test.cpp src/updater.cpp src/engine_inst.cpp src/launch.cpp src/perf_args.cpp src/category.cpp
   src/versions.cpp src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/props.cpp)
 target_include_directories(updater_test PRIVATE src "${TP}/stb")
 target_compile_options(updater_test PRIVATE -O2 -Wall -Wextra)
@@ -311,7 +322,7 @@ else()
 endif()
 
 # Birim testi (Mac gerekmez): v7.0 macOS yolları, mimari, Mojang kuralları, Java platformu, güncelleme bildirimi.
-add_executable(macos_test tests/macos_test.cpp src/updater.cpp src/engine_inst.cpp src/launch.cpp src/category.cpp
+add_executable(macos_test tests/macos_test.cpp src/updater.cpp src/engine_inst.cpp src/launch.cpp src/perf_args.cpp src/category.cpp
   src/versions.cpp src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/props.cpp src/gfx_profile.cpp)
 target_include_directories(macos_test PRIVATE src "${TP}/stb")
 target_compile_options(macos_test PRIVATE -O2 -Wall -Wextra)

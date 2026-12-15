@@ -1,5 +1,6 @@
 // launch.cpp — bkz. launch.h. Sürüm JSON'u hem resmi ("value") hem TLauncher ("values") biçimini destekler.
 #include "launch.h"
+#include "perf_args.h"
 
 #include <cctype>
 #include <cstdint>
@@ -279,6 +280,14 @@ bool config_load(Config& c, std::string& err) {
     if (c.graphicsBackend != "vulkan" && c.graphicsBackend != "opengl") c.graphicsBackend = "auto";
     c.gfxVulkanBad = j["gfxVulkanBad"].str();
     c.hudBackend = !(j["hudBackend"].type == Json::Bool && !j["hudBackend"].b);
+    c.gfxEngine = j["gfxEngine"].str("auto");
+    if (c.gfxEngine != "hybridvk" && c.gfxEngine != "opengl") c.gfxEngine = "auto";
+    auto flag = [&](const char* k, bool def) {
+        const Json& v = j[k];
+        return v.type == Json::Bool ? v.b : def;
+    };
+    c.gpuHigh = flag("gpuHigh", true), c.zgc = flag("zgc", false);
+    c.perfAdaptive = flag("perfAdaptive", true), c.perfBattery = flag("perfBattery", true), c.perfVrr = flag("perfVrr", false);
     c.autoUpdate = !(j["autoUpdate"].type == Json::Bool && !j["autoUpdate"].b);  // v6.5: yalnızca açık false kapatır
     c.fairPlay = j["fairPlay"].type == Json::Bool && j["fairPlay"].b;  // yalnızca açık true açar
     for (const Json& g : j["gfxDisabled"].a)
@@ -288,10 +297,6 @@ bool config_load(Config& c, std::string& err) {
         for (auto& ch : v) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
         if (v.size() == 64 && v.find_first_not_of("0123456789abcdef") == std::string::npos) c.approvedMods.push_back(v);
     }
-    auto flag = [&](const char* k, bool def) {
-        const Json& v = j[k];
-        return v.type == Json::Bool ? v.b : def;
-    };
     c.hudFps  = flag("hudFps", true);
     c.hudCps  = flag("hudCps", false);
     c.hudPing = flag("hudPing", false);
@@ -347,6 +352,10 @@ bool config_save(const Config& cur) {
     s += "  \"graphicsBackend\": \"" + json_escape(c.graphicsBackend) + "\",\n";
     s += "  \"gfxVulkanBad\": \"" + json_escape(c.gfxVulkanBad) + "\",\n";
     s += std::string("  \"hudBackend\": ") + (c.hudBackend ? "true" : "false") + ",\n";
+    s += "  \"gfxEngine\": \"" + json_escape(c.gfxEngine) + "\",\n";
+    for (const auto& [k, v] : {std::pair<const char*, bool>{"gpuHigh", c.gpuHigh}, {"zgc", c.zgc}, {"perfAdaptive", c.perfAdaptive},
+                               {"perfBattery", c.perfBattery}, {"perfVrr", c.perfVrr}})
+        s += std::string("  \"") + k + "\": " + (v ? "true" : "false") + ",\n";
     s += std::string("  \"autoUpdate\": ") + (c.autoUpdate ? "true" : "false") + ",\n";
     s += std::string("  \"fairPlay\": ") + (c.fairPlay ? "true" : "false") + ",\n";
     s += "  \"gfxDisabled\": [";
@@ -505,9 +514,15 @@ bool build_command(const Config& c, const LaunchTarget& t, const Auth& auth, std
     }
     // G1 ayarları sürüm JSON'unun JVM argümanlarından sonra: aynı bayrak tekrar gelirse sonuncusu geçerli.
     // G1NewSizePercent deneysel bayraktır, UnlockExperimentalVMOptions ondan önce gelmeli.
-    for (const char* f : {"-XX:+UseG1GC", "-XX:MaxGCPauseMillis=10", "-XX:+UnlockExperimentalVMOptions",
-                          "-XX:G1NewSizePercent=20", "-XX:+AlwaysPreTouch"})
-        argv.push_back(f);
+    // v7.1: isteğe bağlı Generational ZGC (Java 21+; duraklamalar ~1 ms, biraz daha fazla RAM/CPU kullanır).
+    if (c.zgc && j["javaVersion"]["majorVersion"].num(21) >= 21) {
+        for (const char* f : {"-XX:+UseZGC", "-XX:+ZGenerational", "-XX:+AlwaysPreTouch"}) argv.push_back(f);
+    } else {
+        for (const char* f : {"-XX:+UseG1GC", "-XX:MaxGCPauseMillis=10", "-XX:+UnlockExperimentalVMOptions",
+                              "-XX:G1NewSizePercent=20", "-XX:+AlwaysPreTouch"})
+            argv.push_back(f);
+    }
+    for (auto& a : perf_jvm_args(c)) argv.push_back(std::move(a));
     // Ultra Benchmark (benchmark.skyOnly=true) ile açılışta LWJGL'nin çağrı başı kontrolleri kapatılır. Normal oyunda
     // eklenmez: kontrolsüz hatalı bir GL çağrısı okunur bir istisna yerine JVM çökmesi verir.
     Props rp;

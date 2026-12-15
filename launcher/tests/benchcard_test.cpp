@@ -73,6 +73,26 @@ int main(int argc, char** argv) {
     check(bench_card_path(root / "g", files[0]).filename() == "ppl-bench-20261212-104100.png", "kart dosya adi");
     std::printf("cpu: %s\n", cpu_name().c_str());
 
+    // v7.1: hat etiketi ve OpenGL'e göre kazanç
+    const fs::path g2 = root / "g2", bd = g2 / "hybridengine" / "bench";
+    write_text(bd / "20261215-100000.json", R"J({"mc":"1.21.8","avgFps":100,"pipeline":"OpenGL (Sodium)"})J");
+    write_text(bd / "20261215-101000.json", R"J({"mc":"1.21.7","avgFps":50,"pipeline":"OpenGL (Sodium)"})J");
+    write_text(bd / "20261215-102000.json", R"J({"mc":"1.21.8","avgFps":300})J");  // eski sürüm: hat yok, sayılmaz
+    write_text(bd / "20261215-110000.json", R"J({"mc":"1.21.8","avgFps":125,"pipeline":"Hibrit Vulkan (arazi)","culledPct":41.5})J");
+    BenchResult hy;
+    std::string ht;
+    check(read_text(bd / "20261215-110000.json", ht) && bench_parse(ht, hy, err) && hy.pipeline == "Hibrit Vulkan (arazi)" &&
+              hy.culledPct > 41 && hy.culledPct < 42, "v7.1 hat alanlari");
+    check(bench_compare(g2, bd / "20261215-110000.json", hy) && hy.hasGain && hy.gainPct > 24.9 && hy.gainPct < 25.1,
+          "v7.1 kazanc: ayni MC surumundeki onceki OpenGL olcumu (+25%)");
+    BenchResult o;
+    check(read_text(bd / "20261215-100000.json", ht) && bench_parse(ht, o, err) && !bench_compare(g2, bd / "20261215-100000.json", o) &&
+              !o.hasGain, "v7.1 OpenGL olcumu kendisiyle karsilastirilmaz");
+    BenchResult first = hy;
+    check(!bench_compare(g2, bd / "20261215-090000.json", first) && !first.hasGain, "v7.1 onceki OpenGL yok: kazanc yok");
+    check(bench_card_png(hy, "emerald", root / "hibrit.png", err), "v7.1 hibrit kart cizildi");
+    if (argc > 1) bench_card_png(hy, "emerald", std::string(argv[1]) + ".hibrit.png", err);
+
     fs::remove_all(root, ec);
     std::printf("benchcard: %s (%d hata)\n", g_fail ? "BASARISIZ" : "tum testler gecti", g_fail);
     return g_fail ? 1 : 0;

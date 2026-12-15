@@ -50,10 +50,17 @@ struct DeviceInfo {
     std::uint32_t driverVersion = 0;
     std::uint32_t type = 0;         // VkPhysicalDeviceType
     std::uint32_t caps = 0;
+    std::uint32_t hybrid = 0;       // v7.1 hibrit Vulkan arazi hattı ön koşulları (kHyb*)
     char name[256] = {};
     char driverName[256] = {};
     char driverInfo[256] = {};
 };
+
+// v7.1 hibrit Vulkan arazi hattı için cihaz bitleri (yoklama; asıl kapı oyunda GL eşleşmesiyle verilir).
+constexpr std::uint32_t kHybVk12 = 1U, kHybExtMemory = 2U, kHybExtSemaphore = 4U, kHybTransferQueue = 8U,
+                        kHybIndirectCount = 16U;
+constexpr std::uint32_t kHybRequired = kHybVk12 | kHybExtMemory;  // semafor yoksa CPU çiti (yavaş) ile çalışır
+const char* hybrid_text(std::uint32_t bits);  // "hazir" ya da eksik olanın Türkçe adı
 
 enum ProbeStatus : int {
     kProbeOk = 0,

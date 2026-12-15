@@ -33,6 +33,7 @@ cp "$WORK/HybridLauncher" "$OUT/"
 "$WORK/theme_test" | tail -n 1
 "$WORK/datadir_test" | tail -n 1
 "$WORK/security_test" | tail -n 1
+"$WORK/range_test" | tail -n 1
 "$WORK/updater_test" | tail -n 1
 "$WORK/macos_test" | tail -n 1
 "$WORK/guard_test" | tail -n 1

@@ -34,6 +34,8 @@ bool gfx_probe_parse(const std::string& json, GfxProbe& out) {
     out.driver = j["driver"].str();
     out.api = j["api"].str();
     out.driverInfo = j["driverInfo"].str();
+    out.hybridOk = j["hybridOk"].type == Json::Bool && j["hybridOk"].b;
+    out.hybridText = j["hybridText"].str();
     return true;
 }
 

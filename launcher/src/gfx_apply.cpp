@@ -183,8 +183,50 @@ void gfx_play_status(App& a) {
     hint(line.c_str());
 }
 
+// v7.1 Ayarlar > Performans: Yerleşik Grafik Motoru (hibrit Vulkan arazi, 1.21.7-1.21.8 + Sodium) ve donanım bekçisi.
+static void engine_card(App& a) {
+    GfxUi& s = ui_state();
+    card_begin("##motor", T("Yerleşik Grafik Motoru"),
+               T("Hibrit Vulkan: tam blok yüzlerini kendi Vulkan çizicimiz çizer (GPU'da eleme, tek dolaylı çizim), geri kalanını Sodium. Deneysel. Hata olursa oyun kendiliğinden OpenGL'e döner, çökme sonrası açılış güvenli kipte olur."));
+    const char* const names[] = {T("Otomatik"), T("Yerleşik Vulkan (hibrit)"), T("OpenGL")};
+    int cur = a.cfg.gfxEngine == "hybridvk" ? 1 : a.cfg.gfxEngine == "opengl" ? 2 : 0;
+    row(T("Grafik motoru"));
+    ImGui::SetNextItemWidth(kCtrlW);
+    if (ImGui::BeginCombo("##gfxeng", names[cur])) {
+        for (int i = 0; i < 3; ++i)
+            if (ImGui::Selectable(names[i], i == cur) && i != cur) {
+                a.cfg.gfxEngine = i == 1 ? "hybridvk" : i == 2 ? "opengl" : "auto";
+                config_save(a.cfg);
+            }
+        ImGui::EndCombo();
+    }
+    std::string probe = T("sürüyor");
+    if (s.probe.done()) {
+        const GfxProbe p = s.probe.result();
+        probe = p.ok() ? (p.hybridOk ? std::string(T("uygun")) + " (" + p.hybridText + ")"
+                                     : std::string(T("uygun değil")) + " (" + p.hybridText + ")")
+                       : gfx_probe_summary(p);
+    }
+    hint((std::string(T("Hibrit Vulkan yoklaması:")) + " " + probe).c_str());
+    hint(T("Otomatik bu sürümde OpenGL (Sodium) kullanır: hibrit hattın kazancı henüz gerçek donanımda ölçülmedi. Yalnızca 1.21.7-1.21.8 HybridEngine profilinde, Windows ve Linux'ta çalışır. macOS ve Android'de kapalı."));
+    bool changed = false;
+    row(T("Uyarlanır FPS hedefi"));
+    changed |= ImGui::Checkbox("##adapt", &a.cfg.perfAdaptive);
+    row(T("Pilde 30 FPS"));
+    changed |= ImGui::Checkbox("##bat", &a.cfg.perfBattery);
+    row(T("VRR sınırı (tazeleme - 3)"));
+    changed |= ImGui::Checkbox("##vrr", &a.cfg.perfVrr);
+    row(T("Çift GPU: yüksek performans"));
+    changed |= ImGui::Checkbox("##gpuhigh", &a.cfg.gpuHigh);
+    row(T("Düşük duraklamalı GC (ZGC)"));
+    changed |= ImGui::Checkbox("##zgc", &a.cfg.zgc);
+    if (changed) config_save(a.cfg);
+    card_end();
+}
+
 // Ayarlar > Performans: Grafik Arka Ucu seçicisi.
 void gfx_card(App& a) {
+    engine_card(a);
     GfxUi& s = ui_state();
     card_begin("##grafik", T("Grafik Arka Ucu"),
                T("Otomatik önerilir: 26.4 ve sonrasında sürücü uygunsa Vulkan, değilse OpenGL. HybridEngine oyundaki gerçek çiziciyi kendisi algılar."));

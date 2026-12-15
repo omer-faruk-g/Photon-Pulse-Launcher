@@ -31,6 +31,8 @@ struct Sink {
     std::size_t  limit = kNetMaxMemBody;
     std::size_t  got = 0;
     bool         tooBig = false;
+    long long    base = 0;   // v7.1 kaldığı yerden indirme: dosyada zaten olan bayt (Range)
+    Sha1         shaBase;    // o baytların özet durumu (yönlendirmede geri dönülür)
     bool write(const char* p, std::size_t n) {
         if (cancel && cancel->load()) return false;
         if (n > limit - got) return tooBig = true, false;
@@ -44,14 +46,15 @@ struct Sink {
     bool reset() {
         got = 0, tooBig = false;
         if (mem) mem->clear();
-        if (sha) sha->reset();
+        if (sha) *sha = shaBase;
         if (file) {
             std::fflush(file);
-            if (std::fseek(file, 0, SEEK_SET) != 0) return false;
 #ifdef _WIN32
-            if (_chsize_s(_fileno(file), 0) != 0) return false;
+            if (_chsize_s(_fileno(file), base) != 0) return false;
+            if (_fseeki64(file, base, SEEK_SET) != 0) return false;
 #else
-            if (ftruncate(fileno(file), 0) != 0) return false;
+            if (ftruncate(fileno(file), static_cast<off_t>(base)) != 0) return false;
+            if (fseeko(file, static_cast<off_t>(base), SEEK_SET) != 0) return false;
 #endif
         }
         return true;
@@ -369,24 +372,53 @@ bool http_download(const std::string& url, const fs::path& dst, const std::strin
     std::error_code ec;
     fs::create_directories(dst.parent_path(), ec);
     const fs::path tmp = dst.string() + ".part";
+    const std::size_t limit = p.maxBytes ? p.maxBytes : kNetMaxFileBody;
+    // v7.1 kaldığı yerden devam: önceki denemenin .part dosyası varsa (ağ kopması/iptal) Range ile kalan istenir.
+    const auto have = fs::exists(tmp, ec) ? fs::file_size(tmp, ec) : 0;
+    const long long base = (!ec && have > 0 && have < limit) ? static_cast<long long>(have) : 0;
 #ifdef _WIN32
-    FILE* f = _wfopen(tmp.wstring().c_str(), L"w+b");
+    FILE* f = _wfopen(tmp.wstring().c_str(), base ? L"r+b" : L"w+b");
 #else
-    FILE* f = std::fopen(tmp.c_str(), "w+b");
+    FILE* f = std::fopen(tmp.c_str(), base ? "r+b" : "w+b");
 #endif
     if (!f) {
         err = "Yazilamadi: " + U(tmp);
         return false;
     }
     Sha1 sha;
+    if (base) {  // var olan baytların özeti; sonra sona konumlan
+        char buf[1 << 16];
+        std::size_t n;
+        while ((n = std::fread(buf, 1, sizeof(buf), f)) > 0) sha.update(buf, n);
+#ifdef _WIN32
+        _fseeki64(f, base, SEEK_SET);
+#else
+        fseeko(f, static_cast<off_t>(base), SEEK_SET);
+#endif
+    }
     Sink s;
     s.file = f;
     s.sha = &sha;
+    s.shaBase = sha;
+    s.base = base;
     s.cancel = cancel;
-    s.limit = p.maxBytes ? p.maxBytes : kNetMaxFileBody;
-    const int st = follow("GET", url, nullptr, {}, s, err, p);
+    s.limit = limit - static_cast<std::size_t>(base);
+    std::vector<std::string> headers;
+    if (base) headers.push_back("Range: bytes=" + std::to_string(base) + "-");
+    const int st = follow("GET", url, nullptr, headers, s, err, p);
     std::fclose(f);
-    if (st < 200 || st >= 300) {
+    if (base && (st == 200 || st == 416)) {
+        // Sunucu aralığı desteklemiyor (tam dosya gönderdi) ya da .part geçersiz: baştan indir.
+        fs::remove(tmp, ec);
+        err.clear();
+        return http_download(url, dst, sha1, err, cancel, pol);
+    }
+    if (st == 0) {  // ağ hatası/iptal: .part kalır, bir sonraki deneme kaldığı yerden sürer
+        if (s.tooBig) fs::remove(tmp, ec);
+        if (err.empty()) err = "baglanti kesildi: " + url;
+        return false;
+    }
+    if (st < 200 || st >= 300 || (base && st != 206)) {
         if (err.empty()) err = "HTTP " + std::to_string(st) + ": " + url;
         fs::remove(tmp, ec);
         return false;

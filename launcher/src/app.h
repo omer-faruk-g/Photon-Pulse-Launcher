@@ -18,6 +18,7 @@
 #include "i18n.h"
 #include "job.h"
 #include "launch.h"
+#include "perf_args.h"
 #include "look.h"
 #include "modpack.h"
 #include "modscan.h"
@@ -512,6 +513,7 @@ struct App {
         if (t.home && !enforce_pack()) return;
         if (skin.changed) look_save(*this);
         if (t.home || !cfg.catLegacy) write_hud_props(*this);  // HUD, analiz ve kısa komut seçimleri (page_hud.cpp)
+        if (const std::string g = perf_apply_gpu_preference(cfg, argv.empty() ? "" : argv[0]); !g.empty()) add(g);  // v7.1
         gfx_on_launch(*this, t);  // v5.0: 26.4 grafik API ayarı (options.txt), çökme sonrası geri dönüş için rota
         // launcher.json'daki Ultra benchmark seçimi mod ayarına aktarılır (dosya elle değiştirilmiş olabilir).
         // Var olup okunamayan render.properties'e yazılmaz; dosya yoksa ve seçim kapalıysa mod varsayılanı zaten kapalı.

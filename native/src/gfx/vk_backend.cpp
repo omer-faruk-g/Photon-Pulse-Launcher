@@ -112,15 +112,26 @@ void read_device(vk::PFN_GetInstanceProcAddr gipa, vk::Instance inst, vk::Physic
         if (has_ext(exts, n, "VK_KHR_timeline_semaphore")) c |= kCapTimeline;
         if (has_ext(exts, n, "VK_KHR_dynamic_rendering")) c |= kCapDynRendering;
         if (has_ext(exts, n, "VK_KHR_swapchain")) c |= kCapSwapchain;
+#ifdef _WIN32
+        if (has_ext(exts, n, "VK_KHR_external_memory_win32")) out.hybrid |= kHybExtMemory;
+        if (has_ext(exts, n, "VK_KHR_external_semaphore_win32")) out.hybrid |= kHybExtSemaphore;
+#else
+        if (has_ext(exts, n, "VK_KHR_external_memory_fd")) out.hybrid |= kHybExtMemory;
+        if (has_ext(exts, n, "VK_KHR_external_semaphore_fd")) out.hybrid |= kHybExtSemaphore;
+#endif
+        if (has_ext(exts, n, "VK_KHR_draw_indirect_count")) out.hybrid |= kHybIndirectCount;
     }
+    if (maj > 1 || min >= 2) out.hybrid |= kHybVk12 | kHybIndirectCount;  // 1.2 çekirdeği (özellik oyunda denetlenir)
     vk::QueueFamilyProperties q[kMaxQueues];
     std::uint32_t qn = kMaxQueues;
     auto qfp = load<vk::PFN_GetPhysicalDeviceQueueFamilyProperties>(gipa, inst,
                                                                      "vkGetPhysicalDeviceQueueFamilyProperties");
     if (qfp) {
         qfp(pd, &qn, q);
-        for (std::uint32_t i = 0; i < qn && i < kMaxQueues; ++i)
+        for (std::uint32_t i = 0; i < qn && i < kMaxQueues; ++i) {
             if (q[i].queueFlags & 2U) c |= kCapCompute;
+            if ((q[i].queueFlags & 4U) && !(q[i].queueFlags & 3U)) out.hybrid |= kHybTransferQueue;  // yalnız transfer
+        }
     }
     if (is_software(out)) c |= kCapSoftware;
     if (is_mobile_gpu(out)) c |= kCapMobile;

@@ -18,6 +18,8 @@ struct GfxProbe {
     int         status = -1;  // -1 yapılmadı, 0 tamam, >0 native ProbeStatus, 100 alt süreç çöktü/zaman aşımı
     bool        software = false;
     std::string device, driver, api, driverInfo;
+    bool        hybridOk = false;  // v7.1 hibrit Vulkan arazi ön koşulları (Vulkan 1.2 + GL paylaşımı için dış bellek)
+    std::string hybridText;
     std::string key() const;  // sürücü değişince değişen anahtar (cihaz | sürücü | sürücü bilgisi)
     bool        ok() const { return status == 0; }
 };

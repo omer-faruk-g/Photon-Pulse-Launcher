@@ -97,6 +97,13 @@ int selection_json(const Selection& s, char* out, std::size_t cap) {
     return static_cast<int>(o.n);
 }
 
+const char* hybrid_text(std::uint32_t b) {
+    if (!(b & kHybVk12)) return "Vulkan 1.2 yok";
+    if (!(b & kHybExtMemory)) return "dis bellek (GL paylasimi) yok";
+    if (!(b & kHybExtSemaphore)) return "hazir (semafor yok: CPU citi, yavas)";
+    return (b & kHybTransferQueue) ? "hazir (ayri Transfer kuyrugu)" : "hazir";
+}
+
 int probe_json(const ProbeResult& p, char* out, std::size_t cap) {
     if (!out || cap == 0) return -1;
     Out o{out, cap};
@@ -115,6 +122,9 @@ int probe_json(const ProbeResult& p, char* out, std::size_t cap) {
         o.raw(",\"driverInfo\":");
         o.str(d.driverInfo);
         o.raw(",\"caps\":%u,\"software\":%s", d.caps, (d.caps & kCapSoftware) ? "true" : "false");
+        o.raw(",\"hybrid\":%u,\"hybridOk\":%s,\"hybridText\":", d.hybrid,
+              (d.hybrid & kHybRequired) == kHybRequired && !(d.caps & kCapSoftware) ? "true" : "false");
+        o.str((d.caps & kCapSoftware) ? "yazilim surucusu" : hybrid_text(d.hybrid));
     }
     o.raw("}");
     if (!o.ok) {
