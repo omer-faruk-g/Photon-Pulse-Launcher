@@ -1,0 +1,38 @@
+# v7.0 macOS CI: every push that touches C++ code builds and tests the Universal launcher, pplg and engine on
+# Apple Silicon (x86_64 slices are tested under Rosetta 2). No artifacts are kept (project rule: no binaries).
+name: ci-macos
+
+on:
+  push:
+    branches: [main]
+    paths: ["launcher/**", "native/**", "pplg/**", "tools/*macos*", "tools/fetch_third_party.sh", ".github/workflows/ci-macos.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    name: macOS Universal (build + tests)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: third_party
+          key: third-party-macos-${{ hashFiles('tools/fetch_third_party.sh') }}
+      - name: Third-party sources (pinned)
+        run: bash tools/fetch_third_party.sh
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21" }
+      - name: Engine (libhybridengine.dylib, arm64 + x86_64)
+        run: HYBRID_WORK="$RUNNER_TEMP/work" bash tools/build_native_macos.sh
+      - name: PPL Guard (pplg Universal)
+        run: HYBRID_WORK="$RUNNER_TEMP/work" bash tools/build_pplg_macos.sh
+      - name: HybridLauncher.app (Universal, unit tests, codesign verify)
+        run: HYBRID_WORK="$RUNNER_TEMP/work" bash tools/build_launcher_macos.sh

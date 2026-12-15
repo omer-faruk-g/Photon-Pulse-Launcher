@@ -146,4 +146,24 @@ assert.equal((await call("GET", `/build/${aid}?platform=ios`)).status, 400);
 j = await (await call("GET", "/latest?platform=android")).json();
 assert.equal(Object.keys(j.sums)[0], "PhotonPulseLauncher-6.2.0-arm64.apk");
 
-console.log("bridge worker: 9/9 OK");
+// 10. v7.0 macOS builds in the desktop repository with the desktop stages; "mac" stays rejected.
+astate.runs.forEach((x) => { x.status = "completed"; x.conclusion = "success"; });
+j = await (await call("POST", "/build", { platform: "macos" }, "6.6.6.6")).json();
+assert.equal(j.reused, false);
+const mrun = state.runs.find((x) => x.id === j.id);
+assert.equal(mrun.display_title, "PPL macos build");
+mrun.status = "in_progress"; mrun.run_started_at = new Date().toISOString();
+state.jobs[j.id] = [{ id: 11, name: "Launcher, PPL Guard (macOS Universal)", status: "in_progress", steps: [
+  { name: "HybridLauncher.app (Universal, unit tests)", status: "in_progress" }] }];
+let mj = await (await call("GET", `/build/${j.id}?platform=macos`)).json();
+assert.deepEqual([mj.stages.length, mj.stages[mj.stage]], [7, "launcher"]);
+mrun.status = "completed"; mrun.conclusion = "success";
+state.jobs[j.id] = [{ id: 12, name: "Package", status: "completed" }];
+state.annotations[12] = [{ title: "SHA256", message: "PhotonPulseLauncher-7.0.0-macos-universal.app.zip " + "c".repeat(64) }];
+state.artifacts[j.id] = [{ id: 77, name: "PPL-7.0.0-macos", expired: false, size_in_bytes: 10 }];
+mj = await (await call("GET", `/build/${j.id}?platform=macos`)).json();
+assert.deepEqual([mj.stages[mj.stage], mj.sums], ["ready", { "PhotonPulseLauncher-7.0.0-macos-universal.app.zip": "c".repeat(64) }]);
+assert.equal((await call("GET", `/download/${j.id}?platform=macos`)).headers.get("Location"), "https://blob.example/77?sig=x");
+assert.equal((await call("POST", "/build", { platform: "mac" }, "6.6.6.7")).status, 400);
+
+console.log("bridge worker: 10/10 OK");

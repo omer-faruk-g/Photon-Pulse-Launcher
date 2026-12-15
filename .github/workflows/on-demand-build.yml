@@ -10,7 +10,7 @@ on:
       platform:
         description: "Target platform"
         type: choice
-        options: [windows, linux]
+        options: [windows, linux, macos]
         default: windows
         required: true
 
@@ -115,6 +115,63 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
+  # v7.0 macOS (Apple Silicon runner): Universal libhybridengine.dylib (arm64 + x86_64; x86_64 tests run under Rosetta 2).
+  native-macos:
+    name: Native engine (macOS Universal)
+    if: inputs.platform == 'macos'
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: third_party
+          key: third-party-macos-${{ hashFiles('tools/fetch_third_party.sh') }}
+      - name: Third-party sources (pinned)
+        run: bash tools/fetch_third_party.sh
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21" }
+      - name: LuaJIT x2 + libhybridengine.dylib (engine tests, lipo)
+        run: HYBRID_WORK="$RUNNER_TEMP/work" bash tools/build_native_macos.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ondemand-tmp-native-macos
+          path: build/native-macos/libhybridengine.dylib
+          retention-days: 1
+          if-no-files-found: error
+
+  macos:
+    name: Launcher, PPL Guard (macOS Universal)
+    if: inputs.platform == 'macos'
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: third_party
+          key: third-party-macos-${{ hashFiles('tools/fetch_third_party.sh') }}
+      - name: Third-party sources (pinned)
+        run: bash tools/fetch_third_party.sh
+      - name: pplg Universal (pplg_test)
+        run: HYBRID_WORK="$RUNNER_TEMP/work" bash tools/build_pplg_macos.sh
+      - name: HybridLauncher.app (Universal, unit tests)
+        run: HYBRID_WORK="$RUNNER_TEMP/work" bash tools/build_launcher_macos.sh
+      # Artifacts lose Unix permissions, so the .app travels as a ditto zip (keeps the executable bit and the signature).
+      - name: Zip the .app
+        run: |
+          set -euo pipefail
+          ver=$(sed -n 's/.*kLauncherVersion = "v\([0-9.]*\)".*/\1/p' launcher/src/launch.h)
+          cd build/launcher-macos
+          ditto -c -k --keepParent PhotonPulseLauncher.app "PhotonPulseLauncher-$ver-macos-universal.app.zip"
+          ls -la *.app.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ondemand-tmp-macos
+          path: build/launcher-macos/*.app.zip
+          retention-days: 1
+          if-no-files-found: error
+
   linux:
     name: Launcher, PPL Guard (Linux)
     if: inputs.platform == 'linux'
@@ -145,8 +202,10 @@ jobs:
 
   mod:
     name: HybridEngine mod (Gradle)
-    needs: [native-linux, windows, linux]
-    if: always() && needs.native-linux.result == 'success' && (needs.windows.result == 'success' || needs.linux.result == 'success')
+    needs: [native-linux, windows, linux, native-macos, macos]
+    if: >-
+      always() && needs.native-linux.result == 'success' && (needs.windows.result == 'success' ||
+      needs.linux.result == 'success' || (needs.macos.result == 'success' && needs.native-macos.result == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
@@ -159,6 +218,9 @@ jobs:
       - name: engine.dll into place
         if: inputs.platform == 'windows'
         run: mkdir -p build/native && cp build/tmp-win/native/engine.dll build/native/engine.dll
+      - uses: actions/download-artifact@v8
+        if: inputs.platform == 'macos'
+        with: { name: ondemand-tmp-native-macos, path: build/native-macos }
       - name: Sodium (compile-only, SHA-512 from Modrinth)
         run: |
           set -euo pipefail
@@ -209,6 +271,34 @@ jobs:
           mkdir -p dist
           if [ "${{ inputs.platform }}" = windows ]; then
             cp tmp/ondemand-tmp-windows/launcher/HybridLauncher.exe tmp/ondemand-tmp-windows/launcher/pplg.exe dist/
+          elif [ "${{ inputs.platform }}" = macos ]; then
+            cp tmp/ondemand-tmp-macos/*.app.zip dist/
+            unzip -l dist/*.app.zip | grep -q 'Contents/MacOS/pplg' || { echo "pplg missing from the .app"; exit 1; }
+            unzip -o -q tmp/ondemand-tmp-mod/*.jar natives/macos/libhybridengine.dylib -d "$RUNNER_TEMP/jarcheck"
+            [ "$(od -An -N4 -tx1 "$RUNNER_TEMP/jarcheck/natives/macos/libhybridengine.dylib" | tr -d ' ')" = cafebabe ] \
+              || { echo "jar has no Universal libhybridengine.dylib"; exit 1; }
+            cat > dist/MACOS-KURULUM.txt <<'GUIDE'
+          Photon Pulse Launcher - macOS (Apple Silicon M1-M4 + Intel, Universal)
+
+          TR
+          1. PhotonPulseLauncher-*.app.zip dosyasina cift tikla, cikan PhotonPulseLauncher.app'i Uygulamalar'a surukle.
+          2. Ilk acilista macOS "Apple dogrulayamadi" der (uygulama ucretli Apple hesabiyla notarize edilmedi).
+             Sistem Ayarlari > Gizlilik ve Guvenlik > en altta "Yine de Ac" ye bas, sonra "Ac".
+             (Ya da Finder'da uygulamaya sag tikla > Ac.) Bu yalnizca ilk acilista gerekir.
+          3. Dogrulama: Terminal'de  shasum -a 256 PhotonPulseLauncher-*.app.zip hybridengine-*.jar
+             ve sonuclari SHA256SUMS.txt ile karsilastir.
+
+          EN
+          1. Double-click PhotonPulseLauncher-*.app.zip and drag PhotonPulseLauncher.app into Applications.
+          2. On first launch macOS says it cannot verify the developer (the app is not notarized with a paid Apple account).
+             System Settings > Privacy & Security > scroll down > "Open Anyway", then "Open".
+             (Or right-click the app in Finder > Open.) Only needed once.
+          3. Verify: in Terminal run  shasum -a 256 PhotonPulseLauncher-*.app.zip hybridengine-*.jar
+             and compare with SHA256SUMS.txt.
+
+          Requirements: macOS 11 Big Sur or newer. OpenGL is capped at 4.1 on macOS, so Hi-Z culling and frame
+          generation stay off; render scale and CAS work. Vulkan only through MoltenVK if you installed it.
+          GUIDE
           else
             cp tmp/ondemand-tmp-linux/HybridLauncher tmp/ondemand-tmp-linux/pplg dist/
             chmod +x dist/HybridLauncher dist/pplg
@@ -221,7 +311,11 @@ jobs:
           Built at: $(date -u +%Y-%m-%dT%H:%M:%SZ)
           Unsigned build. Compare SHA256SUMS.txt before running anything.
           INFO
-          (cd dist && sha256sum HybridLauncher* pplg* *.jar > SHA256SUMS.txt)
+          if [ "${{ inputs.platform }}" = macos ]; then
+            (cd dist && sha256sum *.app.zip *.jar > SHA256SUMS.txt)
+          else
+            (cd dist && sha256sum HybridLauncher* pplg* *.jar > SHA256SUMS.txt)
+          fi
           cat dist/SHA256SUMS.txt
           # The bridge reads these annotations to show the fingerprints on the website.
           while read -r sha file; do echo "::notice title=SHA256::$file $sha"; done < dist/SHA256SUMS.txt

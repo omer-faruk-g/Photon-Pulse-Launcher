@@ -1,7 +1,7 @@
 // PPL build bridge: a Cloudflare Worker between the website and GitHub Actions.
 // It holds the GitHub token (never sent to the browser), starts .github/workflows/on-demand-build.yml, reports
 // progress and redirects the browser to GitHub's short-lived signed download URL. See bridge/README.md.
-// Windows and Linux build in REPO (this repository), Android builds in ANDROID_REPO (PPL-Android); both repositories
+// Windows, Linux and macOS build in REPO (this repository), Android builds in ANDROID_REPO (PPL-Android); both repositories
 // carry a workflow file with the same name and the same run-name pattern.
 //
 // Routes:  POST /build {platform, turnstile}   GET /build/<runId>?platform=   GET /download/<runId>?platform=
@@ -14,7 +14,7 @@ const DESKTOP_STAGES = ["queued", "tools", "launcher", "engine", "mod", "package
 const DESKTOP_PERCENT = [3, 12, 35, 55, 75, 92, 100];
 const ANDROID_STAGES = ["queued", "tools", "jar", "apk", "package", "ready"];
 const ANDROID_PERCENT = [3, 15, 40, 70, 92, 100];
-const PLATFORMS = new Set(["windows", "linux", "android"]);
+const PLATFORMS = new Set(["windows", "linux", "macos", "android"]); // v7.0: macOS Universal (desktop repo)
 const repoFor = (env, platform) => (platform === "android" ? env.ANDROID_REPO || "omer-faruk-g/PPL-Android" : env.REPO);
 const REUSE_HOURS = 23; // artifacts live 24 h; leave a margin so a download never hits an expired file
 
