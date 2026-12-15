@@ -101,7 +101,8 @@ elseif(APPLE)
   set_target_properties(engine PROPERTIES OUTPUT_NAME "hybridengine" POSITION_INDEPENDENT_CODE ON
                         CXX_VISIBILITY_PRESET hidden C_VISIBILITY_PRESET hidden)
   target_link_libraries(engine PRIVATE ${CMAKE_DL_LIBS} Threads::Threads)
-  target_link_options(engine PRIVATE -Wl,-dead_strip -Wl,-undefined,error)
+  # Statik LuaJIT sembolleri gizli kalsın: yalnızca JNI girişleri dışa açılır (Linux'taki --exclude-libs karşılığı).
+  target_link_options(engine PRIVATE -Wl,-dead_strip -Wl,-undefined,error "-Wl,-exported_symbol,_Java_*")
 else()
   # libengine.so: yalnızca JNI sembolleri dışa açık (LuaJIT'in lua_* sembolleri başka kütüphanelerle çakışmasın).
   set_target_properties(engine PROPERTIES OUTPUT_NAME "engine" POSITION_INDEPENDENT_CODE ON
