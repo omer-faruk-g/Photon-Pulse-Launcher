@@ -97,7 +97,11 @@ static void test_loader_missing() {
     ProbeResult r = vk_probe(nullptr, "/yok/libvulkan-olmayan.so");
     CHECK(r.status == kProbeNoLoader);
 #ifndef _WIN32
+#ifdef __APPLE__
+    r = vk_probe(nullptr, "/usr/lib/libSystem.B.dylib");  // yüklenir ama vkGetInstanceProcAddr yok
+#else
     r = vk_probe(nullptr, "libm.so.6");  // yüklenir ama vkGetInstanceProcAddr yok
+#endif
     CHECK(r.status == kProbeNoEntry);
 #endif
 }

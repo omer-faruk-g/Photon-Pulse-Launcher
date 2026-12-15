@@ -35,7 +35,7 @@ for ARCH in arm64 x86_64; do
   ${RUN[@]+"${RUN[@]}"} "$B/cull_test" | tail -n 2
   ${RUN[@]+"${RUN[@]}"} "$B/ring_test" | tail -n 1
   ${RUN[@]+"${RUN[@]}"} "$B/controller_test" | tail -n 1
-  ${RUN[@]+"${RUN[@]}"} "$B/gfx_test" | tail -n 1
+  ${RUN[@]+"${RUN[@]}"} "$B/gfx_test" | grep -E "^FAIL|^gercek|^gfx_test:"
   ${RUN[@]+"${RUN[@]}"} "$B/dlopen_test" "$B/libhybridengine.dylib" | tail -n 1
   slices+=("$B/libhybridengine.dylib")
 done
