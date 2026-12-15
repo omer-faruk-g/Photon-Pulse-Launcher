@@ -43,6 +43,10 @@ echo "--- testler ---"
 "$B/gfx_test" | tail -n 2
 "$B/bgthrottle_test"
 "$B/dlopen_test" "$OUT/libengine.so"
+"$B/pack_test" | tail -n 1
+[[ -x "$B/arena_test" ]] && "$B/arena_test" | tail -n 1
+[[ -x "$B/vkcache_test" ]] && "$B/vkcache_test" | tail -n 1
+[[ -x "$B/vk_terrain_test" ]] && "$B/vk_terrain_test" | tail -n 1  # Vulkan 1.2 yoksa ATLANDI
 
 echo "--- bagimliliklar ---"
 objdump -p "$OUT/libengine.so" | grep NEEDED

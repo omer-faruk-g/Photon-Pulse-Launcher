@@ -22,3 +22,7 @@ fetch glfw   https://github.com/glfw/glfw     3.4
 fetch imgui  https://github.com/ocornut/imgui v1.91.9
 fetch stb    https://github.com/nothings/stb  21866938dc8288aec83f31bb02e655a0d3847cd7
 fetch yara   https://github.com/VirusTotal/yara f44a8958e88daa75d765a52a68876f2286d57a51  # v4.5.5 (BSD-3-Clause), PPL Guard
+# v7.1 hibrit Vulkan arazi hattı: yalnızca başlıklar (Apache-2.0/MIT). SPIR-V derleyicisi glslang (BSD-3 vd.) yalnızca
+# derleme makinesinde glslangValidator yoksa kullanılır (tools/build_glslang.*); oyuna/motora girmez.
+fetch Vulkan-Headers https://github.com/KhronosGroup/Vulkan-Headers v1.3.296
+fetch glslang        https://github.com/KhronosGroup/glslang        15.1.0

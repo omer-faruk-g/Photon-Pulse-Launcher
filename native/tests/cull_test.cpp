@@ -13,6 +13,7 @@
 #else
 // Linux: aligned_alloc (boyut hizanın katı olmalı; v6.4: maske boyutu 64'ün katı olmayabilir, yukarı yuvarlanır).
 static void* _aligned_malloc(std::size_t n, std::size_t a) { return std::aligned_alloc(a, (n + a - 1) / a * a); }
+static void _aligned_free(void* p) { std::free(p); }
 #endif
 
 #include "../src/cull.h"
@@ -250,6 +251,8 @@ int main() {
     std::printf("[6] gec uyanan isci + tampon degisimi (20000 tur): %s\n", ok6 ? "OK" : "BASARISIZ");
     cull_mt_shutdown();
 
+    for (int a = 0; a < kAxisCount; ++a) _aligned_free(b.axis[a]);  // v7.1 ASAN: sızıntı yok
+    _aligned_free(ma), _aligned_free(ms);
     const bool all = ok && ok2 && ok4 && ok5 && ok6;
     std::printf("%s\n", all ? "SONUC: BASARILI" : "SONUC: BASARISIZ");
     return all ? 0 : 1;

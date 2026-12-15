@@ -1,0 +1,72 @@
+#version 450
+// cull.comp — v7.1 GPU eleme: frustum + önceki karenin Hi-Z piramidi, yön (arka yüz) eleme ve indirect komut yazımı.
+#extension GL_GOOGLE_include_directive : require
+#include "common.glsl"
+layout(local_size_x = 64) in;
+
+struct DrawCmd { uint indexCount; uint instanceCount; uint firstIndex; int vertexOffset; uint firstInstance; };
+layout(std430, set = 0, binding = 10) writeonly buffer CmdC { DrawCmd cmdC[]; };
+layout(std430, set = 0, binding = 11) writeonly buffer CmdW { DrawCmd cmdW[]; };
+layout(std430, set = 0, binding = 12) buffer Counts { uint counts[]; };  // 0 C, 1 W, 2 görünür, 3 frustum, 4 Hi-Z
+layout(std430, set = 0, binding = 13) writeonly buffer SlotC { uint slotC[]; };
+layout(std430, set = 0, binding = 14) writeonly buffer SlotW { uint slotW[]; };
+layout(set = 0, binding = 15) uniform sampler2D hiz;
+
+bool hizOccluded(vec3 bmin, vec3 bmax) {
+    vec2 lo = vec2(1.0), hi = vec2(-1.0);
+    float nearest = 1.0;
+    for (int i = 0; i < 8; ++i) {
+        vec3 p = vec3((i & 1) != 0 ? bmax.x : bmin.x, (i & 2) != 0 ? bmax.y : bmin.y, (i & 4) != 0 ? bmax.z : bmin.z);
+        vec4 c = F.prevMvp * vec4(p, 1.0);
+        if (c.w <= 0.05) return false;  // kameranın arkasına taşan kutu: güvenli taraf, görünür say
+        vec3 n = c.xyz / c.w;
+        lo = min(lo, n.xy);
+        hi = max(hi, n.xy);
+        nearest = min(nearest, n.z * 0.5 + 0.5);
+    }
+    lo = clamp(lo * 0.5 + 0.5, 0.0, 1.0);
+    hi = clamp(hi * 0.5 + 0.5, 0.0, 1.0);
+    vec2 px = (hi - lo) * F.hizSize.xy;
+    float level = ceil(log2(max(max(px.x, px.y), 1.0)));
+    level = clamp(level, 0.0, float(F.info.z) - 1.0);
+    float far = max(max(textureLod(hiz, lo, level).r, textureLod(hiz, vec2(hi.x, lo.y), level).r),
+                    max(textureLod(hiz, vec2(lo.x, hi.y), level).r, textureLod(hiz, hi, level).r));
+    return nearest > far + 1e-5;
+}
+
+void main() {
+    uint slot = gl_GlobalInvocationID.x;
+    if (slot >= F.info.x) return;
+    uint base = slot * REC_WORDS;
+    if ((rec[base + REC_FLAGS] & 1u) == 0u) return;
+    ivec3 o = ivec3(int(rec[base]), int(rec[base + 1u]), int(rec[base + 2u]));
+    vec3 bmin = vec3(o - F.camInt.xyz) - F.camFrac.xyz;
+    vec3 bmax = bmin + vec3(16.0);
+
+    for (int i = 0; i < 6; ++i) {
+        vec4 pl = F.planes[i];
+        vec3 pv = vec3(pl.x >= 0.0 ? bmax.x : bmin.x, pl.y >= 0.0 ? bmax.y : bmin.y, pl.z >= 0.0 ? bmax.z : bmin.z);
+        if (dot(pl.xyz, pv) + pl.w < 0.0) { atomicAdd(counts[3], 1u); return; }
+    }
+    // Kamera kutuya çok yakınsa Hi-Z atlanır (yakın düzlem kırpması kutuyu yanlış gizlemesin).
+    bool inside = all(greaterThan(vec3(0.0), bmin - vec3(2.0))) && all(lessThan(vec3(0.0), bmax + vec3(2.0)));
+    if ((F.info.y & 1u) != 0u && !inside && hizOccluded(bmin, bmax)) { atomicAdd(counts[4], 1u); return; }
+    atomicAdd(counts[2], 1u);
+
+    // Yön eleme (Sodium getVisibleFaces ile aynı): +X yüzleri kamera.x > minX - 3 ise, -X kamera.x < maxX + 3 ise.
+    ivec3 cmin = o, cmax = o + ivec3(16);
+    ivec3 c = F.camInt.xyz;
+    bool vis[6] = bool[6](c.y < cmax.y + 3, c.y > cmin.y - 3, c.z < cmax.z + 3, c.z > cmin.z - 3,
+                          c.x < cmax.x + 3, c.x > cmin.x - 3);
+    for (uint s = 0u; s < 2u; ++s) {
+        for (uint d = 0u; d < 6u; ++d) {
+            uint r = base + REC_RANGES + 2u * (s * 6u + d);
+            uint n = rec[r + 1u];
+            if (n == 0u || !vis[d]) continue;
+            DrawCmd cmd = DrawCmd(6u, n, 0u, 0, rec[r]);
+            uint at = atomicAdd(counts[s], 1u);
+            if (at >= F.info.w) continue;
+            if (s == 0u) { cmdC[at] = cmd; slotC[at] = slot; } else { cmdW[at] = cmd; slotW[at] = slot; }
+        }
+    }
+}

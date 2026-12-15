@@ -1,0 +1,18 @@
+#version 450
+// hiz.comp — v7.1 Hi-Z piramidi: kaynak mip'in 2x2 (tek boyutta 3) bölgesinin en uzak derinliği (max).
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform sampler2D src;   // mip0 için derinlik eki, diğerleri önceki Hi-Z mip'i
+layout(set = 0, binding = 1, r32f) uniform writeonly image2D dst;
+layout(push_constant) uniform P { ivec2 srcSize; ivec2 dstSize; int copy; } pc;
+
+void main() {
+    ivec2 p = ivec2(gl_GlobalInvocationID.xy);
+    if (p.x >= pc.dstSize.x || p.y >= pc.dstSize.y) return;
+    if (pc.copy != 0) { imageStore(dst, p, vec4(texelFetch(src, p, 0).r)); return; }
+    ivec2 a = p * 2;
+    ivec2 b = min(a + ivec2(1) + ivec2(equal(p, pc.dstSize - 1)) * (pc.srcSize & 1), pc.srcSize - 1);
+    float m = 0.0;
+    for (int y = a.y; y <= b.y; ++y)
+        for (int x = a.x; x <= b.x; ++x) m = max(m, texelFetch(src, ivec2(x, y), 0).r);
+    imageStore(dst, p, vec4(m));
+}
