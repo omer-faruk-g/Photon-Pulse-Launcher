@@ -167,14 +167,14 @@ int cache_store(const char* dir, const CacheKey& k, const std::uint8_t* payload,
     std::vector<std::pair<fs::file_time_type, fs::path>> files;
     for (auto it = fs::directory_iterator(d, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) {
         const auto name = it->path().filename().string();
-        if (name.rfind("pc-", 0) == 0 && name.size() > 4 && name.compare(name.size() - 4, 4, ".bin") == 0) {
+        if (name.rfind("pc-", 0) == 0 && name.size() > 4 && name.compare(name.size() - 4, 4, ".bin") == 0 &&
+            it->path().filename() != p.filename()) {  // yeni yazılan her zaman kalır (eşit zaman damgalarında da)
             std::error_code e2;
             files.emplace_back(fs::last_write_time(it->path(), e2), it->path());
         }
     }
     std::sort(files.begin(), files.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
-    for (std::size_t i = static_cast<std::size_t>(kCacheKeep); i < files.size(); ++i)
-        if (files[i].second != p) fs::remove(files[i].second, ec);
+    for (std::size_t i = static_cast<std::size_t>(kCacheKeep) - 1; i < files.size(); ++i) fs::remove(files[i].second, ec);
     return kCacheOk;
 }
 

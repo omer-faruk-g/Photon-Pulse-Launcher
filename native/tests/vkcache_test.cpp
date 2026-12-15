@@ -40,7 +40,8 @@ static void spit(const fs::path& p, const std::vector<std::uint8_t>& d) {
 }
 
 int main() {
-    const fs::path dir = fs::temp_directory_path() / u8"ppl-vkcache-test-öğü";
+    // u8path: Windows'ta dar dize ANSI kod sayfasıyla çevrilir (ğ kaybolur); oyun yolu da Java'dan UTF-8 gelir.
+    const fs::path dir = fs::temp_directory_path() / fs::u8path("ppl-vkcache-test-\xC3\xB6\xC4\x9F\xC3\xBC");
     std::error_code ec;
     fs::remove_all(dir, ec);
     const std::string dirU8 = reinterpret_cast<const char*>(dir.u8string().c_str());
@@ -60,6 +61,7 @@ int main() {
 
     std::printf("[3] bozuk ozet -> silinir\n");
     auto raw = slurp(file);
+    if (raw.size() < 64) raw.resize(64);  // [2] başarısızsa çökme yerine HATA
     raw[raw.size() - 10] ^= 0x55;
     spit(file, raw);
     out.clear();
@@ -113,6 +115,7 @@ int main() {
         }
         int n = 0;
         for (auto& e : fs::directory_iterator(dir)) n += e.path().extension() == ".bin";
+        if (n != kCacheKeep) for (auto& e : fs::directory_iterator(dir)) std::printf("    %s\n", e.path().filename().string().c_str());
         CHECK(n == kCacheKeep);
         for (auto& e : fs::directory_iterator(dir)) CHECK(e.path().extension() != ".tmp");
     }

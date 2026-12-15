@@ -30,8 +30,11 @@ if [[ ! -f "$LJ/src/libluajit.a" ]]; then
   make -C "$LJ" -j"$(nproc)" BUILDMODE=static CFLAGS=-fPIC >/dev/null
 fi
 
+# v7.1: shader'lar SPIR-V'ye derlemede çevrilir; sistemde glslangValidator yoksa kaynaktan derlenir.
+command -v glslangValidator >/dev/null || bash "$ROOT/tools/build_glslang.sh"
 cmake -S "$ROOT/native" -B "$WORK/build" -DCMAKE_BUILD_TYPE=Release \
   -DJNI_INCLUDE="$JNI_INCLUDE" -DLUAJIT_LIB="$LJ/src/libluajit.a" >/dev/null
+grep -q '^HYBRID_VKT:BOOL=ON' "$WORK/build/CMakeCache.txt" || { echo "hibrit Vulkan hatti kapali kaldi (glslang/Vulkan-Headers)"; exit 1; }
 cmake --build "$WORK/build" -j"$(nproc)"
 
 B="$WORK/build"
