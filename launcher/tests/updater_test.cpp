@@ -126,7 +126,9 @@ int main() {
     CHECK(json_parse(run_json(repo, "windows", "dal"), j) && !upd_check_run(j, repo, "windows", err));
 
     // ---- parmak izleri ----
-    const std::string plat = upd_platform();
+    // v7.0: macOS yalnızca bildirir; indirme/kurma makinesi burada Linux adlarıyla sınanır, macOS akışı ayrıca.
+    const bool mac = upd_platform() == "macos";
+    const std::string plat = mac ? "linux" : upd_platform();
     CHECK(plat == "linux" || plat == "windows");
     const std::string L = plat == "windows" ? "HybridLauncher.exe" : "HybridLauncher", G = plat == "windows" ? "pplg.exe" : "pplg";
     const std::string jar = "hybridengine-9.9.0.jar";
@@ -163,6 +165,20 @@ int main() {
 
     // ---- uçtan uca (sahte ağ) ----
     const UpdEndpoints ep;  // varsayılan uçlar; ağ sahte
+    {  // macOS: yeni sürüm yalnızca bildirilir, köprüye istek ve hazırlık yok
+        Fake f;
+        f.get[ep.raw + "/" + repo + "/main/launcher/src/launch.h"] = {200, "kLauncherVersion = \"v9.9.0\";", ""};
+        UpdHooks hm;
+        hm.pollSeconds = 0;
+        const UpdStatus r = upd_run_once(f.net(), ep, "macos", "v6.4.0", base / "umac", hm);
+        CHECK(r.state == UpdState::Available && r.version == "9.9.0");
+        CHECK(f.posts.empty() && !fs::exists(base / "umac" / "staged", ec));
+    }
+    if (mac) {  // hazırlanan güncelleme platforma bağlı (upd_read_stage): macOS'ta Linux paketiyle sınanamaz
+        fs::remove_all(base, ec);
+        std::printf(g_fail ? "updater: %d hata\n" : "updater: tum testler gecti (%d hata)\n", g_fail);
+        return g_fail ? 1 : 0;
+    }
     const std::string rawMain = ep.raw + "/" + repo + "/main/launcher/src/launch.h";
     const std::string rawSha = ep.raw + "/" + repo + "/" + kSha40 + "/launcher/src/launch.h";
     const std::string runUrl = ep.api + "/repos/" + repo + "/actions/runs/777";

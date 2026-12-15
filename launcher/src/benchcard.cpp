@@ -229,9 +229,10 @@ bool bench_parse(const std::string& json, BenchResult& r, std::string& err) {
 bool bench_card_png(const BenchResult& r, const std::string& accentKey, const fs::path& out, std::string& err) {
     Font reg, bold;
     reg.load({"C:/Windows/Fonts/segoeui.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf",
-              "/usr/share/fonts/dejavu/DejaVuSans.ttf"});
+              "/usr/share/fonts/dejavu/DejaVuSans.ttf", "/System/Library/Fonts/Supplemental/Arial.ttf", "/Library/Fonts/Arial.ttf"});
     bold.load({"C:/Windows/Fonts/seguisb.ttf", "C:/Windows/Fonts/segoeuib.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-               "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"});
+               "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
+               "/System/Library/Fonts/Supplemental/Arial Bold.ttf", "/Library/Fonts/Arial Bold.ttf"});
     if (!reg.ok) return err = "yazı tipi bulunamadı (Segoe UI / DejaVu Sans)", false;
     if (!bold.ok) bold = reg;
     const Rgb acc = accent_rgb(accentKey), accHi = mixc(acc, hex(0xFFFFFF), 0.25f);

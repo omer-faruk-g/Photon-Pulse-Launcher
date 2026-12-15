@@ -27,7 +27,10 @@ TESTS=(viaproto_test crypto_test modscan_test vtscan_test modstore_test crashdoc
        updater_test macos_test guard_test gfx_profile_test)
 fail=0
 for t in "${TESTS[@]}"; do
-  if [[ -x "$WORK/$t" ]]; then (cd "$WORK" && "./$t" | tail -n 1) || { echo "HATA: $t"; fail=1; }; fi
+  if [[ -x "$WORK/$t" ]]; then
+    if out=$(cd "$WORK" && "./$t" 2>&1); then echo "$out" | tail -n 1
+    else echo "$out" | grep -E "^(HATA|FAIL|\[X\])" | head -n 20; echo "HATA: $t"; fail=1; fi
+  fi
 done
 if [[ "$(uname -m)" == arm64 ]] && arch -x86_64 /usr/bin/true 2>/dev/null; then  # Intel dilimi Rosetta 2 altında
   (cd "$WORK" && arch -x86_64 ./macos_test | tail -n 1 | sed 's/^/x86_64 (Rosetta): /') || fail=1
