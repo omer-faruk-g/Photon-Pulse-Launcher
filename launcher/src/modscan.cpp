@@ -580,7 +580,7 @@ bool open_folder(const fs::path& dir) {
 #ifdef _WIN32
     return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", dir.wstring().c_str(), nullptr, nullptr, SW_SHOWNORMAL)) > 32;
 #else
-    const std::string x = find_in_path("xdg-open");
+    const std::string x = opener_command();  // v7.0: macOS /usr/bin/open
     std::string err;
     return !x.empty() && spawn_detached({x, U(dir)}, dir, data_file("xdg-open.log"), err) > 0;
 #endif

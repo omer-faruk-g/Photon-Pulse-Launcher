@@ -24,7 +24,7 @@ constexpr const char* kRuntimeAll =
     "https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json";
 constexpr const char* kAssetBase = "https://resources.download.minecraft.net/";
 
-const char* runtime_platform() { return is_windows() ? "windows-x64" : "linux"; }
+const char* runtime_platform() { return mojang_runtime_platform(host_os(), host_arch()); }
 
 bool get_json(const std::string& url, Json& j, std::string& err) {
     HttpResult r = http_get(url);
@@ -148,6 +148,59 @@ bool install_vanilla(const fs::path& mc, const McVersion& v, Job& job, Json& vj,
     return fetch_all(items, job, err);
 }
 
+#ifndef _WIN32
+// v7.0 yedek yol: Mojang listesinde bu platform için Java yoksa Adoptium (Eclipse Temurin) JRE'si. Arşivin SHA-256'sı
+// Adoptium API'sinin verdiği özetle doğrulanır, sistemin tar'ı ile <runtime>/<bileşen>/<platform>/<bileşen> altına açılır.
+bool install_runtime_adoptium(const fs::path& mc, const std::string& component, Job& job, std::string& err) {
+    const int feature = adoptium_feature(component);
+    const std::string api = adoptium_api_url(feature, host_os(), host_arch());
+    if (api.empty()) {
+        err = "Bu platform icin Java bulunamadi: " + component;
+        return false;
+    }
+    job.stage("Java calisma ortami (Adoptium " + std::to_string(feature) + ")");
+    Json rel;
+    if (!get_json(api, rel, err)) return false;
+    const Json& pkg = rel.type == Json::Arr && !rel.a.empty() ? rel.a[0]["binary"]["package"] : Json();
+    const std::string link = pkg["link"].str(), sum = pkg["checksum"].str();
+    if (link.rfind("https://", 0) != 0 || sum.size() != 64) {
+        err = "Adoptium yaniti eksik: " + component;
+        return false;
+    }
+    const fs::path root = mc / "runtime" / component / runtime_platform() / component;
+    const fs::path tgz = mc / "runtime" / (component + "-adoptium.tar.gz");
+    std::error_code ec;
+    fs::create_directories(root, ec);
+    if (!http_download(link, tgz, "", err, &job.cancel)) return false;
+    if (sha256_file(tgz) != sum) {
+        fs::remove(tgz, ec);
+        err = "Adoptium Java SHA-256 uyusmuyor";
+        return false;
+    }
+    const std::string tar = find_in_path("tar").empty() ? std::string("/usr/bin/tar") : find_in_path("tar");
+    ProcHandle h = 0;
+    std::string e2;
+    // --strip-components=1: arşivin tek üst klasörü (jdk-21...-jre) atılır. Mutlak / ".." yollar tar tarafından reddedilir.
+    if (spawn_detached({tar, "-xzf", U(tgz), "-C", U(root), "--strip-components=1"}, root, data_file("runtime-tar.log"), e2,
+                       false, &h) <= 0) {
+        err = "tar baslatilamadi: " + e2;
+        return false;
+    }
+    int code = 1;
+    const bool waited = wait_process_for(h, 300000, code);
+    fs::remove(tgz, ec);
+    if (!waited || code != 0) {
+        err = "Java arsivi acilamadi (tar " + std::to_string(code) + ")";
+        return false;
+    }
+    if (runtime_java(mc, component).empty()) {
+        err = "Java kuruldu ama bulunamadi: " + U(root);
+        return false;
+    }
+    return true;
+}
+#endif
+
 bool install_runtime(const fs::path& mc, const std::string& component, Job& job, std::string& err) {
     if (!runtime_java(mc, component).empty()) return true;
     job.stage("Java calisma ortami: " + component);
@@ -155,8 +208,13 @@ bool install_runtime(const fs::path& mc, const std::string& component, Job& job,
     if (!get_json(kRuntimeAll, all, err)) return false;
     const Json& list = all[runtime_platform()][component.c_str()];
     if (list.type != Json::Arr || list.a.empty()) {
+#ifndef _WIN32
+        if (!safe_name(component)) return err = "Gecersiz Java bileseni: " + component, false;
+        return install_runtime_adoptium(mc, component, job, err);
+#else
         err = "Bu platform icin Java bulunamadi: " + component;
         return false;
+#endif
     }
     Json man;
     if (!get_json(list.a[0]["manifest"]["url"].str(), man, err)) return false;
@@ -289,9 +347,40 @@ bool version_install(const fs::path& mcDir, const std::string& mc, const std::st
     return true;
 }
 
+const char* mojang_runtime_platform(HostOs os, const std::string& arch) {
+    if (os == HostOs::Windows) return "windows-x64";
+    if (os == HostOs::MacOS) return arch == "arm64" ? "mac-os-arm64" : "mac-os";
+    return "linux";
+}
+
+int adoptium_feature(const std::string& component) {
+    if (component == "java-runtime-delta") return 21;
+    if (component == "java-runtime-gamma" || component == "java-runtime-gamma-snapshot" || component == "java-runtime-beta")
+        return 17;
+    if (component == "java-runtime-alpha") return 16;
+    if (component == "java-runtime-epsilon") return 25;
+    return 0;
+}
+
+std::string adoptium_api_url(int feature, HostOs os, const std::string& arch) {
+    if (feature <= 0 || os == HostOs::Windows) return {};
+    const char* a = arch == "arm64" ? "aarch64" : arch == "x86_64" ? "x64" : nullptr;
+    if (!a) return {};
+    return "https://api.adoptium.net/v3/assets/latest/" + std::to_string(feature) + "/hotspot?architecture=" + a +
+           "&image_type=jre&os=" + (os == HostOs::MacOS ? "mac" : "linux") + "&vendor=eclipse";
+}
+
 std::string runtime_java(const fs::path& mcDir, const std::string& component) {
     const char* exe = is_windows() ? "javaw.exe" : "java";
     std::error_code ec;
+    if (is_macos()) {
+        // Mojang mac paketi: jre.bundle/Contents/Home; Adoptium arşivi (üst klasör atılınca): Contents/Home.
+        const fs::path root = mcDir / "runtime" / P(component) / runtime_platform() / P(component);
+        for (const fs::path& p : {root / "jre.bundle" / "Contents" / "Home" / "bin" / "java",
+                                  root / "Contents" / "Home" / "bin" / "java", root / "bin" / "java"})
+            if (fs::exists(p, ec)) return U(p);
+        return {};
+    }
     // Resmi launcher Türkçe yerel ayarda klasörü noktasız ı ile ("w" U+0131 "ndows") adlandırabiliyor.
     const char* const plats[] = {runtime_platform(), "windows", "w\xC4\xB1ndows"};
     for (int i = 0; i < (is_windows() ? 3 : 1); ++i) {

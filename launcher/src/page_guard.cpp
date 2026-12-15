@@ -161,8 +161,17 @@ void report_card(App& a, const GuardReport& r) {
     ImGui::EndGroup();
     if (!r.err.empty()) ImGui::TextColored(kWarn, "%s", r.err.c_str());
     for (int i = 0; i < static_cast<int>(r.findings.size()); ++i) finding_card(a, r.findings[static_cast<std::size_t>(i)], i);
+    if (!r.downloaded.empty()) {  // v7.0 macOS: tehdit değil, yalnızca kaynak bilgisi
+        ImGui::Dummy(ImVec2(0, 6));
+        ImGui::TextDisabled("%zu %s", r.downloaded.size(),
+                            T("dosya internetten indirilmiş (macOS karantina işareti). Tehdit sayılmaz, kaynağını kontrol et."));
+        for (std::size_t i = 0; i < r.downloaded.size() && i < 8; ++i)
+            ImGui::TextDisabled("  %s  (%s)", fs::path(P(r.downloaded[i].first)).filename().string().c_str(),
+                                r.downloaded[i].second.c_str());
+    }
     if (threats == 0 && !s.cancelled)
-        hint(T("PPL Guard isteğe bağlı bir tarayıcıdır, gerçek zamanlı koruma sağlamaz. Windows Defender'ı açık tut."));
+        hint(is_macos() ? T("PPL Guard isteğe bağlı bir tarayıcıdır, gerçek zamanlı koruma sağlamaz. macOS XProtect ve Gatekeeper açık kalsın.")
+                        : T("PPL Guard isteğe bağlı bir tarayıcıdır, gerçek zamanlı koruma sağlamaz. Windows Defender'ı açık tut."));
     card_end();
 }
 

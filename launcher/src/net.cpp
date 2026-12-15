@@ -195,7 +195,12 @@ struct Curl {
     bool ok = false;
     Curl() {
         void* h = nullptr;
+#ifdef __APPLE__
+        // v7.0 macOS: sistem libcurl'ü (Secure Transport / LibreSSL, sistem sertifika deposu) her kurulumda var.
+        for (const char* n : {"/usr/lib/libcurl.4.dylib", "libcurl.4.dylib", "libcurl.dylib"})
+#else
         for (const char* n : {"libcurl.so.4", "libcurl.so", "libcurl-gnutls.so.4"})
+#endif
             if ((h = dlopen(n, RTLD_NOW))) break;
         if (!h) {
             err = "libcurl bulunamadi (libcurl4 paketini kurun)";

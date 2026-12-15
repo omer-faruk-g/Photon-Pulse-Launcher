@@ -10,7 +10,7 @@ namespace hl {
 
 // Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
 inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
-inline constexpr const char* kLauncherVersion = "v6.5.0";
+inline constexpr const char* kLauncherVersion = "v7.0.0";
 
 struct Config {
     std::string mcDir;            // .minecraft kökü (libraries, assets, versions)
@@ -100,7 +100,10 @@ struct Json;
 bool        rules_allow(const Json& rules);           // Mojang kütüphane/argüman kuralları
 std::string maven_path(const std::string& name);      // "grup:ad:sürüm[:sınıf]" -> göreli jar yolu
 
-fs::path config_path();  // <exe klasörü>/launcher.json
+fs::path config_path();  // <exe klasörü>/launcher.json (macOS: data_dir()/launcher.json)
+// v7.0: Mojang kural adı ("windows" | "osx" | "linux") ve mimariye uymayan yerel kütüphane paketleri.
+const char* mojang_os_name(HostOs os);
+bool        native_lib_skipped(const std::string& libName, HostOs os, const std::string& arch);
 bool     config_load(Config& c, std::string& err);  // dosya yoksa varsayılanlar + false
 bool     config_save(const Config& c);
 bool     valid_username(const std::string& n);  // 3-16, [A-Za-z0-9_]

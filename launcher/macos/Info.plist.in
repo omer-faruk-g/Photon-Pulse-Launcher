@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Photon Pulse Launcher</string>
+  <key>CFBundleDisplayName</key><string>Photon Pulse Launcher</string>
+  <key>CFBundleIdentifier</key><string>io.github.omer-faruk-g.photonpulse.launcher</string>
+  <key>CFBundleExecutable</key><string>HybridLauncher</string>
+  <key>CFBundleIconFile</key><string>PhotonPulse</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <key>CFBundleVersion</key><string>@VERSION@</string>
+  <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+  <key>CFBundleDevelopmentRegion</key><string>tr</string>
+  <key>CFBundleLocalizations</key><array><string>tr</string><string>en</string></array>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>LSApplicationCategoryType</key><string>public.app-category.games</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+  <key>NSHumanReadableCopyright</key><string>Photon Pulse Launcher, AGPL-3.0</string>
+</dict>
+</plist>

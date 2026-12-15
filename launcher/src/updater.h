@@ -38,7 +38,10 @@ struct Config;
 // ---- Saf yardımcılar (testli) ----
 int         upd_compare(const std::string& a, const std::string& b);  // "v6.4.0" ile "6.10" karşılaştırması: -1/0/1
 std::string upd_parse_version(const std::string& launchH);             // launch.h metninden kLauncherVersion ("6.4.0")
-std::string upd_platform();                                            // "windows" | "linux" | "" (desteklenmiyor)
+std::string upd_platform();  // "windows" | "linux" | "macos" (v7.0: yalnızca bildirim) | "" (desteklenmiyor)
+// v7.0: bu platformda launcher kendini değiştirmez, yalnızca yeni sürümü bildirir (macOS .app paketi imzalı).
+bool upd_notify_only(const std::string& platform);
+constexpr const char* kUpdDownloadPage = "https://omer-faruk-g.github.io/Photon-Pulse-Launcher/build.html?platform=macos";
 // on-demand-build run'ı güncelleme için uygun mu (depo, iş akışı, main dalı, workflow_dispatch, başarılı, başlık).
 bool upd_check_run(const Json& run, const std::string& repo, const std::string& platform, std::string& err);
 // check-runs annotations yanıtından {dosya: sha256}.
@@ -90,7 +93,7 @@ struct UpdNet {
     static UpdNet real();
 };
 
-enum class UpdState { Idle, Checking, Latest, Building, Downloading, Ready, Failed };
+enum class UpdState { Idle, Checking, Latest, Building, Downloading, Ready, Failed, Available };
 
 struct UpdStatus {
     UpdState    state = UpdState::Idle;

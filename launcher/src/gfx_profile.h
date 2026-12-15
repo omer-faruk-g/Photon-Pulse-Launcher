@@ -16,6 +16,7 @@ struct GfxProfileIn {
     std::string device;            // yoklamadaki GPU adı ("" = bilinmiyor)
     unsigned    cores = 0;         // mantıksal çekirdek
     long long   ramMb = 0;         // toplam RAM
+    bool        macos = false;     // v7.0: macOS (OpenGL en fazla 4.1 Core, Vulkan yalnızca MoltenVK ile)
 };
 
 struct GfxProfile {

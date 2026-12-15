@@ -24,6 +24,12 @@ public final class CoreTest {
         check(Adapters.forVersion("1.21.5").isEmpty() && Adapters.forVersion("1.21.10").isEmpty() && Adapters.forVersion("26.40").isEmpty()
                 && Adapters.forVersion("26.3").isEmpty(), "desteklenmeyen surumler");
 
+        // v7.0 macOS Universal dylib eşlemesi (Apple Silicon "aarch64", Intel "x86_64"); Android ve Windows değişmedi.
+        check("/natives/macos/libhybridengine.dylib".equals(com.hybridengine.NativeBridge.nativeResourceFor("Mac OS X", "aarch64", false))
+                && "/natives/macos/libhybridengine.dylib".equals(com.hybridengine.NativeBridge.nativeResourceFor("Mac OS X", "x86_64", false))
+                && "/natives/android-arm64/libengine.so".equals(com.hybridengine.NativeBridge.nativeResourceFor("Linux", "aarch64", true))
+                && "/natives/win64/engine.dll".equals(com.hybridengine.NativeBridge.nativeResourceFor("Windows 11", "amd64", false))
+                && com.hybridengine.NativeBridge.nativeResourceFor("Linux", "aarch64", false) == null, "native kaynak yolu (macOS)");
         check(KeyNames.code("H") == 'H' && KeyNames.code("F9") == 298 && KeyNames.code("MOUSE4") == -4 && KeyNames.code("LEFT_ALT") == 342, "tus kodlari");
         check(KeyNames.code("F13") == Integer.MIN_VALUE && KeyNames.code("") == Integer.MIN_VALUE && KeyNames.code("h") == Integer.MIN_VALUE, "gecersiz tuslar");
 

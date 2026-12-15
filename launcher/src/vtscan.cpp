@@ -73,8 +73,8 @@ bool open_in_browser(const std::string& url, std::string& err) {
     if (rc <= 32) return err = "tarayıcı açılamadı (ShellExecute " + std::to_string(rc) + ")", false;
     return true;
 #else
-    const std::string x = find_in_path("xdg-open");
-    if (x.empty()) return err = "xdg-open bulunamadı", false;
+    const std::string x = opener_command();  // v7.0: macOS /usr/bin/open
+    if (x.empty()) return err = "xdg-open / open bulunamadı", false;
     return spawn_detached({x, url}, exe_dir(), data_file("xdg-open.log"), err) > 0;
 #endif
 }

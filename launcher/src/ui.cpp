@@ -13,6 +13,7 @@ namespace fs = std::filesystem;
 namespace hl::ui {
 
 Fonts g_font;
+float g_fontDensity = 1.0f;
 
 namespace {
 ImFont* add_font(std::initializer_list<const char*> paths, float size) {
@@ -21,8 +22,11 @@ ImFont* add_font(std::initializer_list<const char*> paths, float size) {
                                      0x1E00, 0x1EFF, 0x2010, 0x205E, 0x20AC, 0x20AC, 0};
     for (const char* f : paths) {
         std::error_code ec;
-        if (fs::exists(f, ec))
-            if (ImFont* font = ImGui::GetIO().Fonts->AddFontFromFileTTF(f, size, nullptr, ranges)) return font;
+        if (fs::exists(f, ec)) {
+            ImFontConfig cfg;
+            cfg.RasterizerDensity = g_fontDensity;  // v7.0: Retina'da glifler 2x çözünürlükte (bulanık yazı olmaz)
+            if (ImFont* font = ImGui::GetIO().Fonts->AddFontFromFileTTF(f, size, &cfg, ranges)) return font;
+        }
     }
     return nullptr;
 }
@@ -30,11 +34,14 @@ ImFont* add_font(std::initializer_list<const char*> paths, float size) {
 } // namespace
 
 void load_fonts() {
+    // v7.0 macOS: Supplemental/Arial (macOS 10.15+ her kurulumda var; SF Pro değişken yazı tipi, stb onu tam okuyamaz).
     const auto regular = {"C:/Windows/Fonts/segoeui.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-                          "/usr/share/fonts/TTF/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf"};
+                          "/usr/share/fonts/TTF/DejaVuSans.ttf", "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+                          "/System/Library/Fonts/Supplemental/Arial.ttf", "/Library/Fonts/Arial.ttf"};
     const auto semibold = {"C:/Windows/Fonts/seguisb.ttf", "C:/Windows/Fonts/segoeui.ttf",
                            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-                           "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf"};
+                           "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
+                           "/System/Library/Fonts/Supplemental/Arial Bold.ttf", "/Library/Fonts/Arial Bold.ttf"};
     g_font.body = add_font(regular, 17.f);  // ilk eklenen yazı tipi varsayılandır
     if (!g_font.body) g_font.body = ImGui::GetIO().Fonts->AddFontDefault();
     g_font.semi = add_font(semibold, 17.f);

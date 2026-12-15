@@ -19,6 +19,7 @@ void gfx_profile_card(App& a) {
     in.device = in.probeOk ? probe.device : std::string();
     in.cores = std::thread::hardware_concurrency();
     in.ramMb = total_ram_mb();
+    in.macos = is_macos();
     const GfxProfile p = gfx_profile_pick(in);
 
     card_begin("##profil", T("Donanım profili"),

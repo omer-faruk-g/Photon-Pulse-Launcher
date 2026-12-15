@@ -174,7 +174,10 @@ int main(int argc, char** argv) {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
+    glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);  // macOS: Core profil yalnızca forward-compat ile açılır
+#ifdef __APPLE__
+    glfwWindowHint(GLFW_SCALE_FRAMEBUFFER, GLFW_TRUE);  // v7.0 Retina: tam çözünürlüklü framebuffer
+#endif
     GLFWwindow* win = glfwCreateWindow(winW, winH, (std::string(hl::kLauncherName) + " " + hl::kLauncherVersion).c_str(), nullptr, nullptr);
     if (!win) {
         glfwTerminate();
@@ -189,6 +192,14 @@ int main(int argc, char** argv) {
     ImGui::GetIO().IniFilename = nullptr;
     ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;  // v5.1: Tab/ok tuşlarıyla gezinme + odak halkası
     style();
+#ifdef __APPLE__
+    {   // v7.0 Retina: pencere noktası başına piksel (2.0) kadar yoğun glif atlası; ImGui düzeni nokta biriminde kalır.
+        int fw = 0, fh = 0, ww = 0, wh = 0;
+        glfwGetFramebufferSize(win, &fw, &fh);
+        glfwGetWindowSize(win, &ww, &wh);
+        if (ww > 0 && fw > ww) g_fontDensity = static_cast<float>(fw) / static_cast<float>(ww);
+    }
+#endif
     load_fonts();
     ImGui_ImplGlfw_InitForOpenGL(win, true);
     ImGui_ImplOpenGL3_Init("#version 330");
@@ -290,6 +301,13 @@ int main(int argc, char** argv) {
         ImGui_ImplOpenGL3_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
+        if (is_macos()) {
+            // v7.0 Cmd kısayolları (ConfigMacOSXBehaviors açıkken KeyCtrl = Cmd). Cmd+Q GLFW menüsünden gelir.
+            const ImGuiIO& io = ImGui::GetIO();
+            if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_W, false)) glfwSetWindowShouldClose(win, GLFW_TRUE);
+            if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Comma, false)) shell_select_shot(shell, 2);  // Ayarlar
+            if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_M, false)) glfwIconifyWindow(win);
+        }
         fx::begin_frame();
         shell_draw(app, shell, shot != nullptr);
         ImGui::Render();

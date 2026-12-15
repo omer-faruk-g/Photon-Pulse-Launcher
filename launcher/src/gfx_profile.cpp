@@ -79,6 +79,12 @@ GfxProfile gfx_profile_pick(const GfxProfileIn& in) {
         p.tier = GfxTier::Low;
         p.reason = T("Sistem RAM'i 8 GB'tan az.");
     }
+    // v7.0 macOS Güvenli profil: OpenGL 4.1 Core sınırı. Hi-Z (compute + SSBO, GL 4.3) mod tarafında zaten kapanır;
+    // öneri en çok Yüksek kademesidir ve gerekçe kullanıcıya bu sınırı söyler.
+    if (in.macos && !soft) {
+        if (p.tier == GfxTier::Ultra) p.tier = GfxTier::High;
+        p.reason = T("macOS: OpenGL en fazla 4.1. Hi-Z ve kare üretimi kapalı kalır, render ölçeği ve CAS açık.");
+    }
 
     // Değerler modun izin verdiği aralıkta (RenderScale 50-100, FrameGen 2-4).
     switch (p.tier) {

@@ -1,6 +1,11 @@
 // benchcard.cpp — benchmark kartı: JSON okuma + yazılımsal vektör çizici (bkz. benchcard.h).
 #include "benchcard.h"
 
+#ifdef __APPLE__
+#include <sys/sysctl.h>
+#include <sys/types.h>
+#endif
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -317,6 +322,11 @@ std::string cpu_name() {
         return s.substr(s.find_first_not_of(' ') == std::string::npos ? 0 : s.find_first_not_of(' '));
     }
     return "";
+#elif defined(__APPLE__)
+    char buf[256] = {0};
+    std::size_t n = sizeof(buf) - 1;
+    if (sysctlbyname("machdep.cpu.brand_string", buf, &n, nullptr, 0) != 0) return "";  // "Apple M3 Pro" / "Intel(R) Core..."
+    return std::string(buf);
 #else
     std::string t;
     if (!read_text("/proc/cpuinfo", t)) return "";

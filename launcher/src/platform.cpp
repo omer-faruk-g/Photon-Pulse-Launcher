@@ -19,6 +19,11 @@
 #include <unistd.h>
 extern char** environ;
 #endif
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#include <sys/sysctl.h>
+#include <sys/types.h>
+#endif
 
 namespace hl {
 
@@ -89,6 +94,57 @@ bool is_windows() {
 #endif
 }
 
+HostOs host_os() {
+#if defined(_WIN32)
+    return HostOs::Windows;
+#elif defined(__APPLE__)
+    return HostOs::MacOS;
+#else
+    return HostOs::Linux;
+#endif
+}
+
+bool is_macos() { return host_os() == HostOs::MacOS; }
+
+std::string host_arch_for(bool builtArm64, bool builtX64, int procTranslated) {
+    if (builtArm64) return "arm64";
+    if (builtX64) return procTranslated == 1 ? "arm64" : "x86_64";
+    return "other";
+}
+
+static int proc_translated() {
+#ifdef __APPLE__
+    int v = 0;
+    std::size_t n = sizeof(v);
+    if (sysctlbyname("sysctl.proc_translated", &v, &n, nullptr, 0) != 0) return 0;  // Intel Mac'te anahtar yok
+    return v;
+#else
+    return 0;
+#endif
+}
+
+std::string host_arch() {
+#if defined(__aarch64__) || defined(_M_ARM64)
+    return host_arch_for(true, false, 0);
+#elif defined(__x86_64__) || defined(_M_X64)
+    return host_arch_for(false, true, proc_translated());
+#else
+    return host_arch_for(false, false, 0);
+#endif
+}
+
+bool running_under_rosetta() { return proc_translated() == 1; }
+
+std::string opener_command() {
+#if defined(_WIN32)
+    return {};
+#elif defined(__APPLE__)
+    return access("/usr/bin/open", X_OK) == 0 ? std::string("/usr/bin/open") : find_in_path("open");
+#else
+    return find_in_path("xdg-open");
+#endif
+}
+
 std::string find_in_path(const std::string& name) {
 #ifdef _WIN32
     (void)name;
@@ -111,7 +167,7 @@ std::string find_in_path(const std::string& name) {
 }
 
 bool set_thread_nice(int value, int& old, std::string& err) {
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)  // macOS'ta PRIO_PROCESS 0 tüm launcher sürecini etkiler: kullanılmaz
     (void)value;
     (void)old;
     err = "yalnizca Linux";
@@ -127,11 +183,27 @@ bool set_thread_nice(int value, int& old, std::string& err) {
 #endif
 }
 
+#ifdef __APPLE__
+// _NSGetExecutablePath sembolik bağ içerebilir; realpath ile gerçek yol (.app/Contents/MacOS/HybridLauncher).
+static fs::path mac_exe_path() {
+    std::uint32_t size = 0;
+    _NSGetExecutablePath(nullptr, &size);
+    std::string buf(size + 1, '\0');
+    if (_NSGetExecutablePath(buf.data(), &size) != 0) return {};
+    char real[PATH_MAX];
+    if (realpath(buf.c_str(), real)) return fs::path(real);
+    return fs::path(buf.c_str());
+}
+#endif
+
 fs::path exe_dir() {
 #ifdef _WIN32
     wchar_t buf[MAX_PATH * 2];
     const DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH * 2);
     return fs::path(std::wstring(buf, n)).parent_path();
+#elif defined(__APPLE__)
+    const fs::path p = mac_exe_path();
+    return p.empty() ? fs::current_path() : p.parent_path();
 #else
     char buf[4096];
     const ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
@@ -155,11 +227,21 @@ static std::string env_utf8(const char* name) {
 }
 
 fs::path data_dir_for(const fs::path& exeDir, bool windows, std::string (*env)(const char*)) {
+    return data_dir_for(exeDir, windows ? HostOs::Windows : HostOs::Linux, env);
+}
+
+fs::path data_dir_for(const fs::path& exeDir, HostOs os, std::string (*env)(const char*)) {
     const std::string over = env("PPL_DATA_DIR");
     if (!over.empty()) return P(over);
     std::error_code ec;
     if (fs::exists(exeDir / "portable.txt", ec)) return exeDir / "ppl-veri";
-    if (windows) {
+    if (os == HostOs::MacOS) {
+        const std::string home = env("HOME");
+        if (!home.empty() && P(home).is_absolute())
+            return P(home) / "Library" / "Application Support" / "PhotonPulse" / "Launcher";
+        return exeDir;
+    }
+    if (os == HostOs::Windows) {
         const std::string la = env("LOCALAPPDATA");
         if (!la.empty()) return P(la) / "PhotonPulse" / "Launcher";
         const std::string ad = env("APPDATA");
@@ -173,10 +255,28 @@ fs::path data_dir_for(const fs::path& exeDir, bool windows, std::string (*env)(c
     return exeDir;
 }
 
+fs::path default_mc_dir_for(HostOs os, std::string (*env)(const char*)) {
+    if (os == HostOs::Windows) {
+        const std::string ad = env("APPDATA");
+        return ad.empty() ? fs::path() : P(ad) / ".minecraft";
+    }
+    const std::string home = env("HOME");
+    if (home.empty()) return {};
+    if (os == HostOs::MacOS) return P(home) / "Library" / "Application Support" / "minecraft";
+    return P(home) / ".minecraft";
+}
+
+fs::path config_dir_for(HostOs os, const fs::path& exeDir, const fs::path& dataDir) {
+    if (os != HostOs::MacOS) return exeDir;
+    std::error_code ec;
+    if (fs::exists(exeDir / "portable.txt", ec)) return exeDir;  // taşınabilir kurulum: her şey exe yanında
+    return dataDir;
+}
+
 fs::path data_dir() {
     static const fs::path dir = [] {
         const fs::path exe = exe_dir();
-        fs::path d = data_dir_for(exe, is_windows(), env_utf8);
+        fs::path d = data_dir_for(exe, host_os(), env_utf8);
         std::error_code ec;
         fs::create_directories(d, ec);
         if (ec || !fs::is_directory(d, ec)) return exe;  // yazılamıyorsa eski davranış
@@ -214,6 +314,8 @@ fs::path exe_path() {
     wchar_t buf[MAX_PATH * 2];
     const DWORD n = GetModuleFileNameW(nullptr, buf, MAX_PATH * 2);
     return fs::path(std::wstring(buf, n));
+#elif defined(__APPLE__)
+    return mac_exe_path();
 #else
     char buf[4096];
     const ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
@@ -386,6 +488,11 @@ long long total_ram_mb() {
     m.dwLength = sizeof(m);
     if (!GlobalMemoryStatusEx(&m)) return 0;
     return static_cast<long long>(m.ullTotalPhys / (1024ull * 1024ull));
+#elif defined(__APPLE__)
+    std::uint64_t mem = 0;
+    std::size_t n = sizeof(mem);
+    if (sysctlbyname("hw.memsize", &mem, &n, nullptr, 0) != 0) return 0;
+    return static_cast<long long>(mem / (1024ull * 1024ull));
 #else
     const long pages = sysconf(_SC_PHYS_PAGES), size = sysconf(_SC_PAGE_SIZE);
     if (pages <= 0 || size <= 0) return 0;
@@ -443,6 +550,9 @@ fs::path downloads_dir() {
     if (out.empty())
         if (const wchar_t* up = _wgetenv(L"USERPROFILE")) out = fs::path(up) / L"Downloads";
     return out;
+#elif defined(__APPLE__)
+    const char* home = std::getenv("HOME");
+    return (home ? fs::path(home) : fs::path("/tmp")) / "Downloads";
 #else
     const char* home = std::getenv("HOME");
     const fs::path h = home ? fs::path(home) : fs::path("/tmp");

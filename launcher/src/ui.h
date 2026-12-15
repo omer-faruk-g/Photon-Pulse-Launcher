@@ -67,6 +67,7 @@ inline ImVec4 lighten(ImVec4 c, float k) {
 inline ImVec4 with_alpha(ImVec4 c, float a) { return ImVec4(c.x, c.y, c.z, a); }
 
 void load_fonts();
+extern float g_fontDensity;  // v7.0: load_fonts'tan önce ayarlanır (macOS Retina: framebuffer / pencere oranı)
 void style();  // ui_theme.cpp
 void muted_wrapped(const char* text);
 void page_header(const char* title, const char* sub);

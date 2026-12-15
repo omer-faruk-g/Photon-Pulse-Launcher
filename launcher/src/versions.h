@@ -31,4 +31,10 @@ bool version_install(const fs::path& mcDir, const std::string& mc, const std::st
 // Sürüm JSON'undaki javaVersion.component için Mojang Java çalışma ortamı yolu (javaw/java); yoksa "".
 std::string runtime_java(const fs::path& mcDir, const std::string& component);
 
+// v7.0: Mojang runtime listesindeki platform anahtarı: windows-x64 | linux | mac-os-arm64 | mac-os.
+const char* mojang_runtime_platform(HostOs os, const std::string& arch);
+// Adoptium yedek yolu: bileşen -> Java ana sürümü (bilinmiyorsa 0) ve API adresi (Windows / bilinmeyen mimari: "").
+int         adoptium_feature(const std::string& component);
+std::string adoptium_api_url(int feature, HostOs os, const std::string& arch);
+
 } // namespace hl

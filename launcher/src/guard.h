@@ -7,6 +7,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <thread>
 #include <vector>
 
@@ -43,6 +44,8 @@ struct GuardReport {
     std::string  current;         // şu an taranan dosya
     std::string  err;             // başlatma/çıktı hatası
     int          exitCode = -1;
+    // v7.0 macOS: Gatekeeper karantina işaretli (internetten indirilmiş) dosyalar: (yol, indiren uygulama). Bilgi.
+    std::vector<std::pair<std::string, std::string>> downloaded;
 };
 
 // Tek bir pplg çıktı satırını rapora işler (bulgular yola göre birleşir: YARA + Defender aynı dosyada tek kart).

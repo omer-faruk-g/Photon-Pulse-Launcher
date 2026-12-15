@@ -52,6 +52,11 @@ void update_card(App& a) {
     ImGui::BeginDisabled(busy);
     if (fx::button(T("Şimdi denetle"), ImVec2(0, 0), false, Icon::Refresh)) a.upd.check_now();
     ImGui::EndDisabled();
+    if (st.state == UpdState::Available) {  // v7.0 macOS: yalnızca bildirim
+        ImGui::SameLine();
+        if (fx::button(T("İndirme sayfasını aç"), ImVec2(0, 0), true, Icon::Download) && !open_url(kUpdDownloadPage))
+            a.add("Tarayıcı açılamadı: " + std::string(kUpdDownloadPage));
+    }
     if (st.state == UpdState::Ready) {
         ImGui::SameLine();
         ImGui::BeginDisabled(a.watch.running() > 0);

@@ -146,6 +146,15 @@ int main() {
     check(quarantine_list(q).empty() && !fs::exists(src), "silindi");
     fs::remove_all(tmp, ec);
 
+    {   // v7.0 macOS karantina bilgi satırı: tehdit değil, hedef dışı yol yok sayılır
+        GuardReport q;
+        q.targets = {"/Users/a/mods"};
+        guard_apply_line(q, R"({"ev":"info","kind":"quarantine","path":"/Users/a/mods/x.jar","origin":"Safari"})");
+        guard_apply_line(q, R"({"ev":"info","kind":"quarantine","path":"/etc/disarida.jar","origin":"Safari"})");
+        guard_apply_line(q, R"({"ev":"info","kind":"baska","path":"/Users/a/mods/y.jar"})");
+        check(q.downloaded.size() == 1 && q.downloaded[0].second == "Safari" && q.findings.empty(),
+              "macOS karantina: bilgi satiri, bulgu degil, hedef disi yok sayilir");
+    }
     std::printf(g_fail ? "SONUC: %d HATA\n" : "SONUC: BASARILI\n", g_fail);
     return g_fail ? 1 : 0;
 }

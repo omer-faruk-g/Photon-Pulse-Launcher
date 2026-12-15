@@ -28,4 +28,8 @@ bool path_inside(const fs::path& base, const fs::path& p);
 // ve gömülü tırnak doğru kaçar). Böylece "C:\klasor\" gibi bir hedef sonraki argümanları yutamaz.
 std::wstring quote_windows_arg(const std::wstring& a);
 
+// v7.0 macOS: dosyanın com.apple.quarantine genişletilmiş özniteliği (Gatekeeper'ın "internetten indirildi" işareti).
+// Yoksa ya da macOS değilse false. pplg bu işareti hiçbir zaman silmez.
+bool quarantine_attr(const fs::path& p, std::string& value);
+
 } // namespace pplg

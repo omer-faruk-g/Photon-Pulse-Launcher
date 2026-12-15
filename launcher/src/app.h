@@ -530,7 +530,7 @@ struct App {
         // (oyun bu thread'in nice değerini devralır). Ses sunucuları ve müzik uygulamaları mod tarafında korunur.
         int oldNice = 0;
         bool niced = false;
-        if (!is_windows() && eng.get("bg.gameMode", "false") == "true") {
+        if (host_os() == HostOs::Linux && eng.get("bg.gameMode", "false") == "true") {  // macOS: GameMode yok
             const std::string gm = find_in_path("gamemoderun");
             if (!gm.empty()) {
                 argv.insert(argv.begin(), gm);

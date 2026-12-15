@@ -30,6 +30,16 @@
 #include <cerrno>
 #endif
 
+#ifdef __APPLE__
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <net/if.h>
+#include <net/route.h>
+#include <netinet/in.h>
+#include <sys/sysctl.h>
+#include <vector>
+#endif
+
 namespace hl {
 
 namespace {
@@ -173,6 +183,34 @@ bool default_gateway(std::string& out) {
     if (GetBestRoute(0, 0, &row) != NO_ERROR || row.dwForwardNextHop == 0) return false;
     out = ipv4_str(ntohl(row.dwForwardNextHop));
     return true;
+#elif defined(__APPLE__)
+    // v7.0 macOS: yönlendirme tablosu sysctl(NET_RT_FLAGS, RTF_GATEWAY) ile; hedefi 0.0.0.0 olan ilk IPv4 ağ geçidi.
+    int mib[6] = {CTL_NET, PF_ROUTE, 0, AF_INET, NET_RT_FLAGS, RTF_GATEWAY};
+    std::size_t len = 0;
+    if (sysctl(mib, 6, nullptr, &len, nullptr, 0) != 0 || len == 0) return false;
+    std::vector<char> buf(len);
+    if (sysctl(mib, 6, buf.data(), &len, nullptr, 0) != 0) return false;
+    auto rnd = [](std::size_t n) { return n ? (1 + ((n - 1) | (sizeof(std::uint32_t) - 1))) : sizeof(std::uint32_t); };
+    for (std::size_t off = 0; off + sizeof(rt_msghdr) <= len;) {
+        const auto* rt = reinterpret_cast<const rt_msghdr*>(buf.data() + off);
+        if (rt->rtm_msglen == 0) break;
+        const char* sp = reinterpret_cast<const char*>(rt + 1);
+        const sockaddr* sa[RTAX_MAX] = {};
+        for (int i = 0; i < RTAX_MAX; ++i)
+            if (rt->rtm_addrs & (1 << i)) {
+                sa[i] = reinterpret_cast<const sockaddr*>(sp);
+                sp += rnd(sa[i]->sa_len);
+            }
+        const auto* dst = reinterpret_cast<const sockaddr_in*>(sa[RTAX_DST]);
+        const auto* gw = reinterpret_cast<const sockaddr_in*>(sa[RTAX_GATEWAY]);
+        if (dst && gw && dst->sin_family == AF_INET && gw->sin_family == AF_INET && dst->sin_addr.s_addr == 0 &&
+            gw->sin_addr.s_addr != 0) {
+            out = ipv4_str(ntohl(gw->sin_addr.s_addr));
+            return true;
+        }
+        off += rt->rtm_msglen;
+    }
+    return false;
 #else
     std::ifstream f("/proc/net/route");
     std::string line;

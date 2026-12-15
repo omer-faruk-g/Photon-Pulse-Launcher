@@ -209,10 +209,19 @@ public final class NativeBridge {
 
     /** Bu işletim sistemi/mimari için jar içindeki motor kütüphanesi; desteklenmiyorsa null. */
     public static String nativeResource() {
-        String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
-        String arch = System.getProperty("os.arch", "").toLowerCase(java.util.Locale.ROOT);
+        return nativeResourceFor(System.getProperty("os.name", ""), System.getProperty("os.arch", ""), isAndroid());
+    }
+
+    /** Saf eşleme (CoreTest): os.name / os.arch / Android -> jar içi yol ya da null. */
+    public static String nativeResourceFor(String osName, String osArch, boolean android) {
+        String os = osName.toLowerCase(java.util.Locale.ROOT);
+        String arch = osArch.toLowerCase(java.util.Locale.ROOT);
+        boolean arm64 = arch.equals("aarch64") || arch.equals("arm64");
         // v4.0: Android (Pojav / Zalith, bionic) ARM64. Masaüstü Linux ARM64 için ayrı derleme yok.
-        if ((arch.equals("aarch64") || arch.equals("arm64")) && isAndroid()) return "/natives/android-arm64/libengine.so";
+        if (arm64 && android) return "/natives/android-arm64/libengine.so";
+        // v7.0: macOS Universal dylib (arm64 NEON + x86_64 AVX2 dilimleri tek dosyada).
+        if (os.startsWith("mac") && (arm64 || arch.equals("x86_64") || arch.equals("amd64")))
+            return "/natives/macos/libhybridengine.dylib";
         if (!arch.equals("amd64") && !arch.equals("x86_64")) return null;
         if (os.startsWith("windows")) return "/natives/win64/engine.dll";
         if (os.startsWith("linux")) return "/natives/linux64/libengine.so";
@@ -220,7 +229,7 @@ public final class NativeBridge {
     }
 
     /**
-     * Motor kütüphanesini (Windows: engine.dll, Linux: libengine.so) jar içinden {@code dir} klasörüne çıkarır ve yükler.
+     * Motor kütüphanesini (Windows: engine.dll, Linux: libengine.so, macOS: libhybridengine.dylib) jar içinden {@code dir} klasörüne çıkarır ve yükler.
      * Diskteki kopya birebir aynıysa yeniden yazmaz. Desteklenmeyen OS/mimaride IOException (oyun motorsuz açılır).
      */
     public static Path extractAndLoad(Path dir) throws IOException {

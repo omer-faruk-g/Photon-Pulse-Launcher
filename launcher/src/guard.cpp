@@ -113,6 +113,11 @@ void guard_apply_line(GuardReport& r, const std::string& line) {
         // Zararlılar üstte, sonra şüpheliler (kararlı sıralama: bulunuş sırası korunur).
         std::stable_sort(r.findings.begin(), r.findings.end(),
                          [](const GuardFinding& a, const GuardFinding& b) { return rank(a.level) > rank(b.level); });
+    } else if (ev == "info" && j["kind"].str() == "quarantine") {
+        const std::string path = j["path"].str();
+        if (path.empty() || r.downloaded.size() >= 200) return;
+        if (!r.targets.empty() && !guard_within_targets(r.targets, path)) return;
+        r.downloaded.emplace_back(path, j["origin"].str("bilinmiyor"));
     } else if (ev == "done") {
         GuardSummary& s = r.sum;
         s.files = static_cast<long long>(j["files"].num()), s.bytes = static_cast<long long>(j["bytes"].num());

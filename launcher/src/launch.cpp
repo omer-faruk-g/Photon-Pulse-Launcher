@@ -63,7 +63,7 @@ struct Md5 {
     }
 };
 
-const char* os_name() { return is_windows() ? "windows" : "linux"; }
+const char* os_name() { return mojang_os_name(host_os()); }
 
 std::string substitute(const std::string& in, const std::map<std::string, std::string>& vars) {
     std::string out;
@@ -97,15 +97,18 @@ void add_args(const Json& list, const std::map<std::string, std::string>& vars, 
     }
 }
 
-std::string default_mc_dir() {
+std::string env_or_empty(const char* name) {
 #ifdef _WIN32
-    const char* ad = std::getenv("APPDATA");
-    return ad ? U(P(ad) / ".minecraft") : "";
+    const std::wstring w(name, name + std::strlen(name));
+    const wchar_t* v = _wgetenv(w.c_str());
+    return v ? U(fs::path(v)) : std::string();
 #else
-    const char* home = std::getenv("HOME");
-    return home ? std::string(home) + "/.minecraft" : "";
+    const char* v = std::getenv(name);
+    return v ? std::string(v) : std::string();
 #endif
 }
+
+std::string default_mc_dir() { return U(default_mc_dir_for(host_os(), env_or_empty)); }
 
 // Kurulum profili: launcher.json'daki java (kurulumda yazılır). Diğer profiller: sürümün istediği Mojang Java'sı.
 std::string find_java(const Config& c, const LaunchTarget& t, const std::string& component) {
@@ -187,7 +190,24 @@ std::string maven_path(const std::string& name) {
     return g + "/" + parts[1] + "/" + parts[2] + "/" + file;
 }
 
-fs::path config_path() { return exe_dir() / "launcher.json"; }
+fs::path config_path() { return config_dir_for(host_os(), exe_dir(), data_dir()) / "launcher.json"; }
+
+const char* mojang_os_name(HostOs os) {
+    return os == HostOs::Windows ? "windows" : os == HostOs::MacOS ? "osx" : "linux";
+}
+
+bool native_lib_skipped(const std::string& name, HostOs os, const std::string& arch) {
+    if (os == HostOs::Windows)  // 64 bit x86 dışı yerel kütüphaneler
+        return name.find("natives-windows-arm64") != std::string::npos || name.find("natives-windows-x86") != std::string::npos;
+    if (os == HostOs::MacOS) {
+        // 1.21.x her iki mac yerel paketini de listeler; yalnızca makinenin mimarisine uyan sınıf yoluna girer.
+        const bool armPkg = name.find("natives-macos-arm64") != std::string::npos;
+        const bool macPkg = name.find("natives-macos") != std::string::npos || name.find("natives-osx") != std::string::npos;
+        if (!macPkg) return false;
+        return arch == "arm64" ? !armPkg : armPkg;
+    }
+    return false;
+}
 
 bool valid_username(const std::string& n) {
     if (n.size() < 3 || n.size() > 16) return false;
@@ -418,8 +438,7 @@ bool build_command(const Config& c, const LaunchTarget& t, const Auth& auth, std
     for (const Json& lib : j["libraries"].a) {
         if (!rules_allow(lib["rules"])) continue;
         const std::string name = lib["name"].str();
-        if (name.find("natives-windows-arm64") != std::string::npos || name.find("natives-windows-x86") != std::string::npos)
-            continue;  // 64 bit x86 dışı yerel kütüphaneler
+        if (native_lib_skipped(name, host_os(), host_arch())) continue;
         std::string rel = lib["artifact"]["path"].str(lib["downloads"]["artifact"]["path"].str());
         if (rel.empty()) rel = maven_path(name);
         if (rel.empty() || !seen.insert(rel).second) continue;
@@ -479,6 +498,7 @@ bool build_command(const Config& c, const LaunchTarget& t, const Auth& auth, std
             else warn += "Guvensiz JVM argumani atlandi: " + a.substr(0, 60) + "\n";
         }
     } else {
+        if (is_macos()) argv.push_back("-XstartOnFirstThread");  // eski biçimde kural yok; GLFW macOS'ta ana thread ister
         argv.push_back("-Djava.library.path=" + vars.at("natives_directory"));
         argv.push_back("-cp");
         argv.push_back(cp);

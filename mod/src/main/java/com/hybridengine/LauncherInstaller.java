@@ -62,7 +62,8 @@ final class LauncherInstaller {
 
     private static String resource() {
         String n = NativeBridge.nativeResource();
-        if (n == null) return null;
+        // v7.0 macOS: launcher bir .app paketidir, jar'dan çıkarılmaz (indirme sayfasındaki zip'ten kurulur).
+        if (n == null || n.endsWith(".dylib")) return null;
         return n.endsWith(".dll") ? "/launcher/win64/HybridLauncher.exe" : "/launcher/linux64/HybridLauncher";
     }
 

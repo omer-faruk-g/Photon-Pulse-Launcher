@@ -8,6 +8,7 @@
 #endif
 
 #include <cstring>
+#include <initializer_list>
 
 namespace hybrid::gfx {
 
@@ -55,6 +56,12 @@ bool VkLoader::open(const char* path) {
         lib_ = lib_open("vulkan-1.dll");
 #elif defined(__ANDROID__)
         lib_ = lib_open("libvulkan.so");
+#elif defined(__APPLE__)
+        // v7.0 macOS: Vulkan yalnızca MoltenVK ile. Önce Vulkan loader'ı (LunarG SDK / Homebrew), yoksa doğrudan
+        // MoltenVK (kendi vkGetInstanceProcAddr'ı var). Hiçbiri yoksa OpenGL 4.1 kalır.
+        for (const char* p : {"libvulkan.1.dylib", "/usr/local/lib/libvulkan.1.dylib", "/opt/homebrew/lib/libvulkan.1.dylib",
+                              "libMoltenVK.dylib", "/usr/local/lib/libMoltenVK.dylib", "/opt/homebrew/lib/libMoltenVK.dylib"})
+            if ((lib_ = lib_open(p))) break;
 #else
         lib_ = lib_open("libvulkan.so.1");
         if (!lib_) lib_ = lib_open("libvulkan.so");

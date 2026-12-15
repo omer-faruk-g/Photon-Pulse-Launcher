@@ -159,8 +159,22 @@ ProbeResult vk_probe(vk::PFN_GetInstanceProcAddr gipa, const char* libPath) {
     vk::InstanceCreateInfo ci{};
     ci.sType = vk::kStypeInstanceCreateInfo;
     ci.pApplicationInfo = &app;
+#ifdef __APPLE__
+    // v7.0 macOS: MoltenVK bir "portability" sürücüsüdür; loader 1.3.216+ onu yalnızca bu bayrak ve uzantıyla listeler.
+    static const char* const kPortability[] = {"VK_KHR_portability_enumeration"};
+    ci.flags = 0x00000001;  // VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR
+    ci.enabledExtensionCount = 1;
+    ci.ppEnabledExtensionNames = kPortability;
+#endif
     vk::Instance inst = nullptr;
-    if (create(&ci, nullptr, &inst) != vk::kSuccess || !inst) {
+    vk::Result made = create(&ci, nullptr, &inst);
+#ifdef __APPLE__
+    if (made != vk::kSuccess) {  // eski loader / doğrudan libMoltenVK: uzantı yok, bayraksız dene
+        ci.flags = 0, ci.enabledExtensionCount = 0, ci.ppEnabledExtensionNames = nullptr;
+        made = create(&ci, nullptr, &inst);
+    }
+#endif
+    if (made != vk::kSuccess || !inst) {
         r.status = kProbeNoInstance;
         return r;
     }

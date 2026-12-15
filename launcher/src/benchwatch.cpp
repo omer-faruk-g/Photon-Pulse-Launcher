@@ -11,6 +11,10 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#elif defined(__APPLE__)
+#include <fcntl.h>
+#include <sys/event.h>
+#include <unistd.h>
 #else
 #include <poll.h>
 #include <sys/inotify.h>
@@ -109,6 +113,22 @@ void BenchWatch::start(const fs::path& gameDir, const std::string& accent, void 
     st->stopEv = CreateEventW(nullptr, TRUE, FALSE, nullptr);
     HANDLE ch = FindFirstChangeNotificationW(dir.wstring().c_str(), FALSE, FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE);
     if (!st->stopEv || ch == INVALID_HANDLE_VALUE) return;
+#elif defined(__APPLE__)
+    // v7.0 macOS: kqueue ile klasör değişimi (EVFILT_VNODE NOTE_WRITE) + durdurma borusu. Olay yokken thread uyur.
+    if (pipe(st->stopPipe) != 0) return;
+    const int dfd = open(dir.c_str(), O_EVTONLY);
+    const int ifd = dfd >= 0 ? kqueue() : -1;
+    if (ifd < 0) {
+        if (dfd >= 0) close(dfd);
+        return;
+    }
+    struct kevent ch[2];
+    EV_SET(&ch[0], dfd, EVFILT_VNODE, EV_ADD | EV_CLEAR, NOTE_WRITE | NOTE_EXTEND, 0, nullptr);
+    EV_SET(&ch[1], st->stopPipe[0], EVFILT_READ, EV_ADD, 0, 0, nullptr);
+    if (kevent(ifd, ch, 2, nullptr, 0, nullptr) < 0) {
+        close(ifd), close(dfd);
+        return;
+    }
 #else
     if (pipe(st->stopPipe) != 0) return;
     const int ifd = inotify_init1(IN_CLOEXEC);
@@ -122,6 +142,8 @@ void BenchWatch::start(const fs::path& gameDir, const std::string& accent, void 
     std::thread([st, gameDir, accent, wake
 #ifdef _WIN32
                  , ch
+#elif defined(__APPLE__)
+                 , ifd, dfd
 #else
                  , ifd
 #endif
@@ -132,6 +154,10 @@ void BenchWatch::start(const fs::path& gameDir, const std::string& accent, void 
             const DWORD w = WaitForMultipleObjects(2, hs, FALSE, INFINITE);
             if (w != WAIT_OBJECT_0 || st->stop) break;
             FindNextChangeNotification(ch);
+#elif defined(__APPLE__)
+            struct kevent got {};
+            if (kevent(ifd, nullptr, 0, &got, 1, nullptr) < 0 || st->stop) break;
+            if (got.filter == EVFILT_READ) break;  // durdurma borusu
 #else
             pollfd fds[2] = {{ifd, POLLIN, 0}, {st->stopPipe[0], POLLIN, 0}};
             if (::poll(fds, 2, -1) < 0 || (fds[1].revents & POLLIN) || st->stop) break;
@@ -150,6 +176,8 @@ void BenchWatch::start(const fs::path& gameDir, const std::string& accent, void 
         }
 #ifdef _WIN32
         FindCloseChangeNotification(ch);
+#elif defined(__APPLE__)
+        close(ifd), close(dfd);
 #else
         close(ifd);
 #endif

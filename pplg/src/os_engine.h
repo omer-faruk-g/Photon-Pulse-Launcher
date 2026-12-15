@@ -1,5 +1,5 @@
 // os_engine.h — işletim sisteminin kendi antivirüs motoru: Windows'ta Microsoft Defender (MpCmdRun.exe),
-// Linux'ta yüklüyse ClamAV (clamscan). pplg bu araçları yalnızca okuma modunda çağırır: Defender'a
+// Linux ve macOS'ta yüklüyse ClamAV (clamscan). pplg bu araçları yalnızca okuma modunda çağırır: Defender'a
 // -DisableRemediation verilir (kendi başına karantinaya almaz), clamscan'e silme/taşıma bayrağı verilmez.
 #pragma once
 #include <filesystem>
@@ -30,5 +30,10 @@ std::vector<OsHit> parse_mpcmdrun(const std::string& out);
 // başarısız" için 2 ile çıkar; ayrım yalnızca çıktıdan yapılabilir (ör. Defender kapalı, başka antivirüs etkin).
 std::string mpcmdrun_failure(const std::string& out);
 std::vector<OsHit> parse_clamscan(const std::string& out);
+
+// v7.0: clamscan'in tam yolu (PATH, sonra Homebrew/MacPorts klasörleri); yoksa "". isExec test için değiştirilebilir.
+std::string find_clamscan(const std::string& pathEnv, const std::function<bool(const std::string&)>& isExec);
+// v7.0 macOS: com.apple.quarantine değerinden indiren uygulamanın adı (bilgi satırı için; tehdit değildir).
+std::string quarantine_origin(const std::string& xattrValue);
 
 } // namespace pplg

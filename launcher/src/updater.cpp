@@ -211,10 +211,14 @@ std::string upd_platform() {
     return "windows";
 #elif defined(__linux__) && defined(__x86_64__)
     return "linux";
+#elif defined(__APPLE__)
+    return "macos";
 #else
     return "";  // derlenen ikililer yalnızca x86_64
 #endif
 }
+
+bool upd_notify_only(const std::string& platform) { return platform == "macos"; }
 
 bool upd_check_run(const Json& run, const std::string& repo, const std::string& platform, std::string& err) {
     const std::string path = run["path"].str();
@@ -587,6 +591,10 @@ UpdStatus upd_run_once(const UpdNet& net, const UpdEndpoints& ep, const std::str
         return st;
     }
     st.version = mainVer;
+    if (upd_notify_only(platform)) {
+        report(UpdState::Available, "v" + mainVer + " yayında. macOS'ta launcher kendini değiştirmez: yeni paketi indirme sayfasından al.");
+        return st;
+    }
     // Zaten hazırlanmış mı?
     StagedUpdate have;
     std::error_code ec;

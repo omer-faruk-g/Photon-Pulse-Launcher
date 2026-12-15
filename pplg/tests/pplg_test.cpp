@@ -27,6 +27,14 @@
 using namespace pplg;
 
 static int g_fail = 0;
+static bool is_apple() {
+#ifdef __APPLE__
+    return true;
+#else
+    return false;
+#endif
+}
+
 static void check(bool ok, const char* what) {
     if (!ok) ++g_fail;
     std::printf("[%s] %s\n", ok ? "OK" : "HATA", what);
@@ -166,6 +174,24 @@ int main(int argc, char** argv) {
     const auto ch = parse_clamscan("/home/a/mods/x.jar: Java.Malware.Fractureiser-1 FOUND\n/home/a/ok.jar: OK\n");
     check(ch.size() == 1 && ch[0].path == "/home/a/mods/x.jar" && ch[0].threat == "Java.Malware.Fractureiser-1",
           "clamscan ciktisi ayristirilir");
+
+    // 7a) v7.0 macOS: clamscan yolu (Finder PATH'inde Homebrew yok) ve com.apple.quarantine kaynağı.
+    {
+        auto only = [](const std::string& want) { return [want](const std::string& c) { return c == want; }; };
+        check(find_clamscan("/usr/bin:/bin", only("/opt/homebrew/bin/clamscan")) == "/opt/homebrew/bin/clamscan",
+              "clamscan: Apple Silicon Homebrew yolu");
+        check(find_clamscan("/usr/bin:/bin", only("/usr/local/bin/clamscan")) == "/usr/local/bin/clamscan",
+              "clamscan: Intel Homebrew yolu");
+        check(find_clamscan("/x/y:/z", only("/z/clamscan")) == "/z/clamscan", "clamscan: once PATH");
+        check(find_clamscan("goreli:/a", only("goreli/clamscan")).empty(), "clamscan: goreli PATH parcasi atlanir");
+        check(find_clamscan("", only("/yok")).empty(), "clamscan yoksa bos");
+        check(quarantine_origin("0083;676f1a2b;Safari;1A2B-3C") == "Safari", "karantina: indiren uygulama");
+        check(quarantine_origin("0081;676f1a2b;;") == "bilinmiyor" && quarantine_origin("bozuk") == "bilinmiyor",
+              "karantina: bos/bozuk deger");
+        check(quarantine_origin(std::string("0083;1;Ki\x1b[2Jm;U")) == "Ki[2Jm", "karantina: denetim karakteri atilir");
+        std::string qv;
+        check(!quarantine_attr(fs::temp_directory_path(), qv) || is_apple(), "karantina: macOS disinda okunmaz");
+    }
 
     // 7b) v6.4 negatif: dosya adına gömülü satır sonu clamscan çıktısında sahte "FOUND" satırı üretir. Ayrıştırıcı onu
     // görür, ama os_hit_acceptable hedef dışı / olmayan / sembolik bağ yolları reddeder (Karantina/Sil'e ulaşmaz).

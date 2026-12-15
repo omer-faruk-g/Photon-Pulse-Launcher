@@ -71,6 +71,11 @@ target_link_libraries(HybridLauncher PRIVATE imgui)
 if(WIN32)
   target_link_options(HybridLauncher PRIVATE -static -s)
   target_link_libraries(HybridLauncher PRIVATE shell32 winhttp crypt32 bcrypt ws2_32 iphlpapi advapi32)  # bekçi, HTTPS, DPAPI, RNG, LAN
+elseif(APPLE)
+  # v7.0 macOS: GLFW Cocoa arka ucu (Cocoa, IOKit, CoreFoundation glfw hedefinden gelir). libc++ sistemde.
+  # Universal paket tools/build_launcher_macos.sh ile: her mimari ayrı derlenir, lipo ile birleşir, .app oluşur.
+  target_link_options(HybridLauncher PRIVATE -Wl,-dead_strip)
+  target_link_libraries(HybridLauncher PRIVATE ${CMAKE_DL_LIBS} "-framework OpenGL")
 else()
   target_link_options(HybridLauncher PRIVATE -static-libstdc++ -static-libgcc -s)
   target_link_libraries(HybridLauncher PRIVATE ${CMAKE_DL_LIBS})  # v5.0 Vulkan loader (dlopen)
@@ -305,12 +310,23 @@ else()
   target_link_libraries(updater_test PRIVATE dl Threads::Threads)
 endif()
 
+# Birim testi (Mac gerekmez): v7.0 macOS yolları, mimari, Mojang kuralları, Java platformu, güncelleme bildirimi.
+add_executable(macos_test tests/macos_test.cpp src/updater.cpp src/engine_inst.cpp src/launch.cpp src/category.cpp
+  src/versions.cpp src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/props.cpp src/gfx_profile.cpp)
+target_include_directories(macos_test PRIVATE src "${TP}/stb")
+target_compile_options(macos_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(macos_test PRIVATE shell32 winhttp)
+else()
+  target_link_libraries(macos_test PRIVATE dl Threads::Threads)
+endif()
+
 # v6.2: secure.cpp (yol/adres/komut denetimleri, günlük maskesi) her test hedefinde.
 foreach(t modscan_test crashdoc_test)  # modscan bağımlılık indirmesi artık SHA-512 de doğrular
   target_sources(${t} PRIVATE src/sha512.cpp)
 endforeach()
 foreach(t viaproto_test crypto_test modscan_test vtscan_test modstore_test crashdoc_test social_test hub_e2e skinlib_test
           datadir_test ui_test theme_test category_test benchcard_test gfx_select_test mrpack_test catalog_test security_test
-          guard_test updater_test)
+          guard_test updater_test macos_test)
   target_sources(${t} PRIVATE src/secure.cpp)
 endforeach()

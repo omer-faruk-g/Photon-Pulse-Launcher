@@ -4,6 +4,7 @@ project(pplg LANGUAGES C CXX)
 # PPL Guard (pplg): launcher'dan ayrı, isteğe bağlı çalışan güvenlik tarayıcısı.
 # KURAL: native/ (engine.dll / libengine.so) ve mod/ ile hiçbir kaynak dosya paylaşılmaz. Oyun motoruna bağlanmaz.
 # Windows: tools/build_pplg.ps1 (llvm-mingw) -> pplg.exe (statik)   Linux: tools/build_pplg.sh -> pplg
+# macOS: tools/build_pplg_macos.sh -> Universal pplg (arm64 + x86_64)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE)
@@ -54,6 +55,8 @@ target_link_libraries(pplg PRIVATE pplg_core)
 target_compile_options(pplg PRIVATE -O2 -Wall -Wextra)
 if(WIN32)
   target_link_options(pplg PRIVATE -static -s -municode)
+elseif(APPLE)
+  target_link_options(pplg PRIVATE -Wl,-dead_strip)  # v7.0 macOS: libc++ sistemde; Universal ikili lipo ile (tools/build_pplg_macos.sh)
 else()
   target_link_options(pplg PRIVATE -static-libstdc++ -static-libgcc -s)
 endif()

@@ -16,7 +16,10 @@
 #include <csignal>
 #include <fcntl.h>
 #include <poll.h>
+#ifdef __linux__
 #include <sys/prctl.h>
+#endif
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
@@ -106,7 +109,9 @@ int run_capture(const std::vector<std::string>& argv, std::string& out, const st
     const pid_t pid = fork();
     if (pid < 0) return close(fds[0]), close(fds[1]), -1;
     if (pid == 0) {
-        prctl(PR_SET_PDEATHSIG, SIGKILL);
+#ifdef __linux__
+        prctl(PR_SET_PDEATHSIG, SIGKILL);  // macOS'ta karşılığı yok: iptalde run_capture alt süreci kendisi öldürür
+#endif
         dup2(fds[1], 1), dup2(fds[1], 2);
         close(fds[0]), close(fds[1]);
         const int dn = open("/dev/null", O_RDONLY);
@@ -224,6 +229,40 @@ std::vector<OsHit> parse_clamscan(const std::string& out) {
     return hits;
 }
 
+std::string find_clamscan(const std::string& pathEnv, const std::function<bool(const std::string&)>& isExec) {
+    // PATH önce; macOS'ta Finder'dan açılan uygulamanın PATH'i /usr/bin:/bin:/usr/sbin:/sbin olduğundan Homebrew
+    // (Apple Silicon /opt/homebrew, Intel /usr/local) ve MacPorts (/opt/local) klasörleri ayrıca denenir.
+    std::size_t b = 0;
+    while (b <= pathEnv.size()) {
+        std::size_t e = pathEnv.find(':', b);
+        if (e == std::string::npos) e = pathEnv.size();
+        if (e > b && pathEnv[b] == '/') {
+            const std::string c = pathEnv.substr(b, e - b) + "/clamscan";
+            if (isExec(c)) return c;
+        }
+        b = e + 1;
+    }
+    for (const char* c : {"/opt/homebrew/bin/clamscan", "/usr/local/bin/clamscan", "/opt/local/bin/clamscan"})
+        if (isExec(c)) return c;
+    return {};
+}
+
+std::string quarantine_origin(const std::string& xattrValue) {
+    // com.apple.quarantine biçimi: "bayraklar;zaman(hex);uygulama;UUID" (ör. "0083;676f1a2b;Safari;ABC-...").
+    // Yalnızca indiren uygulama adı alınır; boşsa "bilinmiyor". Denetim karakterleri atılır, en çok 64 karakter.
+    std::size_t a = xattrValue.find(';');
+    if (a != std::string::npos) a = xattrValue.find(';', a + 1);
+    std::string app;
+    if (a != std::string::npos) {
+        const std::size_t e = xattrValue.find(';', a + 1);
+        app = xattrValue.substr(a + 1, e == std::string::npos ? std::string::npos : e - a - 1);
+    }
+    std::string out;
+    for (char c : app)
+        if (static_cast<unsigned char>(c) >= 0x20 && c != 0x7F && out.size() < 64) out += c;
+    return out.empty() ? std::string("bilinmiyor") : out;
+}
+
 OsResult os_scan(const std::vector<fs::path>& targets, const std::function<bool()>& cancelled) {
     OsResult r;
 #ifdef _WIN32
@@ -253,10 +292,16 @@ OsResult os_scan(const std::vector<fs::path>& targets, const std::function<bool(
     r.ran = true;
 #else
     r.engine = "clamav";
+    const char* pe = std::getenv("PATH");
+    const std::string clam = find_clamscan(pe ? pe : "", [](const std::string& c) {
+        struct stat st {};
+        return stat(c.c_str(), &st) == 0 && S_ISREG(st.st_mode) && access(c.c_str(), X_OK) == 0;
+    });
+    if (clam.empty()) return r.note = "clamscan yuklu degil", r;
     std::string probe;
-    if (run_capture({"clamscan", "--version"}, probe, cancelled) != 0) return r.note = "clamscan yuklu degil", r;
+    if (run_capture({clam, "--version"}, probe, cancelled) != 0) return r.note = "clamscan calismadi", r;
     r.available = true;
-    std::vector<std::string> argv = {"clamscan", "-r", "--infected", "--no-summary", "--stdout"};
+    std::vector<std::string> argv = {clam, "-r", "--infected", "--no-summary", "--stdout"};
     for (const fs::path& t : targets) argv.push_back(to_utf8(t));
     std::string out;
     const int rc = run_capture(argv, out, cancelled);

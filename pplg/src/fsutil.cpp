@@ -9,6 +9,9 @@
 #else
 #include <sys/resource.h>
 #endif
+#ifdef __APPLE__
+#include <sys/xattr.h>
+#endif
 
 namespace pplg {
 
@@ -64,8 +67,8 @@ bool path_inside(const fs::path& base, const fs::path& p) {
     for (; bi != b.end(); ++bi, ++qi) {
         if (bi->empty()) continue;  // "/a/b/" sonundaki boş parça
         if (qi == q.end()) return false;
-#ifdef _WIN32
-        if (lower(to_utf8(*bi)) != lower(to_utf8(*qi))) return false;  // NTFS büyük/küçük harf duyarsız
+#if defined(_WIN32) || defined(__APPLE__)
+        if (lower(to_utf8(*bi)) != lower(to_utf8(*qi))) return false;  // NTFS / APFS (varsayılan) büyük/küçük harf duyarsız
 #else
         if (*bi != *qi) return false;
 #endif
@@ -94,8 +97,25 @@ void lower_priority() {
 #ifdef _WIN32
     SetPriorityClass(GetCurrentProcess(), BELOW_NORMAL_PRIORITY_CLASS);
     SetPriorityClass(GetCurrentProcess(), PROCESS_MODE_BACKGROUND_BEGIN);  // G/Ç ve bellek önceliği de düşer
+#elif defined(__APPLE__)
+    setpriority(PRIO_PROCESS, 0, 10);
+    setpriority(PRIO_DARWIN_PROCESS, 0, PRIO_DARWIN_BG);  // v7.0: macOS arka plan sınıfı (G/Ç ve E çekirdekleri)
 #else
     setpriority(PRIO_PROCESS, 0, 10);
+#endif
+}
+
+bool quarantine_attr(const fs::path& p, std::string& value) {
+    value.clear();
+#ifdef __APPLE__
+    char buf[512];
+    const ssize_t n = getxattr(p.c_str(), "com.apple.quarantine", buf, sizeof(buf), 0, XATTR_NOFOLLOW);
+    if (n <= 0) return false;
+    value.assign(buf, static_cast<std::size_t>(n));
+    return true;
+#else
+    (void)p;
+    return false;
 #endif
 }
 

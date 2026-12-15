@@ -98,6 +98,10 @@ int run_scan(const ScanOptions& opt, const YaraEngine& y, const std::function<vo
             return;
         }
         ++files, bytes += static_cast<long long>(data.size());
+        // v7.0 macOS: internetten indirilmiş (Gatekeeper karantina işaretli) jar/arşivler için bilgi satırı. Tehdit
+        // sayılmaz, puana eklenmez; launcher "kaynağı" sütununda gösterir. İşaret pplg tarafından silinmez.
+        if (std::string qv; quarantine_attr(p, qv))
+            emit(JObj().str("ev", "info").str("kind", "quarantine").str("path", to_utf8(p)).str("origin", quarantine_origin(qv)).done());
         std::string err;
         const Verdict v = scan_buffer(y, data, opt, err);
         if (!err.empty()) ++errors;

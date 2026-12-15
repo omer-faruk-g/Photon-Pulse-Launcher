@@ -23,6 +23,8 @@ if(ANDROID)
   set(JNI_INC "")
 elseif(WIN32)
   set(JNI_INC "${JNI_BASE}" "${JNI_BASE}/win32")
+elseif(APPLE AND EXISTS "${JNI_BASE}/darwin/jni_md.h")
+  set(JNI_INC "${JNI_BASE}" "${JNI_BASE}/darwin")
 else()
   set(JNI_INC "${JNI_BASE}" "${CMAKE_CURRENT_SOURCE_DIR}/jni_linux")
 endif()
@@ -52,7 +54,14 @@ embed_lua(controller)
 # Taban kod: x86-64 (SSE2) + -O3. AVX2 yalnızca cull_avx2.cpp'de; çalışma anında CPU kontrolüyle seçilir.
 # v4.0 ARM64 (Android NDK arm64-v8a ya da aarch64 Linux): cull_neon.cpp, NEON ARMv8-A'da zorunlu.
 set(HYBRID_OPTS -O3 -fno-exceptions -fno-rtti -Wall -Wextra)
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+# v7.0 macOS Universal: her dilim ayrı derlenir (tools/build_native_macos.sh, CMAKE_OSX_ARCHITECTURES tek mimari) ve
+# lipo ile birleşir; LuaJIT tek derlemede iki mimariyi desteklemez.
+if(APPLE AND CMAKE_OSX_ARCHITECTURES)
+  set(HYBRID_ARCH "${CMAKE_OSX_ARCHITECTURES}")
+else()
+  set(HYBRID_ARCH "${CMAKE_SYSTEM_PROCESSOR}")
+endif()
+if(HYBRID_ARCH MATCHES "^(aarch64|arm64|ARM64)$")
   set(CULL_SRC src/cull_scalar.cpp src/cull_neon.cpp)
 else()
   set(CULL_SRC src/cull_scalar.cpp src/cull_avx2.cpp)
@@ -62,6 +71,10 @@ endif()
 if(WIN32)
   set(PLATFORM_SRC src/hw.cpp src/bgthrottle.cpp)
   set(EXE_STATIC -static)                                     # libc++/libunwind DLL bağımlılığı olmasın
+elseif(APPLE)
+  set(PLATFORM_SRC src/hw_macos.cpp src/bgthrottle_macos.cpp)
+  set(EXE_STATIC "")                                          # macOS: libc++ sistemde, statik bağlama yok
+  find_package(Threads REQUIRED)
 else()
   set(PLATFORM_SRC src/hw_linux.cpp src/bgthrottle_linux.cpp)
   set(EXE_STATIC -static-libstdc++ -static-libgcc)            # libstdc++ sürüm bağımlılığı olmasın; glibc dinamik
@@ -83,6 +96,12 @@ if(WIN32)
   set_target_properties(engine PROPERTIES PREFIX "" OUTPUT_NAME "engine")  # libengine.dll değil engine.dll
   target_link_options(engine PRIVATE -static -s)  # -s: sembolleri sil
   target_link_libraries(engine PRIVATE ole32 uuid shell32 winmm crypt32 bcrypt)  # createShortcut: IShellLinkW; vault: DPAPI, RNG
+elseif(APPLE)
+  # v7.0 macOS: libhybridengine.dylib (yalnızca JNI sembolleri dışa açık). Mod jar'ı /natives/macos/ altında taşır.
+  set_target_properties(engine PROPERTIES OUTPUT_NAME "hybridengine" POSITION_INDEPENDENT_CODE ON
+                        CXX_VISIBILITY_PRESET hidden C_VISIBILITY_PRESET hidden)
+  target_link_libraries(engine PRIVATE ${CMAKE_DL_LIBS} Threads::Threads)
+  target_link_options(engine PRIVATE -Wl,-dead_strip -Wl,-undefined,error)
 else()
   # libengine.so: yalnızca JNI sembolleri dışa açık (LuaJIT'in lua_* sembolleri başka kütüphanelerle çakışmasın).
   set_target_properties(engine PROPERTIES OUTPUT_NAME "engine" POSITION_INDEPENDENT_CODE ON
@@ -126,6 +145,13 @@ if(WIN32)
   target_compile_options(bgthrottle_test PRIVATE ${HYBRID_OPTS})
   target_link_options(bgthrottle_test PRIVATE -static -municode)
   target_link_libraries(bgthrottle_test PRIVATE ole32)  # WASAPI ses oturumu taraması
+elseif(APPLE)
+  # v7.0 macOS: kısıcı kapalı (bgthrottle_macos.cpp), /proc tabanlı test yok. dylib yükleme testi aynı.
+  target_link_libraries(ring_test PRIVATE Threads::Threads)
+  target_link_libraries(controller_test PRIVATE ${CMAKE_DL_LIBS} Threads::Threads m)
+  add_executable(dlopen_test tests/dlopen_test.cpp)
+  target_compile_options(dlopen_test PRIVATE ${HYBRID_OPTS})
+  target_link_libraries(dlopen_test PRIVATE ${CMAKE_DL_LIBS})
 else()
   target_link_libraries(ring_test PRIVATE Threads::Threads)
   target_link_libraries(controller_test PRIVATE ${CMAKE_DL_LIBS} Threads::Threads m)
