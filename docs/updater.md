@@ -3,7 +3,8 @@
 ## 🇹🇷 Türkçe
 
 PPL v6.5.0'dan itibaren launcher kendini günceller (Windows, Linux x86_64 ve Android). Eski sürümlerde bu kod
-olmadığı için v6.5.0 bir kez elle kurulmalıdır.
+olmadığı için v6.5.0 bir kez elle kurulmalıdır. macOS'ta (v7.0) launcher kendini değiştirmez: yeni sürümü bildirir ve
+indirme sayfasını açar (.app paketi imzalı, Gatekeeper'ı yeniden tetiklememek için).
 
 Proje kuralı değişmedi: derlenmiş dosya (exe, jar, apk) ne depoda ne de Releases'ta durur. Güncelleyici sitedeki
 "Canlı derleme" ile aynı yolu kullanır:
@@ -34,7 +35,8 @@ açılışta kurulumu atlar.
 ## 🇬🇧 English
 
 From v6.5.0 the launcher updates itself (Windows, Linux x86_64 and Android). Older versions have no updater, so
-v6.5.0 has to be installed by hand once.
+v6.5.0 has to be installed by hand once. On macOS (v7.0) the launcher does not replace itself: it reports the new
+version and opens the download page (the .app bundle is signed; replacing it would trigger Gatekeeper again).
 
 No compiled file is stored in the repository or in Releases. The updater uses the same path as the website's live
 build: it reads the version on `main` from raw.githubusercontent.com, asks the bridge for the latest successful

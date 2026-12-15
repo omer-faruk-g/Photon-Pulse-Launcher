@@ -51,6 +51,11 @@ function langBlocks(html, lang) {
   return out;
 }
 
+// AdSense publisher: every page loads the script, ads.txt authorizes it, config.js switches the slots on.
+const ADSENSE_PUB = "ca-pub-6679301670173007";
+const ADSENSE_SRC = `pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_PUB}`;
+const ADS_TXT_LINE = "google.com, pub-6679301670173007, DIRECT, f08c47fec0942fa0";
+
 const ids = new Map();
 for (const f of pages) {
   const html = fs.readFileSync(f, "utf8");
@@ -59,6 +64,7 @@ for (const f of pages) {
 
   const head = (html.match(/<head>([\s\S]*?)<\/head>/) || [])[1] || "";
   if (!head.includes("<!-- GOOGLE_ADSENSE_HEAD_SCRIPT -->")) fail(`${name}: AdSense head placeholder missing`);
+  if (!head.includes(ADSENSE_SRC)) fail(`${name}: AdSense head script (${ADSENSE_PUB}) missing`);
   if (!/<title>[^<]{10,}<\/title>/.test(head)) fail(`${name}: <title> missing or too short`);
   if (!/<meta name="description" content="[^"]{20,}">/.test(head)) fail(`${name}: meta description missing`);
   if (!/<link rel="canonical" href="https:\/\/[^"]+">/.test(head)) fail(`${name}: canonical link missing`);
@@ -118,6 +124,11 @@ else {
 for (const f of ["robots.txt", "sitemap.xml", "assets/js/config.js", "assets/css/site.css", ".nojekyll"]) {
   if (!fs.existsSync(path.join(dir, f))) fail(`${f} missing`);
 }
+
+const adsTxt = path.join(dir, "ads.txt");
+if (!fs.existsSync(adsTxt) || !fs.readFileSync(adsTxt, "utf8").includes(ADS_TXT_LINE)) fail("ads.txt: publisher line missing");
+const cfgPath = path.join(dir, "assets/js/config.js");
+if (fs.existsSync(cfgPath) && !/\bads:\s*true\b/.test(fs.readFileSync(cfgPath, "utf8"))) fail("assets/js/config.js: ads must be true");
 
 if (errors.length) {
   console.error(`site_check: ${errors.length} problem(s)`);

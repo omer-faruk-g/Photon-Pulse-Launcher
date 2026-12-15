@@ -1,8 +1,8 @@
 # Photon Pulse Launcher (PPL)
 
-Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft (Fabric): one universal jar for 1.21.4, 1.21.7-1.21.8, 1.21.11 and 26.4, on Windows, Linux and Android ARM64.
+Custom C++ Minecraft launcher and **HybridEngine**, a hybrid Java/C++ native performance engine for Minecraft (Fabric): one universal jar for 1.21.4, 1.21.7-1.21.8, 1.21.11 and 26.4, on Windows, Linux, macOS (Apple Silicon + Intel, Universal) and Android ARM64.
 
-Core version: **v6.5.0** (launcher 6.5.0 with automatic updates, see [docs/updater.md](docs/updater.md); HybridEngine 6.4.0: v6.3 PPL Guard, LAN Fair-Play, Pro Client UI + v6.4 security hardening; see [docs/pplg.md](docs/pplg.md). Security hardening: [docs/security.md](docs/security.md))
+Core version: **v7.0.0** (launcher, PPL Guard and HybridEngine 7.0.0: native macOS support, see [docs/macos.md](docs/macos.md); automatic updates since 6.5.0, see [docs/updater.md](docs/updater.md); earlier: v6.3 PPL Guard, LAN Fair-Play, Pro Client UI + v6.4 security hardening; see [docs/pplg.md](docs/pplg.md). Security hardening: [docs/security.md](docs/security.md))
 
 [English](#english) | [Türkçe](#türkçe)
 
@@ -36,6 +36,13 @@ If you find this project useful, you can support its development on **[Buy Me a 
 | `mobile/` | Bash | Android ARM64 (NDK) engine build and ARM64 tests; guide for Zalith / PojavLauncher |
 | `bundled_modpack/` | config | Configuration and manifest of the bundled performance modpack |
 | `tools/` | PowerShell / Bash | Build and install scripts |
+
+### What's new in v7.0
+- **Native macOS** (macOS 11+, one Universal build for Apple Silicon M1-M4 and Intel): Cocoa window through GLFW, Retina-sharp text, Cmd shortcuts (Cmd+W, Cmd+M, Cmd+, for Settings), data in `~/Library/Application Support/PhotonPulse/Launcher`, Minecraft in `~/Library/Application Support/minecraft`, `PhotonPulseLauncher.app` bundle.
+- **HybridEngine** `libhybridengine.dylib`: arm64 NEON + x86_64 AVX2 slices in one file. macOS caps OpenGL at 4.1, so Hi-Z culling and frame generation stay off there; the hardware profile suggests a "macOS safe" setup. Vulkan is only detected through MoltenVK.
+- **PPL Guard** on macOS: YARA rules, ClamAV if installed (Homebrew paths too) and a note for files carrying the `com.apple.quarantine` flag.
+- **Java**: Mojang's arm64 / x64 runtimes for macOS, Eclipse Temurin (Adoptium) as a SHA-256-checked fallback.
+- **Live Build** on the website builds a macOS `.app.zip` on GitHub's `macos-latest` runner. Not notarized: open it once via System Settings > Privacy & Security > Open Anyway.
 
 ### What's new in v6.4
 
@@ -231,6 +238,13 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
 | `mobile/` | Bash | Android ARM64 (NDK) motor derlemesi ve ARM64 testleri; Zalith / PojavLauncher rehberi |
 | `bundled_modpack/` | config | Paketle gelen performans modpack'inin ayarları ve manifesti |
 | `tools/` | PowerShell / Bash | Derleme ve kurulum betikleri |
+
+### v7.0'daki yenilikler
+- **Yerel macOS desteği** (macOS 11+, Apple Silicon M1-M4 ve Intel için tek Universal paket): GLFW üzerinden Cocoa pencere, Retina'da keskin yazı, Cmd kısayolları (Cmd+W, Cmd+M, Ayarlar için Cmd+,), veriler `~/Library/Application Support/PhotonPulse/Launcher`, Minecraft `~/Library/Application Support/minecraft` altında, `PhotonPulseLauncher.app` paketi.
+- **HybridEngine** `libhybridengine.dylib`: arm64 NEON + x86_64 AVX2 dilimleri tek dosyada. macOS OpenGL'i 4.1'de sınırlar; Hi-Z ve kare üretimi orada kapalı kalır, donanım profili "macOS güvenli" öneri yapar. Vulkan yalnızca MoltenVK ile algılanır.
+- **PPL Guard** macOS'ta: YARA kuralları, yüklüyse ClamAV (Homebrew yolları dahil) ve `com.apple.quarantine` işaretli dosyalar için bilgi satırı.
+- **Java**: Mojang'ın macOS arm64 / x64 çalışma zamanları, yedek olarak SHA-256 doğrulamalı Eclipse Temurin (Adoptium).
+- Sitedeki **Canlı Derle**, GitHub'ın `macos-latest` makinesinde `.app.zip` üretir. Notarize edilmedi: ilk açılışta Sistem Ayarları > Gizlilik ve Güvenlik > Yine de Aç.
 
 ### v6.4'teki yenilikler
 

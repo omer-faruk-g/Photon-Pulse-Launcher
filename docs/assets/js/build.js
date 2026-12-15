@@ -43,6 +43,13 @@
 
   function q(id) { return encodeURIComponent(id) + "?platform=" + encodeURIComponent(building); }
 
+  // build.html?platform=macos (linked from the launcher's update page) preselects that platform.
+  var wanted = (location.search.match(/[?&]platform=([a-z]+)/) || [])[1];
+  if (wanted) {
+    var pick = document.querySelector('input[name="platform"][value="' + wanted + '"]');
+    if (pick) pick.checked = true;
+  }
+
   var TXT = {
     en: {
       queued: "Waiting for a free cloud runner...", running: "Building", done: "Build finished. Your download starts now.",

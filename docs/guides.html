@@ -25,7 +25,7 @@
 <a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="tr">İçeriğe geç</span></a>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="index.html"><img class="brand-mark" src="assets/img/favicon.svg" alt="" width="30" height="30">Photon Pulse <small>v<span data-version>6.5.0</span></small></a>
+    <a class="brand" href="index.html"><img class="brand-mark" src="assets/img/favicon.svg" alt="" width="30" height="30">Photon Pulse <small>v<span data-version>7.0.0</span></small></a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><svg class="icon"><use href="assets/icons/sprite.svg#i-menu"/></svg><span class="skip">Menu</span></button>
     <nav class="nav" id="site-nav" aria-label="Main">
       <a class="nav-hub" href="https://omer-faruk-g.github.io/" title="omer-faruk-g.github.io"><span lang="en">&larr; All projects</span><span lang="tr">&larr; Tüm Projeler</span></a>
@@ -146,7 +146,7 @@
 </ul>
 
 <h3>Limits we want you to know</h3>
-<p>HybridEngine does not add a custom Vulkan pipeline cache or memory pool inside Minecraft's renderer, because that code belongs to Mojang or to VulkanMod. So we do not promise that Vulkan will be faster than OpenGL on your machine. Frame generation (F8) and Hi-Z occlusion culling still run only on the 1.21.7-1.21.8 OpenGL path. No feature in PPL claims zero added latency. If a number on this site was measured, we say where and how. If it was an example, we say that too.</p>
+<p>HybridEngine does not add a custom Vulkan pipeline cache or memory pool inside Minecraft's renderer, because that code belongs to Mojang or to VulkanMod. So we do not promise that Vulkan will be faster than OpenGL on your machine. Frame generation (F8) and Hi-Z occlusion culling still run only on the 1.21.7-1.21.8 OpenGL path, and not at all on macOS, where OpenGL stops at version 4.1 and Vulkan runs through the MoltenVK translation layer. No feature in PPL claims zero added latency. If a number on this site was measured, we say where and how. If it was an example, we say that too.</p>
 </div>
 
 <div lang="tr">
@@ -249,7 +249,7 @@
 <p>Son bir ipucu: ayarları tek tek değiştir. Aynı anda hem arka ucu, hem render ölçeğini, hem de görüş mesafesini değiştirirsen hangi değişikliğin işe yaradığını bilemezsin. Her denemenin F9 kartı launcher'ın ekran görüntüleri klasöründe kalır, böylece sonuçları yan yana koyup karşılaştırabilirsin.</p>
 
 <h3>Bilmeni istediğimiz sınırlar</h3>
-<p>HybridEngine, Minecraft'ın çizicisinin içine özel bir Vulkan pipeline önbelleği ya da bellek havuzu eklemez, çünkü o kod Mojang'a ya da VulkanMod'a aittir. Bu yüzden Vulkan'ın senin makinende OpenGL'den hızlı olacağını vaat etmiyoruz. Kare üretimi (F8) ve Hi-Z oklüzyon culling hâlâ yalnızca 1.21.7-1.21.8 OpenGL yolunda çalışır. PPL'deki hiçbir özellik sıfır ek gecikme iddia etmez. Bu sitedeki bir sayı ölçüldüyse nerede ve nasıl ölçüldüğünü söyleriz. Bir örnekse onu da söyleriz.</p>
+<p>HybridEngine, Minecraft'ın çizicisinin içine özel bir Vulkan pipeline önbelleği ya da bellek havuzu eklemez, çünkü o kod Mojang'a ya da VulkanMod'a aittir. Bu yüzden Vulkan'ın senin makinende OpenGL'den hızlı olacağını vaat etmiyoruz. Kare üretimi (F8) ve Hi-Z oklüzyon culling hâlâ yalnızca 1.21.7-1.21.8 OpenGL yolunda çalışır. macOS'ta ise hiç çalışmaz, çünkü orada OpenGL 4.1'de durur ve Vulkan MoltenVK çeviri katmanıyla çalışır. PPL'deki hiçbir özellik sıfır ek gecikme iddia etmez. Bu sitedeki bir sayı ölçüldüyse nerede ve nasıl ölçüldüğünü söyleriz. Bir örnekse onu da söyleriz.</p>
 </div>
 
 <figure><img src="assets/img/launcher-performance.webp" width="1360" height="820" loading="lazy" alt="PPL Performance page with Mod FPS Analysis and the Graphics Backend selector"><figcaption><span lang="en">Settings &gt; Performance: Mod FPS Analysis and the Graphics Backend selector (v6.4).</span><span lang="tr">Ayarlar &gt; Performans: Mod FPS Analizi ve Grafik Arka Ucu seçici (v6.4).</span></figcaption></figure>
@@ -302,6 +302,7 @@
 <ul>
 <li><strong>Windows:</strong> Microsoft Defender's command-line scanner, <code>MpCmdRun.exe -Scan -ScanType 3 -File &lt;path&gt; -DisableRemediation</code>. The last switch tells Defender to report only and not to delete anything itself, so the decision stays with you.</li>
 <li><strong>Linux:</strong> ClamAV through <code>clamscan -r --infected</code>, if it is installed. On Debian or Ubuntu you can install it with <code>sudo apt install clamav</code> and update its signatures with <code>sudo freshclam</code>.</li>
+<li><strong>macOS:</strong> ClamAV as well, found on <code>PATH</code> or in Homebrew's folders. Install it with <code>brew install clamav</code>. macOS has no command-line scanner of its own for apps to call, so PPLG also lists jars that carry the <code>com.apple.quarantine</code> mark, which macOS adds to files downloaded from the internet. That line is information, not a threat.</li>
 </ul>
 <p>If Defender is turned off because another antivirus is active, Windows cannot run this scan. PPLG then says that the operating system engine did not run, instead of pretending the file is clean. The engine's process is tied to PPLG and stops when PPLG stops.</p>
 
@@ -413,6 +414,7 @@
 <ul>
 <li><strong>Windows:</strong> Microsoft Defender'ın komut satırı tarayıcısı, <code>MpCmdRun.exe -Scan -ScanType 3 -File &lt;yol&gt; -DisableRemediation</code>. Son anahtar Defender'a yalnızca raporlamasını ve kendi başına hiçbir şey silmemesini söyler. Böylece karar sende kalır.</li>
 <li><strong>Linux:</strong> Kuruluysa <code>clamscan -r --infected</code> ile ClamAV. Debian ya da Ubuntu'da <code>sudo apt install clamav</code> ile kurup <code>sudo freshclam</code> ile imzalarını güncelleyebilirsin.</li>
+<li><strong>macOS:</strong> Yine ClamAV. <code>PATH</code> içinde ya da Homebrew klasörlerinde aranır, <code>brew install clamav</code> ile kurulur. macOS'un uygulamaların çağırabileceği kendi komut satırı tarayıcısı yoktur. Bu yüzden PPLG, macOS'un internetten inen dosyalara eklediği <code>com.apple.quarantine</code> işaretini taşıyan jar'ları da listeler. Bu satır tehdit değil, bilgidir.</li>
 </ul>
 <p>Başka bir antivirüs etkin olduğu için Defender kapalıysa Windows bu taramayı çalıştıramaz. PPLG o zaman dosya temizmiş gibi davranmak yerine işletim sistemi motorunun çalışmadığını söyler. Motorun süreci PPLG'ye bağlıdır ve PPLG durunca o da durur.</p>
 
