@@ -41,13 +41,34 @@ void proto_combo(App& a) {
     hint(T("İstemci 1.21.7 kalır. 1.21.7 ve daha eski sunuculara bağlanır. Çeviri ağ iş parçacığında yapılır."));
 }
 
-// Sürüm seçici: kurulum profili (HybridEngine 1.21.7) + Mojang listesindeki daha yeni kararlı sürümler.
+// Sürüm seçici: kurulum profili (HybridEngine 1.21.7) + Mojang listesindeki TÜM sürümler (v7.2: en eski alfadan en yeniye).
+// HybridEngine yalnız engine_supports() sürümlerinde; diğerleri HybridEngine'siz (Fabric/Quilt ya da saf) açılır.
+void select_mc(App& a, const McVersion& v) {
+    a.cfg.selMc = v.id;
+    if (!fabric_possible(v.id, v.type)) a.cfg.selLoader = "vanilla";  // Fabric yok: saf Minecraft
+    config_save(a.cfg);
+    const bool he = !a.cfg.catLegacy && engine_supports(v.id) && a.cfg.selLoader != "vanilla";
+    a.add("Sürüm: " + v.id + " (" + a.cfg.selLoader + (he ? ", HybridEngine)" : ", HybridEngine'siz)"));
+}
+
 void version_combo(App& a) {
     const std::string homeLabel = std::string(kHomeMc) + (a.cfg.catLegacy ? " (HybridEngine)" : "");
-    const std::string cur = a.cfg.selMc.empty() ? homeLabel : a.cfg.selMc;
+    std::string cur = a.cfg.selMc.empty() ? homeLabel : a.cfg.selMc;
+    if (!a.cfg.selMc.empty() && !a.cfg.catLegacy && engine_supports(a.cfg.selMc) && a.cfg.selLoader != "vanilla")
+        cur += "  (HybridEngine)";
     ImGui::SetNextItemWidth(kCtrlW - 170);
-    if (ImGui::BeginCombo("##surum", cur.c_str(), ImGuiComboFlags_HeightLarge)) {
+    ImGui::SetNextWindowSizeConstraints(ImVec2(380, 0), ImVec2(560, 460));
+    if (ImGui::BeginCombo("##surum", cur.c_str(), ImGuiComboFlags_HeightLargest)) {
         a.fetch_versions();
+        ImGui::SetNextItemWidth(150);
+        ImGui::InputTextWithHint("##mcara", T("Ara (örn. 1.8.9)"), a.mcQuery, sizeof(a.mcQuery));
+        ImGui::SameLine();
+        ImGui::Checkbox(T("Snapshot"), &a.mcSnapshots);
+        ImGui::SameLine();
+        ImGui::Checkbox(T("Beta/Alfa"), &a.mcOld);
+        ImGui::SameLine();
+        ImGui::Checkbox(T("Eskiden yeniye"), &a.mcOldestFirst);
+        ImGui::Separator();
         if (ImGui::Selectable(homeLabel.c_str(), a.cfg.selMc.empty()) && !a.cfg.selMc.empty()) {
             a.cfg.selMc.clear();
             config_save(a.cfg);
@@ -55,34 +76,56 @@ void version_combo(App& a) {
         }
         if (!a.versionsLoaded)
             ImGui::TextDisabled("%s", a.versionsErr.empty() ? T("Liste yükleniyor...") : a.versionsErr.c_str());
-        for (const auto& v : a.versions) {
-            if (ImGui::Selectable(v.id.c_str(), a.cfg.selMc == v.id) && a.cfg.selMc != v.id) {
-                a.cfg.selMc = v.id;
-                config_save(a.cfg);
-                a.add("Sürüm: " + v.id + " (" + a.cfg.selLoader +
-                      (!a.cfg.catLegacy && engine_supports(v.id) ? ", HybridEngine)" : ", HybridEngine'siz)"));
+        const auto shown = versions_filter(a.versions, a.mcSnapshots, a.mcOld, a.mcQuery, a.mcOldestFirst);
+        if (a.versionsLoaded) ImGui::TextDisabled(T("%d sürüm"), static_cast<int>(shown.size()));
+        ImGuiListClipper clip;
+        clip.Begin(static_cast<int>(shown.size()));
+        while (clip.Step())
+            for (int i = clip.DisplayStart; i < clip.DisplayEnd; ++i) {
+                const McVersion& v = *shown[static_cast<std::size_t>(i)];
+                std::string label = v.id;
+                if (v.type == "snapshot") label += std::string("   ") + T("snapshot");
+                else if (v.type == "old_beta") label += std::string("   ") + T("beta");
+                else if (v.type == "old_alpha") label += std::string("   ") + T("alfa");
+                if (engine_supports(v.id)) label += "   HybridEngine";
+                ImGui::PushID(i);
+                if (ImGui::Selectable(label.c_str(), a.cfg.selMc == v.id) && a.cfg.selMc != v.id) select_mc(a, v);
+                ImGui::PopID();
             }
-        }
         ImGui::EndCombo();
     }
     ImGui::SameLine();
+    const std::string type = a.mc_type(a.cfg.selMc);
+    const bool fabricOk = !a.cfg.selMc.empty() && fabric_possible(a.cfg.selMc, type);
     ImGui::BeginDisabled(a.cfg.selMc.empty());
-    int ld = a.cfg.selLoader == "quilt" ? 1 : 0;
+    int ld = a.cfg.selLoader == "quilt" ? 1 : a.cfg.selLoader == "vanilla" ? 2 : 0;
     const int before = ld;
+    ImGui::BeginDisabled(!fabricOk);
     ImGui::RadioButton(T("Fabric"), &ld, 0);
     ImGui::SameLine();
     ImGui::RadioButton(T("Quilt"), &ld, 1);
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::RadioButton(T("Saf"), &ld, 2);
     if (ld != before) {
-        a.cfg.selLoader = ld ? "quilt" : "fabric";
+        a.cfg.selLoader = ld == 1 ? "quilt" : ld == 2 ? "vanilla" : "fabric";
         config_save(a.cfg);
     }
     ImGui::EndDisabled();
-    if (a.cfg.catLegacy)
+    const bool noEngine = !a.cfg.selMc.empty() && (!engine_supports(a.cfg.selMc) || a.cfg.selLoader == "vanilla");
+    if (a.cfg.catLegacy) {
         hint(T("Bu kategori kurulum profilini kullanır: HybridEngine 1.21.7'de modpack ile gelir. Diğer sürümler HybridEngine olmadan açılır."));
-    else
+    } else if (noEngine) {
+        ImGui::PushStyleColor(ImGuiCol_Text, kWarn);
+        ImGui::TextWrapped("%s", fabricOk ? T("Bu sürümde HybridEngine yok: oyun HybridEngine olmadan açılır (FPS özellikleri, HUD ve analiz kapalı).")
+                                          : T("Bu sürümde HybridEngine ve Fabric yok: saf (vanilla) Minecraft olarak açılır."));
+        ImGui::PopStyleColor();
+        hint(T("HybridEngine 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4 sürümlerinde çalışır. Oyun dosyaları ve gereken Java ilk OYNA'da indirilir."));
+    } else {
         hint(T("HybridEngine bu kategoride 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4 sürümlerinde çalışır. Yeni bir sürümün oyun dosyaları ve Java'sı ilk OYNA'da indirilir."));
+    }
     const std::string mc = a.cfg.selMc.empty() ? std::string(kHomeMc) : a.cfg.selMc;
-    if (!a.cfg.catLegacy && engine_vulkan_default(mc))
+    if (!a.cfg.catLegacy && !noEngine && engine_vulkan_default(mc))
         hint(T("26.4 ve sonrası varsayılan olarak Vulkan ile çizer. HybridEngine çiziciyi kendisi algılar: render ölçeği Vulkan ve OpenGL'de çalışır, kare üretimi ve Hi-Z şimdilik yalnızca 1.21.7-1.21.8 OpenGL'de. Seçim: Ayarlar > Performans > Grafik Arka Ucu."));
     gfx_play_status(a);  // v5.0
 }

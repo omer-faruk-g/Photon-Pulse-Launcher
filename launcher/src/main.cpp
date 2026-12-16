@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 
+#include "natives.h"
 #include "imgui_impl_glfw.h"
 #include "imgui_impl_opengl3.h"
 #include "imgui_impl_opengl3_loader.h"
@@ -59,7 +60,7 @@ static int dry_run() {
     return argv.empty() ? 1 : 0;
 }
 
-// --install <sürüm> <fabric|quilt>: sürümü kurar (test); sonucu launcher_install.txt'ye yazar (0 = başarılı).
+// --install <sürüm> <fabric|quilt|vanilla>: sürümü kurar (test); sonucu launcher_install.txt'ye yazar (0 = başarılı).
 static int install_cli(const char* mc, const char* loader) {
     Config c;
     std::string err;
@@ -67,11 +68,15 @@ static int install_cli(const char* mc, const char* loader) {
     err.clear();
     Job job;
     bool ok = false;
-    job.start("install", [&](Job& j) { return ok = version_install(P(c.mcDir), mc, loader, j, err); });
+    int natives = 0;
+    job.start("install", [&](Job& j) {
+        return ok = version_install(P(c.mcDir), mc, loader, j, err, P(c.mcDir) / "versions" / profile_id(loader, mc)) &&
+                    natives_extract(P(c.mcDir), mc, profile_id(loader, mc), natives, err);
+    });
     while (job.busy()) std::this_thread::sleep_for(std::chrono::milliseconds(200));
     std::string out;
     job.poll([&](const std::string& l) { out += l + "\n"; });
-    out += ok ? "OK " + profile_id(loader, mc) + "\n" : "HATA: " + err + "\n";
+    out += ok ? "OK " + profile_id(loader, mc) + " natives=" + std::to_string(natives) + "\n" : "HATA: " + err + "\n";
     write_text(data_file("launcher_install.txt"), out);
     return ok ? 0 : 1;
 }

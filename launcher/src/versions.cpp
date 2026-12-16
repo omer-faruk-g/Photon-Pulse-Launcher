@@ -1,6 +1,7 @@
 // versions.cpp — bkz. versions.h
 #include "versions.h"
 
+#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <mutex>
@@ -104,7 +105,7 @@ bool link_target_ok(const fs::path& root, const std::string& path, const std::st
 }
 #endif
 
-bool install_vanilla(const fs::path& mc, const McVersion& v, Job& job, Json& vj, std::string& err) {
+bool install_vanilla(const fs::path& mc, const McVersion& v, Job& job, Json& vj, std::string& err, const fs::path& gameDir) {
     if (!safe_name(v.id)) return err = "Gecersiz surum kimligi: " + v.id, false;  // v6.2: versions/<id> dışına yazılmaz
     const fs::path dir = mc / "versions" / v.id;
     job.stage("Surum bilgisi: " + v.id);
@@ -120,6 +121,14 @@ bool install_vanilla(const fs::path& mc, const McVersion& v, Job& job, Json& vj,
                      dir / (v.id + ".jar")});
     for (const Json& lib : vj["libraries"].a) {
         if (!rules_allow(lib["rules"])) continue;
+        // v7.2: 1.19 öncesi yerel kütüphaneler (LWJGL 2/3, jinput...) sınıflandırıcı arşivi olarak gelir.
+        const std::string cls = native_classifier(lib, host_os());
+        const Json& n = cls.empty() ? Json() : lib["downloads"]["classifiers"][cls.c_str()];
+        if (n.type == Json::Obj && !n["url"].str().empty()) {
+            if (!safe_rel_path(n["path"].str())) return err = "Gecersiz kutuphane yolu: " + n["path"].str(), false;
+            items.push_back({n["url"].str(), n["sha1"].str(), static_cast<long long>(n["size"].num(-1)),
+                             mc / "libraries" / P(n["path"].str())});
+        }
         const Json& a = lib["downloads"]["artifact"];
         if (a.type != Json::Obj || a["url"].str().empty()) continue;
         if (!safe_rel_path(a["path"].str())) return err = "Gecersiz kutuphane yolu: " + a["path"].str(), false;
@@ -145,7 +154,27 @@ bool install_vanilla(const fs::path& mc, const McVersion& v, Job& job, Json& vj,
     }
     job.stage("Oyun dosyalari indiriliyor: " + v.id);
     job.done = 0, job.total = static_cast<int>(items.size());
-    return fetch_all(items, job, err);
+    if (!fetch_all(items, job, err)) return false;
+    // v7.2: 1.7.2 öncesi sanal asset dizini: nesneler adlarıyla assets/virtual/<id>/ altına (oyun --assetsDir ile okur),
+    // 1.6 öncesi (map_to_resources) ayrıca oyun klasöründeki resources/ altına.
+    if (assets_virtual(aj)) {
+        job.stage("Eski ses dosyalari hazirlaniyor: " + ai["id"].str());
+        const fs::path virt = mc / "assets" / "virtual" / P(ai["id"].str());
+        const bool toRes = aj["map_to_resources"].type == Json::Bool && aj["map_to_resources"].b && !gameDir.empty();
+        std::error_code ec;
+        for (const auto& [name, o] : aj["objects"].o) {
+            const std::string h = o["hash"].str();
+            if (h.size() != 40 || !safe_rel_path(name)) continue;
+            const fs::path src = mc / "assets" / "objects" / h.substr(0, 2) / h;
+            for (const fs::path& dst : {virt / P(name), toRes ? gameDir / "resources" / P(name) : fs::path()}) {
+                if (dst.empty()) continue;
+                if (fs::exists(dst, ec) && fs::file_size(dst, ec) == fs::file_size(src, ec)) continue;
+                fs::create_directories(dst.parent_path(), ec);
+                fs::copy_file(src, dst, fs::copy_options::overwrite_existing, ec);
+            }
+        }
+    }
+    return true;
 }
 
 #ifndef _WIN32
@@ -314,21 +343,77 @@ int version_cmp(const std::string& a, const std::string& b) {
     return 0;
 }
 
+void versions_from_manifest(const Json& m, std::vector<McVersion>& out) {
+    out.clear();
+    for (const Json& v : m["versions"].a) {
+        const std::string id = v["id"].str(), type = v["type"].str("release");
+        if (id.empty() || id == kHomeMc) continue;
+        out.push_back({id, v["url"].str(), v["sha1"].str(), type});
+    }
+}
+
 bool versions_fetch(std::vector<McVersion>& out, std::string& err) {
     Json m;
     if (!get_json(kManifest, m, err)) return false;
-    out.clear();
-    for (const Json& v : m["versions"].a)
-        if (v["type"].str() == "release" && version_cmp(v["id"].str(), kMinMc) >= 0 && v["id"].str() != kHomeMc)
-            out.push_back({v["id"].str(), v["url"].str(), v["sha1"].str()});
+    versions_from_manifest(m, out);
     return true;
 }
 
-std::string profile_id(const std::string& loader, const std::string& mc) {
-    return "ppl-" + std::string(loader == "quilt" ? "quilt" : "fabric") + "-" + mc;
+bool mc_is_release(const McVersion& v) { return v.type == "release"; }
+
+std::vector<const McVersion*> versions_filter(const std::vector<McVersion>& all, bool snapshots, bool old,
+                                              const std::string& query, bool oldestFirst) {
+    std::string q;
+    for (char ch : query)
+        if (ch != ' ') q += static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+    std::vector<const McVersion*> out;
+    for (const auto& v : all) {
+        const bool isOld = v.type == "old_beta" || v.type == "old_alpha";
+        if (!mc_is_release(v) && !(isOld ? old : snapshots)) continue;
+        if (!q.empty()) {
+            std::string id = v.id;
+            for (auto& ch : id) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            if (id.find(q) == std::string::npos) continue;
+        }
+        out.push_back(&v);
+    }
+    if (oldestFirst) std::reverse(out.begin(), out.end());  // Mojang listesi en yeniden eskiye
+    return out;
 }
 
-bool version_install(const fs::path& mcDir, const std::string& mc, const std::string& loader, Job& job, std::string& err) {
+bool fabric_possible(const std::string& mc, const std::string& type) {
+    if (type == "snapshot") return true;  // bazı snapshot'larda var; meta sunucusu söyler
+    return type == "release" && version_cmp(mc, kMinFabricMc) >= 0;
+}
+
+std::string normalize_loader(const std::string& l) { return l == "quilt" || l == "vanilla" ? l : "fabric"; }
+
+std::string native_classifier(const Json& lib, HostOs os) {
+    const Json& n = lib["natives"];
+    if (n.type != Json::Obj) return {};
+    std::string c = n[mojang_os_name(os)].str();
+    const std::size_t at = c.find("${arch}");
+    if (at != std::string::npos) c.replace(at, 7, "64");
+    return c;
+}
+
+bool assets_virtual(const Json& idx) {
+    auto on = [&](const char* k) { return idx[k].type == Json::Bool && idx[k].b; };
+    return on("virtual") || on("map_to_resources");
+}
+
+bool uses_lwjgl2(const Json& vj) {
+    for (const Json& lib : vj["libraries"].a)
+        if (lib["name"].str().rfind("org.lwjgl.lwjgl:lwjgl:2.", 0) == 0) return true;
+    return false;
+}
+
+std::string profile_id(const std::string& loader, const std::string& mc) {
+    return "ppl-" + normalize_loader(loader) + "-" + mc;
+}
+
+bool version_install(const fs::path& mcDir, const std::string& mc, const std::string& loader, Job& job, std::string& err,
+                     const fs::path& gameDir) {
     std::vector<McVersion> list;
     if (!versions_fetch(list, err)) return false;
     const McVersion* v = nullptr;
@@ -338,12 +423,27 @@ bool version_install(const fs::path& mcDir, const std::string& mc, const std::st
         err = "Surum listede yok: " + mc;
         return false;
     }
+    const std::string ld = normalize_loader(loader);
+    if (ld != "vanilla" && !fabric_possible(mc, v->type)) {
+        err = std::string(ld == "quilt" ? "Quilt" : "Fabric") + " bu surumu desteklemiyor: " + mc + " (Saf secin)";
+        return false;
+    }
     Json vj;
-    if (!install_vanilla(mcDir, *v, job, vj, err)) return false;
+    if (!install_vanilla(mcDir, *v, job, vj, err, gameDir)) return false;
+    // Mojang eski sürümlere de javaVersion ekledi (1.16.5 ve öncesi: jre-legacy = Java 8).
     if (!install_runtime(mcDir, vj["javaVersion"]["component"].str("java-runtime-delta"), job, err)) return false;
-    if (!install_loader(mcDir, mc, loader, job, err)) return false;
+    const std::string id = profile_id(ld, mc);
+    if (ld == "vanilla") {
+        // İnce profil: her şey Mojang sürümünden miras; kendi klasörü (natives, mods) ve sabit kimliği olur.
+        const std::string text = "{\n  \"id\": \"" + json_escape(id) + "\",\n  \"inheritsFrom\": \"" + json_escape(mc) +
+                                 "\",\n  \"type\": \"" + json_escape(v->type) + "\"\n}\n";
+        if (!write_text(mcDir / "versions" / id / (id + ".json"), text)) return err = "Profil yazilamadi: " + id, false;
+        job.log("Saf Minecraft " + mc + " kuruldu (" + id + ", HybridEngine'siz)");
+    } else if (!install_loader(mcDir, mc, ld, job, err)) {
+        return false;
+    }
     std::error_code ec;
-    fs::create_directories(mcDir / "versions" / profile_id(loader, mc) / "mods", ec);
+    fs::create_directories(mcDir / "versions" / id / "mods", ec);
     return true;
 }
 
@@ -359,6 +459,7 @@ int adoptium_feature(const std::string& component) {
         return 17;
     if (component == "java-runtime-alpha") return 16;
     if (component == "java-runtime-epsilon") return 25;
+    if (component == "jre-legacy") return 8;  // v7.2: 1.16.5 ve öncesi
     return 0;
 }
 

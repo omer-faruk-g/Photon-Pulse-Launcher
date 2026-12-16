@@ -76,7 +76,7 @@ void quick_join(App& a, float w) {
 void hero_card(App& a) {
     const Category* c = category_active(a.cfg);
     const std::string mc = a.cfg.selMc.empty() ? std::string(kHomeMc) : a.cfg.selMc;
-    const bool engine = active_target(a.cfg).home || (!a.cfg.catLegacy && engine_supports(mc));
+    const bool engine = active_target(a.cfg).home || (!a.cfg.catLegacy && engine_supports(mc) && a.cfg.selLoader != "vanilla");
     const float h = 262.f;
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(28, 24));
     ImGui::BeginChild("##vitrin", ImVec2(0, h), ImGuiChildFlags_AlwaysUseWindowPadding, ImGuiWindowFlags_NoScrollbar);

@@ -1,5 +1,6 @@
 // app.cpp — sayfaların ortak yardımcıları (bkz. app.h).
 #include "app.h"
+#include "natives.h"
 
 namespace hl {
 
@@ -30,13 +31,16 @@ bool prepare_mods(const Config& c, std::vector<std::string> candidates, bool app
     const fs::path userDir = category_mods_dir(c);
     j.stage("Mod klasörü taranıyor");
     std::vector<ModInfo> mods = scan_mods(userDir);
+    // v7.2: saf (vanilla) profilde mod yüklenmez; sürüm modlara göre değişmez, modlar profile kopyalanmaz.
+    if (!c.selMc.empty() && c.selLoader == "vanilla") mods.clear();
     const bool hasMods = std::any_of(mods.begin(), mods.end(), [](const ModInfo& m) { return m.scanErr.empty(); });
     if (c.autoVersion && hasMods && candidates.empty()) {
         j.stage("Sürüm listesi alınıyor");
         std::vector<McVersion> vs;
         std::string e;
         if (versions_fetch(vs, e))
-            for (const auto& v : vs) candidates.push_back(v.id);
+            for (const auto& v : vs)
+                if (mc_is_release(v)) candidates.push_back(v.id);  // modlara göre seçimde yalnız kararlı sürümler
         else
             j.log("Sürüm listesi alınamadı, seçili sürüm kullanılıyor: " + e);
     }
@@ -57,7 +61,10 @@ bool prepare_mods(const Config& c, std::vector<std::string> candidates, bool app
     }
     if (!r.target.home) {
         j.stage("Sürüm kuruluyor: " + r.plan.mc);
-        if (!version_install(P(c.mcDir), r.plan.mc, r.plan.loader, j, r.err)) return false;
+        if (!version_install(P(c.mcDir), r.plan.mc, r.plan.loader, j, r.err, P(r.target.gameDir))) return false;
+        int n = 0;
+        if (!natives_extract(P(c.mcDir), r.plan.mc, r.target.versionId, n, r.err)) return false;  // v7.2: 1.19 öncesi
+        if (n > 0) j.log("Yerel kütüphaneler açıldı: " + std::to_string(n) + " dosya");
     }
     if (hasMods) {
         j.stage("Profil modları okunuyor");

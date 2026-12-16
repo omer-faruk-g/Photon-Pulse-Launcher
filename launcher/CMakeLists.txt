@@ -35,7 +35,7 @@ endif()
 
 set(SRC src/main.cpp src/json.cpp src/launch.cpp src/perf_args.cpp src/modpack.cpp src/platform.cpp src/props.cpp src/sha256.cpp src/skin.cpp
   src/bgwatch.cpp src/viaproto.cpp src/ui.cpp src/net.cpp src/vault.cpp
-  src/app.cpp src/page_play.cpp src/page_perf.cpp src/versions.cpp src/modscan.cpp src/page_mods.cpp
+  src/app.cpp src/page_play.cpp src/page_perf.cpp src/versions.cpp src/natives.cpp src/modscan.cpp src/page_mods.cpp
   src/accounts.cpp src/page_accounts.cpp src/i18n.cpp src/sha512.cpp src/vtscan.cpp
   src/modstore.cpp src/crashdoc.cpp src/page_store.cpp src/page_crash.cpp src/page_hud.cpp
   src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp src/lanshare.cpp src/friends.cpp src/page_friends.cpp
@@ -332,12 +332,24 @@ else()
   target_link_libraries(macos_test PRIVATE dl Threads::Threads)
 endif()
 
+# Birim testi (ağ yok): v7.2 tüm Minecraft sürümleri — liste/süzgeç, Fabric/saf karar, eski natives ve sanal assetler,
+# eski sürümün başlatma komutu.
+add_executable(versions_test tests/versions_test.cpp src/versions.cpp src/natives.cpp src/launch.cpp src/perf_args.cpp
+  src/category.cpp src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp src/props.cpp)
+target_include_directories(versions_test PRIVATE src "${TP}/stb")
+target_compile_options(versions_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(versions_test PRIVATE shell32 winhttp)
+else()
+  target_link_libraries(versions_test PRIVATE dl Threads::Threads)
+endif()
+
 # v6.2: secure.cpp (yol/adres/komut denetimleri, günlük maskesi) her test hedefinde.
 foreach(t modscan_test crashdoc_test)  # modscan bağımlılık indirmesi artık SHA-512 de doğrular
   target_sources(${t} PRIVATE src/sha512.cpp)
 endforeach()
 foreach(t viaproto_test crypto_test modscan_test vtscan_test modstore_test crashdoc_test social_test hub_e2e skinlib_test
           datadir_test ui_test theme_test category_test benchcard_test gfx_select_test mrpack_test catalog_test security_test
-          guard_test updater_test macos_test)
+          guard_test updater_test macos_test versions_test)
   target_sources(${t} PRIVATE src/secure.cpp)
 endforeach()

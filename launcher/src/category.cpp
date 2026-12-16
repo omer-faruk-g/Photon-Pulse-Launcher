@@ -9,6 +9,7 @@
 
 #include "json.h"
 #include "launch.h"
+#include "versions.h"
 #include "platform.h"
 
 namespace hl {
@@ -97,7 +98,7 @@ void categories_read(const Json& j, Config& c) {
         if (!valid_id(k.id) || !valid_category_name(k.name) || category_find(c, k.id)) continue;
         k.legacy = e["legacy"].type == Json::Bool && e["legacy"].b;
         k.selMc = e["selMc"].str();
-        k.selLoader = e["selLoader"].str("fabric") == "quilt" ? "quilt" : "fabric";
+        k.selLoader = normalize_loader(e["selLoader"].str("fabric"));
         k.autoVersion = !(e["autoVersion"].type == Json::Bool && !e["autoVersion"].b);
         k.xmxMb = std::clamp(static_cast<int>(e["xmxMb"].num(4096)), 1024, 65536);
         auto flag = [&](const char* key, bool def) { return e[key].type == Json::Bool ? e[key].b : def; };

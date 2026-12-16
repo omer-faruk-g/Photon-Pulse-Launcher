@@ -36,6 +36,7 @@ cp "$WORK/HybridLauncher" "$OUT/"
 "$WORK/range_test" | tail -n 1
 "$WORK/updater_test" | tail -n 1
 "$WORK/macos_test" | tail -n 1
+"$WORK/versions_test" | tail -n 1
 "$WORK/guard_test" | tail -n 1
 "$WORK/gfx_profile_test" | tail -n 1
 echo "--- bagimliliklar ---"

@@ -255,7 +255,7 @@ bool config_load(Config& c, std::string& err) {
     const Json& bench = j["benchmarkSkyOnly"];
     c.benchSkyOnly = bench.type == Json::Bool && bench.b;  // yalnızca açık true; başka her değer kapalı
     c.selMc      = j["selMc"].str();
-    c.selLoader  = j["selLoader"].str("fabric") == "quilt" ? "quilt" : "fabric";
+    c.selLoader  = normalize_loader(j["selLoader"].str("fabric"));
     c.autoVersion = !(j["autoVersion"].type == Json::Bool && !j["autoVersion"].b);
     c.msClientId = j["msClientId"].str();
     c.language   = j["language"].str("tr");
@@ -448,6 +448,8 @@ bool build_command(const Config& c, const LaunchTarget& t, const Auth& auth, std
         if (!rules_allow(lib["rules"])) continue;
         const std::string name = lib["name"].str();
         if (native_lib_skipped(name, host_os(), host_arch())) continue;
+        // v7.2: yalnız yerel arşivi olan eski kütüphane (lwjgl-platform...) sınıf yoluna girmez; natives/ klasörüne açılır.
+        if (lib.has("natives") && lib["downloads"]["artifact"].type != Json::Obj && !lib.has("artifact")) continue;
         std::string rel = lib["artifact"]["path"].str(lib["downloads"]["artifact"]["path"].str());
         if (rel.empty()) rel = maven_path(name);
         if (rel.empty() || !seen.insert(rel).second) continue;
@@ -468,13 +470,23 @@ bool build_command(const Config& c, const LaunchTarget& t, const Auth& auth, std
     }
     cp += U(jar);
 
+    // v7.2: 1.7.2 öncesi sürümler sesleri sanal asset klasöründen okur (--assetsDir ${game_assets}).
+    const std::string assetId = j["assetIndex"]["id"].str(j["assets"].str());
+    fs::path gameAssets = mc / "assets";
+    {
+        std::string itext;
+        Json idx;
+        if (!assetId.empty() && safe_name(assetId) && read_text(mc / "assets" / "indexes" / (assetId + ".json"), itext) &&
+            json_parse(itext, idx) && assets_virtual(idx))
+            gameAssets = mc / "assets" / "virtual" / P(assetId);
+    }
     const std::map<std::string, std::string> vars = {
         {"auth_player_name", auth.name},
         {"version_name", t.versionId},
         {"game_directory", t.gameDir},
         {"assets_root", U(mc / "assets")},
-        {"game_assets", U(mc / "assets")},
-        {"assets_index_name", j["assetIndex"]["id"].str(j["assets"].str())},
+        {"game_assets", U(gameAssets)},
+        {"assets_index_name", assetId},
         {"auth_uuid", auth.uuid},
         {"auth_access_token", auth.token},
         {"auth_session", auth.token},
@@ -507,7 +519,8 @@ bool build_command(const Config& c, const LaunchTarget& t, const Auth& auth, std
             else warn += "Guvensiz JVM argumani atlandi: " + a.substr(0, 60) + "\n";
         }
     } else {
-        if (is_macos()) argv.push_back("-XstartOnFirstThread");  // eski biçimde kural yok; GLFW macOS'ta ana thread ister
+        // Eski biçimde kural yok; GLFW (LWJGL 3) macOS'ta ana thread ister. LWJGL 2 (1.12.2 ve öncesi) bu bayrakla donar.
+        if (is_macos() && !uses_lwjgl2(j)) argv.push_back("-XstartOnFirstThread");
         argv.push_back("-Djava.library.path=" + vars.at("natives_directory"));
         argv.push_back("-cp");
         argv.push_back(cp);

@@ -82,9 +82,18 @@ struct App {
     bool viaLoaded = false, viaInstalled = false;  // ViaFabricPlus (sunucu protokolü); OYNA sonrası yeniden okunur
     std::string viaCur;
     Job job;                          // tek seferlik arka plan işi (indirme, giriş, çeviri)
-    std::vector<McVersion> versions;  // 1.21.7 sonrası kararlı sürümler (istek üzerine çekilir)
+    std::vector<McVersion> versions;  // v7.2: Mojang listesindeki tüm sürümler (istek üzerine çekilir)
     bool versionsLoaded = false;
     std::string versionsErr;
+    // v7.2 sürüm seçici süzgeci (Oyna sayfası): arama, snapshot, beta/alfa, sıralama.
+    char mcQuery[32] = {};
+    bool mcSnapshots = false, mcOld = false, mcOldestFirst = false;
+    // Seçili sürümün Mojang türü (liste yüklenmediyse kararlı sayılır).
+    std::string mc_type(const std::string& id) const {
+        for (const auto& v : versions)
+            if (v.id == id) return v.type;
+        return "release";
+    }
     ModPlan modPlan;                  // son mod taraması (Modlar sayfası)
     bool modsScanned = false;
     AccountStore accs;                // <mcDir>/photonpulse/accounts.bin (şifreli)
@@ -413,7 +422,8 @@ struct App {
 
     std::vector<std::string> version_ids() const {
         std::vector<std::string> ids;
-        for (const auto& v : versions) ids.push_back(v.id);
+        for (const auto& v : versions)
+            if (mc_is_release(v)) ids.push_back(v.id);
         return ids;
     }
 
