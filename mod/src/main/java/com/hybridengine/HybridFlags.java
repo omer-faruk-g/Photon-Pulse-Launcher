@@ -26,6 +26,9 @@ public final class HybridFlags {
     public static boolean playerParticlesSelf = false;    // true: kendi parçacıkların da kesilir
     public static boolean playerParticlesPackets = true;  // sunucunun oyuncu kutusu yakınına gönderdiği parçacıklar da
     public static boolean capeFreeze = true;      // pelerin ve elytra kanatları sabit pozda (salınım hesabı yok)
+    public static boolean playerLod = true;       // 7.1.1: uzak oyuncuda pelerin/ok/papağan, isim etiketi, gölge yok
+    /** 7.1.1: LOD'un en az bir parçasını kestiği oyuncu çizimi sayısı (render thread). */
+    public static long playerLodCut;
 
     /** 6.1 sayaçları (render thread): test edilen, gizli bulunan, çizilmeyen section, ertelenen rebuild. */
     public static int hizTested, hizHidden, hizSkipped, hizDeferred;

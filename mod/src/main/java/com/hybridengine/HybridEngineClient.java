@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Properties;
 
+import com.hybridengine.core.PlayerLodPolicy;
 import com.hybridengine.hud.HudConfig;
 import com.hybridengine.hud.PvpHud;
 import com.hybridengine.hud.SelfTestHud;
@@ -239,6 +240,10 @@ public final class HybridEngineClient implements ClientModInitializer {
         return sb.toString();
     }
 
+    private static String fmtBlocks(double d) {
+        return d == Math.rint(d) ? Long.toString((long) d) : Double.toString(d);
+    }
+
     private static boolean flag(Properties p, String key) {
         return !"false".equalsIgnoreCase(p.getProperty(key, "true").trim());
     }
@@ -274,6 +279,10 @@ public final class HybridEngineClient implements ClientModInitializer {
             dirty |= def(p, "playerParticles.self", "false");
             dirty |= def(p, "playerParticles.packets", "true");
             dirty |= def(p, "feature.capeFreeze", "true");
+            dirty |= def(p, "feature.playerLod", "true");
+            dirty |= def(p, "playerLod.detail", fmtBlocks(PlayerLodPolicy.DEFAULT_DETAIL));
+            dirty |= def(p, "playerLod.name", fmtBlocks(PlayerLodPolicy.DEFAULT_NAME));
+            dirty |= def(p, "playerLod.shadow", fmtBlocks(PlayerLodPolicy.DEFAULT_SHADOW));
             dirty |= def(p, "framegen.enabled", "true");
             dirty |= def(p, "framegen.factor", "3");
             dirty |= def(p, "present.limit", "auto");  // 0 kapali, auto = ekran Hz, sayi = Hz (A/B: 657-1097 vs 277-590 FPS)
@@ -299,6 +308,9 @@ public final class HybridEngineClient implements ClientModInitializer {
                         + " | feature.playerParticles: oyuncu kaynakli parcaciklar kesilir (playerParticles.self: kendi parcaciklarin da,"
                         + " playerParticles.packets: sunucunun oyuncu yanina gonderdigi parcaciklar da)"
                         + " | feature.capeFreeze: pelerin ve elytra sabit pozda"
+                        + " | feature.playerLod: uzak oyuncularda playerLod.detail blok otesi pelerin/saplanmis ok/papagan,"
+                        + " playerLod.name otesi isim etiketi + skor satiri, playerLod.shadow otesi golge cizilmez"
+                        + " (blok, 0 = o kural kapali; model, zirh ve eldeki esya her zaman cizilir)"
                         + " | hud.detailed: true = ayrintili istatistikler F3 kapaliyken de cizilir"
                         + " | hud.fps/cps/ping/zoom: PvP HUD modulleri (launcher Oyna > HUD Modulleri yazar; kapali modul oyuna"
                         + " hic yuklenmez) | hud.zoomKey: A-Z, 0-9, F1-F12, LEFT_ALT, MOUSE4 ... | hud.zoomFactor: 1.5-50"
@@ -323,6 +335,10 @@ public final class HybridEngineClient implements ClientModInitializer {
             HybridFlags.playerParticlesSelf = "true".equalsIgnoreCase(p.getProperty("playerParticles.self", "false").trim());
             HybridFlags.playerParticlesPackets = flag(p, "playerParticles.packets");
             HybridFlags.capeFreeze = flag(p, "feature.capeFreeze");
+            HybridFlags.playerLod = flag(p, "feature.playerLod");
+            PlayerLodPolicy.configure(PlayerLodPolicy.parse(p.getProperty("playerLod.detail"), PlayerLodPolicy.DEFAULT_DETAIL),
+                    PlayerLodPolicy.parse(p.getProperty("playerLod.name"), PlayerLodPolicy.DEFAULT_NAME),
+                    PlayerLodPolicy.parse(p.getProperty("playerLod.shadow"), PlayerLodPolicy.DEFAULT_SHADOW));
             try {
                 HybridFlags.farFlatTextureDist = Math.max(8f, Float.parseFloat(p.getProperty("farFlatTexture.distance", "24").trim()));
             } catch (NumberFormatException e) {
@@ -349,12 +365,12 @@ public final class HybridEngineClient implements ClientModInitializer {
             if (flag(p, "bg.gameMode")) bgSuspend = bgSuspend.isEmpty() ? GAME_MODE_SUSPEND : GAME_MODE_SUSPEND + "," + bgSuspend;
             bgSuspend = without(bgSuspend, NEVER_SUSPEND + "," + p.getProperty("bg.whitelist", ""));
             LOG.info("Ozellikler | entityCull {} tickFreeze {} blockEntityCull {} itemShadow {} glint {} particles {}"
-                            + " leafCull {} soundLimit {} packetStats {} | oyuncu: cull {} parcacik {} (kendi {} paket {}) pelerin {}"
+                            + " leafCull {} soundLimit {} packetStats {} | oyuncu: cull {} parcacik {} (kendi {} paket {}) pelerin {} lod {}"
                             + " | bg {}", HybridFlags.entityCull,
                     HybridFlags.tickFreeze, HybridFlags.blockEntityCull, HybridFlags.itemShadow, HybridFlags.glint,
                     HybridFlags.particles, HybridFlags.leafCull, HybridFlags.soundLimit, HybridFlags.packetStats,
                     HybridFlags.playerCull, HybridFlags.playerParticles, HybridFlags.playerParticlesSelf,
-                    HybridFlags.playerParticlesPackets, HybridFlags.capeFreeze, bgEnabled);
+                    HybridFlags.playerParticlesPackets, HybridFlags.capeFreeze, HybridFlags.playerLod, bgEnabled);
             double v = Double.parseDouble(p.getProperty("targetFrameMs", Double.toString(DEFAULT_TARGET_MS)).trim());
             if (v > 0 && v < 1000) {
                 LOG.info("LOD hedefi {} ms (~{} FPS) | {}", v, Math.round(1000 / v), cfg);

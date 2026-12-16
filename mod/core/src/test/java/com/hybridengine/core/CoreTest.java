@@ -76,6 +76,21 @@ public final class CoreTest {
         gfx(dir);
         facePacker();
         governor();
+        // 7.1.1 oyuncu LOD eşikleri ve Android ekran Hz geçersiz kılması
+        PlayerLodPolicy.configure(PlayerLodPolicy.DEFAULT_DETAIL, PlayerLodPolicy.DEFAULT_NAME, PlayerLodPolicy.DEFAULT_SHADOW);
+        check(PlayerLodPolicy.cuts(4 * 4, 0) == 0 && PlayerLodPolicy.cuts(4 * 4, 3) == 0, "oyuncu LOD: 4 blok (F5 kendi karakter) hic kesilmez");
+        check(PlayerLodPolicy.cuts(13 * 13, 0) == PlayerLodPolicy.SHADOW, "oyuncu LOD: 13 blok yalniz golge");
+        check(PlayerLodPolicy.cuts(30 * 30, 0) == (PlayerLodPolicy.SHADOW | PlayerLodPolicy.DETAIL), "oyuncu LOD: 30 blok golge + susler");
+        check(PlayerLodPolicy.cuts(50 * 50, 0) == (PlayerLodPolicy.SHADOW | PlayerLodPolicy.DETAIL | PlayerLodPolicy.NAME), "oyuncu LOD: 50 blok hepsi");
+        check(PlayerLodPolicy.cuts(7 * 7, 2) == PlayerLodPolicy.SHADOW && PlayerLodPolicy.cuts(21 * 21, 2) == 7, "oyuncu LOD: baskida esikler yariya (en az 6 blok)");
+        PlayerLodPolicy.configure(0, PlayerLodPolicy.parse("off", 40), PlayerLodPolicy.parse("2", 12));
+        check(PlayerLodPolicy.cuts(100 * 100, 0) == PlayerLodPolicy.SHADOW && PlayerLodPolicy.cuts(5 * 5, 0) == 0, "oyuncu LOD: 0/off kapali, 2 blok -> 6");
+        check(PlayerLodPolicy.parse("abc", 24) == 24 && PlayerLodPolicy.parse(null, 12) == 12 && PlayerLodPolicy.parse("-3", 5) == 0, "oyuncu LOD: ayar ayristirma");
+        PlayerLodPolicy.configure(PlayerLodPolicy.DEFAULT_DETAIL, PlayerLodPolicy.DEFAULT_NAME, PlayerLodPolicy.DEFAULT_SHADOW);
+        check(DisplayHz.parse("120") == 120 && DisplayHz.parse("119.88") == 120 && DisplayHz.parse(" 144 ") == 144, "ekran Hz: gecerli");
+        check(DisplayHz.parse(null) == 0 && DisplayHz.parse("") == 0 && DisplayHz.parse("10") == 0 && DisplayHz.parse("x") == 0
+                && DisplayHz.parse("5000") == 0, "ekran Hz: gecersiz -> 0 (GLFW degeri)");
+
         System.out.println("core: " + (fail == 0 ? "tum testler gecti" : "BASARISIZ") + " (" + fail + " hata)");
         System.exit(fail == 0 ? 0 : 1);
     

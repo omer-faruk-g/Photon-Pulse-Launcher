@@ -1,5 +1,6 @@
 package com.hybridengine;
 
+import com.hybridengine.core.DisplayHz;
 import com.hybridengine.render.RenderScale;
 
 import org.lwjgl.glfw.GLFW;
@@ -224,6 +225,11 @@ public final class PresentCap {
 
     private static int hz(long window) {
         if (limit > 0) return limit;
+        int forced = DisplayHz.override();  // Android: glfwstub her zaman 60 Hz der
+        if (forced > 0) {
+            HybridEngineClient.LOG.info("Sunum siniri: {} Hz (launcher, {})", forced, DisplayHz.PROPERTY);
+            return forced;
+        }
         long mon = GLFW.glfwGetWindowMonitor(window);
         if (mon == 0) mon = GLFW.glfwGetPrimaryMonitor();
         GLFWVidMode m = mon == 0 ? null : GLFW.glfwGetVideoMode(mon);

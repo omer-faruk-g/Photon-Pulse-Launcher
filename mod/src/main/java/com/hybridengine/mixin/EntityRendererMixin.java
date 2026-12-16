@@ -4,6 +4,7 @@ import com.hybridengine.CullSlot;
 import com.hybridengine.EntityCuller;
 import com.hybridengine.HybridFlags;
 import com.hybridengine.PlayerCuller;
+import com.hybridengine.core.PlayerLodPolicy;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.sugar.Local;
 
@@ -11,6 +12,7 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
+import net.minecraft.client.renderer.entity.state.PlayerRenderState;
 import net.minecraft.world.entity.Entity;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,6 +27,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * pelerin, isim etiketi ve gölge bu karede hiç çizilmez.
  * Madde 4 için: vanilla'nın görünür dediği her entity'nin karesi işaretlenir.
  * Madde 6: yer item gölgesi kapalı; baskı >= 2'de 8 bloktan uzak tüm gölgeler kapalı.
+ * 7.1.1 oyuncu LOD: uzak oyuncunun gölgesi (altındaki blokları tek tek tarar) kapalı, eşik {@link PlayerLodPolicy}.
  */
 @Mixin(EntityRenderer.class)
 public abstract class EntityRendererMixin {
@@ -42,7 +45,10 @@ public abstract class EntityRendererMixin {
 
     @ModifyReturnValue(method = "getShadowRadius", at = @At("RETURN"))
     private float hybridengine$shadow(float radius, @Local(argsOnly = true) EntityRenderState state) {
-        if (!HybridFlags.itemShadow || radius <= 0f) return radius;
+        if (radius <= 0f) return radius;
+        if (HybridFlags.playerLod && state instanceof PlayerRenderState
+                && (PlayerLodPolicy.cuts(state.distanceToCameraSq, HybridFlags.pressure) & PlayerLodPolicy.SHADOW) != 0) return 0f;
+        if (!HybridFlags.itemShadow) return radius;
         if (state instanceof ItemEntityRenderState) return 0f;
         return HybridFlags.pressure >= 2 && state.distanceToCameraSq > 64.0 ? 0f : radius;
     }

@@ -1,6 +1,7 @@
 package com.hybridengine.mixin;
 
 import com.hybridengine.HybridFlags;
+import com.hybridengine.core.PlayerLodPolicy;
 
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -16,6 +17,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * capeFreeze: pelerin salınımı (hız/dönüş/yürüme sallantısından trigonometrik açı) hiç hesaplanmaz, pelerin vanilla'nın
  * duran oyuncu pozunda kalır. Elytra kanatları da sabit dinlenme pozuna (eğilirken eğilme pozuna) sabitlenir.
  * Yalnızca render durumu: oyuncunun konumu ve hareketi etkilenmez.
+ * <p>
+ * 7.1.1 oyuncu LOD ({@code feature.playerLod}): uzak oyuncuların pelerini, saplanmış okları/arı iğneleri, omuz
+ * papağanları ve (daha uzakta) isim etiketi + skor satırı render durumundan çıkarılır; ilgili katmanlar hiç çizim
+ * yapmaz. Model, zırh ve eldeki eşya her uzaklıkta çizilir. Eşikler {@link PlayerLodPolicy}.
  */
 @Mixin(PlayerRenderer.class)
 public abstract class PlayerRendererMixin {
@@ -48,5 +53,26 @@ public abstract class PlayerRendererMixin {
             state.elytraRotY = 0f;
             state.elytraRotZ = REST_Z;
         }
+    }
+
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/client/renderer/entity/state/PlayerRenderState;F)V",
+            at = @At("TAIL"))
+    private void hybridengine$playerLod(AbstractClientPlayer player, PlayerRenderState state, float partialTick,
+                                        CallbackInfo ci) {
+        if (!HybridFlags.playerLod) return;
+        int cut = PlayerLodPolicy.cuts(state.distanceToCameraSq, HybridFlags.pressure);
+        if (cut == 0) return;
+        if ((cut & PlayerLodPolicy.DETAIL) != 0) {
+            state.showCape = false;  // pelerin katmanı (elytra ayrı: zırh yuvası, PvP bilgisi)
+            state.arrowCount = 0;    // saplanmış oklar: her biri tam ok modeli
+            state.stingerCount = 0;
+            state.parrotOnLeftShoulder = null;
+            state.parrotOnRightShoulder = null;
+        }
+        if ((cut & PlayerLodPolicy.NAME) != 0) {
+            state.nameTag = null;    // isim etiketi (iki geçiş: duvar arkası + normal)
+            state.scoreText = null;  // isim altı skor satırı
+        }
+        HybridFlags.playerLodCut++;
     }
 }
