@@ -98,7 +98,7 @@ public final class CoreTest {
 
     private static Governor.Sample smp(long sec, double avg, double low1, boolean battery, double temp, double heap) {
         return new Governor.Sample(sec, avg, low1, 1000 / Math.max(1, avg), Double.NaN, battery ? 55 : 90, battery, temp, heap,
-                144, 0, 0, false);
+                60, 0, 0, false);
     }
 
     /** v7.1 donanım bekçisi: pil, ısı (histerezis), uyarlanır hedef, düşük RAM, darboğaz. */
@@ -120,6 +120,10 @@ public final class CoreTest {
         check(a.cap == 85 && a.capReason.startsWith("uyarlanir"), "v7.1 uyarlanir hedef: takilmada %1 dusuk x1.4 (" + a.cap + ")");
         for (int i = 0; i < 10; i++) a.step(smp(20 + i, 85, 80, false, Double.NaN, 40));
         check(a.cap == 98, "v7.1 uyarlanir hedef: kararli 10 sn sonra %15 gevser (" + a.cap + ")");
+        // 7.1.2: uyarlanır sınır ekran Hz'inin altına inmez (telefonda 300 FPS -> 60 kilidi hatası)
+        Governor ph = new Governor();
+        for (int i = 0; i < 3; i++) ph.step(new Governor.Sample(10 + i, 300, 40, 3.3, Double.NaN, -1, false, Double.NaN, 40, 120, 0, 0, false));
+        check(ph.cap == 120, "7.1.2 uyarlanir hedef: en az ekran Hz'i (" + ph.cap + ")");
         boolean act = false;
         for (int i = 0; i < 3; i++) act |= a.step(smp(40 + i, 85, 80, false, Double.NaN, 92));
         boolean again = a.step(smp(44, 85, 80, false, Double.NaN, 92)) || a.step(smp(45, 85, 80, false, Double.NaN, 92))

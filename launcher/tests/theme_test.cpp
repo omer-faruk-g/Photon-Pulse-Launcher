@@ -103,14 +103,14 @@ void test_migration() {
     Config again;
     check(config_load(again, err) && !again.onboarded, "sihirbaz tamamlanmadiysa yine acilir");
     // v7.1 motor seçimi ve performans anahtarları
-    check(again.gfxEngine == "auto" && again.gpuHigh && !again.zgc && again.perfAdaptive && again.perfBattery && !again.perfVrr,
+    check(again.gfxEngine == "auto" && again.gpuHigh && !again.zgc && !again.perfAdaptive && again.perfBattery && !again.perfVrr,
           "v7.1 varsayilanlar");
     Config v71 = again;
-    v71.gfxEngine = "hybridvk", v71.gpuHigh = false, v71.zgc = true, v71.perfAdaptive = false, v71.perfBattery = false,
+    v71.gfxEngine = "hybridvk", v71.gpuHigh = false, v71.zgc = true, v71.perfAdaptive = true, v71.perfBattery = false,
     v71.perfVrr = true;
     check(config_save(v71), "v7.1 yazildi");
     Config v71r;
-    check(config_load(v71r, err) && v71r.gfxEngine == "hybridvk" && !v71r.gpuHigh && v71r.zgc && !v71r.perfAdaptive &&
+    check(config_load(v71r, err) && v71r.gfxEngine == "hybridvk" && !v71r.gpuHigh && v71r.zgc && v71r.perfAdaptive &&
               !v71r.perfBattery && v71r.perfVrr, "v7.1 gidis-donus");
     write_text(config_path(), "{\n  \"gfxEngine\": \"metal\"\n}\n");
     Config bad;

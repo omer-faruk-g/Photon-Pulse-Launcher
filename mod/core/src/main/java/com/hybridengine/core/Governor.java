@@ -11,7 +11,8 @@ import java.util.Locale;
  *   <li>Isı: CPU/GPU sıcaklığı okunabiliyorsa (Linux) 90 °C üstünde 30 FPS, 80 °C altına inince kalkar.</li>
  *   <li>VRR: tazeleme hızı - 3 (G-Sync/FreeSync penceresinde kalır, isteğe bağlı).</li>
  *   <li>Uyarlanır hedef: %1 düşük ortalamanın yarısının altında 3 sn kalırsa sınır, %1 düşüğün ~1.4 katına iner (en az
- *   60); 10 sn kararlı kalırsa %15 gevşer, ortalamaya yetişince kalkar. Amaç takılmayı azaltmak, ortalamayı değil.</li>
+ *   60, 7.1.2'den beri en az ekran tazeleme hızı: sınır ekranın gösterebildiğinin altına hiç inmez); 10 sn kararlı
+ *   kalırsa %15 gevşer, ortalamaya yetişince kalkar. Amaç takılmayı azaltmak, ortalamayı değil.</li>
  *   <li>Düşük RAM: yığın %88 üstünde 3 sn kalırsa bir kez "görüş mesafesini düşür" eylemi (60 sn aralıkla).</li>
  * </ul>
  */
@@ -46,7 +47,8 @@ public final class Governor {
             if (spiky) {
                 stable = 0;
                 if (++unstable >= 3) {
-                    int c = (int) Math.max(60, Math.round(s.low1Fps() * 1.4 / 5) * 5);
+                    int floor = Math.max(60, s.refreshHz());  // 7.1.2: 120 Hz telefonu 60'a kilitlemesin
+                    int c = (int) Math.max(floor, Math.round(s.low1Fps() * 1.4 / 5) * 5);
                     if (adaptiveCap == 0 || c < adaptiveCap) adaptiveCap = c;
                     unstable = 0;
                 }

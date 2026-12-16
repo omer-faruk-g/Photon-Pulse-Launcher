@@ -287,7 +287,7 @@ bool config_load(Config& c, std::string& err) {
         return v.type == Json::Bool ? v.b : def;
     };
     c.gpuHigh = flag("gpuHigh", true), c.zgc = flag("zgc", false);
-    c.perfAdaptive = flag("perfAdaptive", true), c.perfBattery = flag("perfBattery", true), c.perfVrr = flag("perfVrr", false);
+    c.perfAdaptive = flag("perfAdaptiveCap", false)  /* 7.1.2: eski "perfAdaptive" yok sayılır, varsayılan kapalı */, c.perfBattery = flag("perfBattery", true), c.perfVrr = flag("perfVrr", false);
     c.autoUpdate = !(j["autoUpdate"].type == Json::Bool && !j["autoUpdate"].b);  // v6.5: yalnızca açık false kapatır
     c.fairPlay = j["fairPlay"].type == Json::Bool && j["fairPlay"].b;  // yalnızca açık true açar
     for (const Json& g : j["gfxDisabled"].a)
@@ -353,7 +353,7 @@ bool config_save(const Config& cur) {
     s += "  \"gfxVulkanBad\": \"" + json_escape(c.gfxVulkanBad) + "\",\n";
     s += std::string("  \"hudBackend\": ") + (c.hudBackend ? "true" : "false") + ",\n";
     s += "  \"gfxEngine\": \"" + json_escape(c.gfxEngine) + "\",\n";
-    for (const auto& [k, v] : {std::pair<const char*, bool>{"gpuHigh", c.gpuHigh}, {"zgc", c.zgc}, {"perfAdaptive", c.perfAdaptive},
+    for (const auto& [k, v] : {std::pair<const char*, bool>{"gpuHigh", c.gpuHigh}, {"zgc", c.zgc}, {"perfAdaptiveCap", c.perfAdaptive},
                                {"perfBattery", c.perfBattery}, {"perfVrr", c.perfVrr}})
         s += std::string("  \"") + k + "\": " + (v ? "true" : "false") + ",\n";
     s += std::string("  \"autoUpdate\": ") + (c.autoUpdate ? "true" : "false") + ",\n";

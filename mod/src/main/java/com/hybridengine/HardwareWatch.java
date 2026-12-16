@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
  * v7.1 donanım bekçisi (MC tarafı): saniyede bir pil, sıcaklık, yığın, VRAM ve kare istatistiklerini toplayıp
  * {@link Governor}'a verir; çıkan FPS sınırı Minecraft.getFramerateLimit'e (MinecraftFpsCapMixin) uygulanır,
  * kullanıcının ayarı değişmez. Dünya çiziminin GPU süresi GL zaman sorgusuyla (4'lü halka, beklemesiz) ölçülür.
- * Ayarlar hybridengine.properties: perf.adaptive, perf.batteryGuard, perf.thermalGuard, perf.vrr, perf.lowRam,
+ * Ayarlar hybridengine.properties: perf.adaptiveCap (7.1.2, varsayılan kapalı), perf.batteryGuard, perf.thermalGuard, perf.vrr, perf.lowRam,
  * perf.fpsTarget.
  */
 public final class HardwareWatch {
@@ -39,6 +39,8 @@ public final class HardwareWatch {
     private static final int[] queries = new int[4];
     private static int qHead, qInFlight;
     private static double gpuMs = Double.NaN;
+    private static final boolean ANDROID = Boolean.getBoolean("ppl.android") || System.getProperty("java.vendor", "").contains("Android")
+            || System.getProperty("os.version", "").startsWith("Android") || System.getenv("POJAV_RENDERER") != null;
 
     public static void init(Path cfg) {
         Properties p = new Properties();
@@ -46,9 +48,14 @@ public final class HardwareWatch {
             p.load(r);
         } catch (Exception ignored) {
         }
-        GOV.adaptive = bool(p, "perf.adaptive", true);
-        GOV.batteryGuard = bool(p, "perf.batteryGuard", true);
-        GOV.thermalGuard = bool(p, "perf.thermalGuard", true);
+        // 7.1.2: Android'de (PPL Android ya da Pojav/Zalith) bekçiler varsayılan kapalı: ısı ve pili Android kendisi
+        // yönetir, mobil kare süreleri doğası gereği dalgalıdır ve uyarlanır sınır 300 FPS'i 60'a kilitliyordu.
+        // Dosyada açıkça "true" yazılırsa yine açılır.
+        boolean desktop = !ANDROID;
+        // 7.1.2: uyarlanır sınır her yerde isteğe bağlı (yeni anahtar; eski perf.adaptive=true dosyalarda kalmış olabilir).
+        GOV.adaptive = bool(p, "perf.adaptiveCap", false);
+        GOV.batteryGuard = bool(p, "perf.batteryGuard", desktop);
+        GOV.thermalGuard = bool(p, "perf.thermalGuard", desktop);
         GOV.vrr = bool(p, "perf.vrr", false);
         GOV.lowRamGuard = bool(p, "perf.lowRam", true);
         try {
@@ -133,10 +140,10 @@ public final class HardwareWatch {
         }
         MemoryUsage heap = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage();
         double heapPct = heap.getMax() > 0 ? 100.0 * heap.getUsed() / heap.getMax() : 0;
-        int hz = 0;
+        int hz = com.hybridengine.core.DisplayHz.override();  // Android: glfwstub her zaman 60 der
         long mon = GLFW.glfwGetWindowMonitor(mc.getWindow().getWindow());
         if (mon == 0) mon = GLFW.glfwGetPrimaryMonitor();
-        if (mon != 0) {
+        if (hz == 0 && mon != 0) {
             GLFWVidMode vm = GLFW.glfwGetVideoMode(mon);
             if (vm != null) hz = vm.refreshRate();
         }
