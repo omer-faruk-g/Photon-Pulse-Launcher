@@ -95,7 +95,7 @@ If you find this project useful, you can support its development on **[Buy Me a 
 - **Quick-Play**: favorite servers with a one-click **Connect** (Direct Launch via `--quickPlayMultiplayer`, the category switches first) and single-key in-game commands (`/hub`, `/spawn`, `/lobby` or your own, up to 9, not while chat or a menu is open)
 - **.mrpack Export** (download icon on the category bar, or right-click a category): the selected category becomes one Modrinth modpack file in `<.minecraft>/photonpulse/exports/`. Mods that are on Modrinth are linked, everything else (HybridEngine included), configs and HUD settings go inside. Import it in **Zalith Launcher or PojavLauncher** on Android, or in Prism / Modrinth App
 - **Android ARM64**: the universal jar can carry the ARM64 engine (`natives/android-arm64/libengine.so`, NEON culling, LuaJIT ARM64) built with `mobile/build_android.sh`. See [mobile/README.md](mobile/README.md) for what works on phones
-- The launcher installs Minecraft **1.21.4 and later**
+- The launcher installs **every Minecraft version** (first alpha to 26.4, snapshots included)
 
 ### Features
 
@@ -299,7 +299,7 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
 - **Hızlı Oyna**: favori sunuculara tek tıkla **Bağlan** (`--quickPlayMultiplayer` ile doğrudan giriş, önce kategori geçer) ve oyun içi tek tuşlu komutlar (`/hub`, `/spawn`, `/lobby` ya da kendi komutların, en çok 9, sohbet ya da menü açıkken çalışmaz)
 - **.mrpack Dışa Aktar** (kategori çubuğundaki indirme simgesi ya da kategoriye sağ tık): seçili kategori `<.minecraft>/photonpulse/exports/` içinde tek bir Modrinth modpack dosyası olur. Modrinth'teki modlar bağlantıyla, diğerleri (HybridEngine dahil), ayarlar ve HUD seçimleri paketin içinde gider. Android'de **Zalith Launcher ya da PojavLauncher** ile, masaüstünde Prism / Modrinth App ile içe aktarılır
 - **Android ARM64**: evrensel jar, `mobile/build_android.sh` ile derlenen ARM64 motorunu (`natives/android-arm64/libengine.so`, NEON culling, LuaJIT ARM64) taşıyabilir. Telefonda nelerin çalıştığı için [mobile/README.md](mobile/README.md)
-- Launcher Minecraft **1.21.4 ve sonrasını** kurar
+- Launcher **her Minecraft sürümünü** kurar (ilk alfadan 26.4'e, snapshot'lar dahil)
 
 ### Özellikler
 

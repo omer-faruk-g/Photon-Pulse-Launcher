@@ -1,6 +1,6 @@
-# macOS (v7.0.0)
+# macOS (v7.1.1)
 
-PPL 7.0.0 runs natively on macOS 11 Big Sur or newer, as one Universal build for Apple Silicon (M1-M4, arm64) and Intel
+PPL 7.1.1 runs natively on macOS 11 Big Sur or newer, as one Universal build for Apple Silicon (M1-M4, arm64) and Intel
 (x86_64). No compiled file is stored in this repository or in GitHub Releases: get the app from the website's Live
 Build (GitHub Actions `macos-latest`, 1-day artifact) or build it yourself.
 
@@ -10,7 +10,7 @@ Build (GitHub Actions `macos-latest`, 1-day artifact) or build it yourself.
 | --- | --- | --- |
 | Launcher | `PhotonPulseLauncher.app` (`Contents/MacOS/HybridLauncher`) | GLFW Cocoa window, Retina framebuffer, Cmd shortcuts |
 | PPL Guard | `Contents/MacOS/pplg` | YARA + ClamAV if installed, `com.apple.quarantine` note |
-| HybridEngine | `natives/macos/libhybridengine.dylib` inside `hybridengine-7.0.0.jar` | arm64 NEON + x86_64 AVX2 / scalar |
+| HybridEngine | `natives/macos/libhybridengine.dylib` inside `hybridengine-7.1.1.jar` | arm64 NEON + x86_64 AVX2 / scalar |
 
 Folders: launcher data and `launcher.json` in `~/Library/Application Support/PhotonPulse/Launcher` (the `.app` stays
 read-only), Minecraft in `~/Library/Application Support/minecraft`, PPL files in `.../minecraft/photonpulse`.
@@ -22,7 +22,7 @@ says it cannot verify the developer. Open **System Settings > Privacy & Security
 **Open Anyway**, then **Open**. Right-click > Open in Finder works too. Check the download first:
 
 ```
-shasum -a 256 PhotonPulseLauncher-7.0.0-macos-universal.app.zip hybridengine-7.0.0.jar
+shasum -a 256 PhotonPulseLauncher-7.1.1-macos-universal.app.zip hybridengine-7.1.1.jar
 ```
 
 and compare with `SHA256SUMS.txt` from the same zip.
