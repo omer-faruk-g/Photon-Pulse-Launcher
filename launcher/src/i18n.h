@@ -36,5 +36,9 @@ bool     i18n_save(const fs::path& p, const std::map<std::string, std::string>& 
 bool i18n_translate(const std::string& lang, const std::vector<std::string>& src, std::map<std::string, std::string>& table,
                     Job& job, std::string& err);
 int i18n_missing(const std::map<std::string, std::string>& table);
+// v7.4: gettext .po metnini tabloya ekler (boş, "fuzzy", "#~" ve printf belirteci bozuk girdiler atlanır). Dönüş: eklenen.
+int i18n_po_parse(const std::string& text, std::map<std::string, std::string>& table);
+// Launcher'a gömülü elle gözden geçirilmiş çeviri (launcher/i18n/<dil>.po). Dönüş: eklenen metin sayısı (yoksa 0).
+int i18n_builtin(const std::string& lang, std::map<std::string, std::string>& table);
 
 } // namespace hl

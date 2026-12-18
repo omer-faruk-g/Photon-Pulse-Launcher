@@ -25,6 +25,11 @@ env:
   LLVM_MINGW: "20261202"
   LLVM_MINGW_SHA256: "89853ceeae5863c9e69b13576d0da910b586aff5b250a3a4c2951cd71b497158"
   SODIUM_FILE: "sodium-fabric-0.7.3+mc1.21.8.jar"
+  # v7.4 build-time IDs (repository Settings > Secrets and variables > Actions). Empty = feature falls back
+  # (Microsoft: device code with the user's own ID, CurseForge: public download links, Discord: off).
+  PPL_MS_CLIENT_ID: ${{ vars.PPL_MS_CLIENT_ID }}
+  PPL_DISCORD_APP_ID: ${{ vars.PPL_DISCORD_APP_ID }}
+  PPL_CF_API_KEY: ${{ secrets.PPL_CF_API_KEY }}
 
 jobs:
   native-linux:
@@ -258,6 +263,8 @@ jobs:
     permissions:
       contents: read
       actions: write   # delete the intermediate artifacts
+      id-token: write  # v7.4 build provenance (Sigstore): proves the files came from this workflow and commit
+      attestations: write
     steps:
       - uses: actions/checkout@v7
         with: { sparse-checkout: mod/gradle.properties, sparse-checkout-cone-mode: false }
@@ -310,6 +317,7 @@ jobs:
           Built by: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
           Built at: $(date -u +%Y-%m-%dT%H:%M:%SZ)
           Unsigned build. Compare SHA256SUMS.txt before running anything.
+          Provenance: gh attestation verify <file> --repo $GITHUB_REPOSITORY
           INFO
           if [ "${{ inputs.platform }}" = macos ]; then
             (cd dist && sha256sum *.app.zip *.jar > SHA256SUMS.txt)
@@ -320,6 +328,18 @@ jobs:
           # The bridge reads these annotations to show the fingerprints on the website.
           while read -r sha file; do echo "::notice title=SHA256::$file $sha"; done < dist/SHA256SUMS.txt
           echo "name=PPL-$ver-${{ inputs.platform }}" >> "$GITHUB_OUTPUT"
+      # v7.4: signed provenance for every file (no binary is stored on GitHub, only the signed statement).
+      # Anyone can check a download with:  gh attestation verify <file> --repo omer-faruk-g/Photon-Pulse-Launcher
+      - name: Build provenance
+        uses: actions/attest-build-provenance@v4
+        continue-on-error: true
+        with:
+          subject-path: |
+            dist/*.exe
+            dist/*.jar
+            dist/*.app.zip
+            dist/HybridLauncher
+            dist/pplg
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ steps.pack.outputs.name }}

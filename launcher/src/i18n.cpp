@@ -28,6 +28,14 @@ const char* const kSources[] = {
 #include "i18n_strings.inc"
     nullptr};
 
+// v7.4: launcher/i18n/<dil>.po (elle gözden geçirilmiş / topluluk çevirisi), derlemede gömülür (tools/gen_po.cmake).
+struct BuiltinPo {
+    const char*          lang;
+    const unsigned char* data;
+    std::size_t          size;
+};
+#include "i18n_po.inc"
+
 std::string                                  g_lang = "tr";
 std::map<std::string, std::string>           g_table;
 std::unordered_map<std::string, std::string> g_cache;  // tam metin (## dahil) -> gösterilecek metin
@@ -184,9 +192,101 @@ fs::path i18n_path(const std::string& homeGameDir, const std::string& lang) {
     return P(homeGameDir) / "hybridengine" / "language" / (lang + ".bin");
 }
 
+namespace {
+
+std::string po_unescape(const std::string& s) {
+    std::string o;
+    o.reserve(s.size());
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        if (s[i] != '\\' || i + 1 >= s.size()) {
+            o += s[i];
+            continue;
+        }
+        const char c = s[++i];
+        o += c == 'n' ? '\n' : c == 't' ? '\t' : c;
+    }
+    return o;
+}
+
+// Yalnızca gerçek printf belirteçleri ("%1 düşük" gibi düz metin sayılmaz): çeviri bunları aynı sırayla taşımalı.
+std::vector<std::string> strict_specs(const std::string& s) {
+    std::vector<std::string> v;
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        if (s[i] != '%') continue;
+        std::size_t j = i + 1;
+        if (j < s.size() && s[j] == '%') {
+            v.emplace_back("%%");
+            i = j;
+            continue;
+        }
+        while (j < s.size() && std::strchr("-+#0", s[j])) ++j;
+        while (j < s.size() && s[j] >= '0' && s[j] <= '9') ++j;
+        if (j < s.size() && s[j] == '.') {
+            ++j;
+            while (j < s.size() && s[j] >= '0' && s[j] <= '9') ++j;
+        }
+        while (j < s.size() && (s[j] == 'l' || s[j] == 'h')) ++j;
+        if (j < s.size() && std::strchr("diouxXfFeEgGsScp", s[j])) {
+            v.push_back(s.substr(i, j - i + 1));
+            i = j;
+        }
+    }
+    return v;
+}
+
+} // namespace
+
+int i18n_po_parse(const std::string& text, std::map<std::string, std::string>& table) {
+    int n = 0;
+    std::string id, str, *field = nullptr;
+    bool fuzzy = false, have = false, nextFuzzy = false;
+    auto flush = [&] {
+        if (have && !id.empty() && !str.empty() && !fuzzy && strict_specs(id) == strict_specs(str)) table[id] = str, ++n;
+        id.clear(), str.clear(), have = false, field = nullptr;
+    };
+    std::size_t at = 0;
+    while (at <= text.size()) {
+        std::size_t e = text.find('\n', at);
+        if (e == std::string::npos) e = text.size();
+        std::string line = text.substr(at, e - at);
+        at = e + 1;
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        if (line.rfind("#,", 0) == 0 && line.find("fuzzy") != std::string::npos) {
+            nextFuzzy = true;
+            continue;
+        }
+        if (line.empty() || line[0] == '#') continue;  // "#~" eski girdiler de atlanır
+        auto quoted = [](const std::string& l, std::size_t from, std::string& out) {
+            const std::size_t a = l.find('"', from), b = l.rfind('"');
+            if (a == std::string::npos || b <= a) return false;
+            out += po_unescape(l.substr(a + 1, b - a - 1));
+            return true;
+        };
+        if (line.rfind("msgid ", 0) == 0) {
+            flush();
+            fuzzy = nextFuzzy, nextFuzzy = false, have = true;
+            field = &id;
+            quoted(line, 5, id);
+        } else if (line.rfind("msgstr ", 0) == 0 && have) {
+            field = &str;
+            quoted(line, 6, str);
+        } else if (line[0] == '"' && field) {
+            quoted(line, 0, *field);
+        }
+        if (e == text.size()) break;
+    }
+    flush();
+    return n;
+}
+
+int i18n_builtin(const std::string& lang, std::map<std::string, std::string>& table) {
+    for (const BuiltinPo* p = kBuiltinPo; p->lang; ++p)
+        if (lang == p->lang) return i18n_po_parse(std::string(reinterpret_cast<const char*>(p->data), p->size), table);
+    return 0;
+}
+
 // Biçim: "PPLL" + 1 (sürüm) + u32 adet + adet x (u32 uzunluk + kaynak, u32 uzunluk + çeviri). Küçük-uçlu.
-bool i18n_load(const fs::path& p, std::map<std::string, std::string>& table) {
-    table.clear();
+static bool load_cache(const fs::path& p, std::map<std::string, std::string>& table) {
     std::ifstream f(p, std::ios::binary);
     if (!f) return false;
     const std::string s((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
@@ -204,6 +304,15 @@ bool i18n_load(const fs::path& p, std::map<std::string, std::string>& table) {
         at += b;
     }
     return true;
+}
+
+// v7.4: önbellek (Google çevirisi) + gömülü elle gözden geçirilmiş çeviri. Gömülü olan her zaman kazanır.
+bool i18n_load(const fs::path& p, std::map<std::string, std::string>& table) {
+    table.clear();
+    const bool cached = load_cache(p, table);
+    if (!cached) table.clear();  // yarım okunan dosya kullanılmaz
+    const int builtin = i18n_builtin(p.stem().string(), table);
+    return cached || builtin > 0;
 }
 
 bool i18n_save(const fs::path& p, const std::map<std::string, std::string>& table) {

@@ -140,7 +140,7 @@ void install(App& a, const PackHit& h) {
 } // namespace
 
 // Mağaza başlığı: sekme ve kaynak seçicisi. true dönerse eski Modrinth mod kartı çizilir.
-bool store_tabs(App& a) {
+bool store_tabs(App&) {
     const char* kindsT[4] = {T("Modlar"), T("Kaynak paketleri"), T("Shader"), T("Veri paketleri")};
     static const Icon kIcons[] = {Icon::Mods, Icon::Appearance, Icon::Sun, Icon::Folder};
     fx::segmented("##magazatur", kindsT, kIcons, 4, g_p.kind);

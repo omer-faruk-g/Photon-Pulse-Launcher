@@ -65,7 +65,12 @@ set(I18N_INC "${CMAKE_CURRENT_BINARY_DIR}/gen/i18n_strings.inc")
 set(I18N_GEN ${CMAKE_COMMAND} -DSRC_DIR=${CMAKE_CURRENT_SOURCE_DIR}/src -DOUT=${I18N_INC}
   -P ${CMAKE_CURRENT_SOURCE_DIR}/../tools/gen_i18n.cmake)
 execute_process(COMMAND ${I18N_GEN})
-add_custom_target(i18n_gen COMMAND ${I18N_GEN} BYPRODUCTS ${I18N_INC} VERBATIM)
+# v7.4: elle gözden geçirilmiş çeviriler (launcher/i18n/*.po, topluluk çevirisi) gömülür.
+set(I18N_PO_INC "${CMAKE_CURRENT_BINARY_DIR}/gen/i18n_po.inc")
+set(I18N_PO_GEN ${CMAKE_COMMAND} -DPO_DIR=${CMAKE_CURRENT_SOURCE_DIR}/i18n -DOUT=${I18N_PO_INC}
+  -P ${CMAKE_CURRENT_SOURCE_DIR}/../tools/gen_po.cmake)
+execute_process(COMMAND ${I18N_PO_GEN})
+add_custom_target(i18n_gen COMMAND ${I18N_GEN} COMMAND ${I18N_PO_GEN} BYPRODUCTS ${I18N_INC} ${I18N_PO_INC} VERBATIM)
 
 add_executable(HybridLauncher WIN32 ${SRC})
 # v7.4: PPL'in kendi uygulama kimlikleri derlemeye gömülür (gizli değildir: istemci kimlikleri her launcher'da açıktır).

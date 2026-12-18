@@ -1,0 +1,2575 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Photon Pulse Launcher\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "%1 düşük"
+msgstr "1% low"
+
+msgid "%1 düşük FPS"
+msgstr "1% low FPS"
+
+msgid "%d dosya indirilecek"
+msgstr "%d files to download"
+
+msgid "%d dünya"
+msgstr "%d worlds"
+
+msgid "%d ekran görüntüsü (oyunda F2)"
+msgstr "%d screenshots (F2 in game)"
+
+msgid "%d sürüm"
+msgstr "%d versions"
+
+msgid "%ld saat kaldı"
+msgstr "%ld hours left"
+
+msgid "%s modu %s ile uyumsuz. İkisinden birini devre dışı bırak."
+msgstr "The %s mod is incompatible with %s. Disable one of them."
+
+msgid "%s modu %s modunu istiyor ama kurulu değil."
+msgstr "The %s mod needs the %s mod, but it is not installed."
+
+msgid "%s modu %s modunun başka bir sürümünü istiyor (kurulu: %s)."
+msgstr "The %s mod needs a different version of the %s mod (installed: %s)."
+
+msgid "%s modu birden fazla kez yüklü."
+msgstr "The %s mod is installed more than once."
+
+msgid "%s modu bu Minecraft sürümünde çalışmıyor (oyundaki sürüm: %s)."
+msgstr "The %s mod does not work on this Minecraft version (game version: %s)."
+
+msgid "%s modu oyuna eklenirken hata verdi (mixin hatası). Bu sürümle ya da başka bir modla uyumsuz olabilir."
+msgstr "The %s mod failed while being added to the game (mixin error). It may be incompatible with this version or with another mod."
+
+msgid "%s modunu Modrinth'ten kur"
+msgstr "Install the %s mod from Modrinth"
+
+msgid "(tümleşik GPU)"
+msgstr "(integrated GPU)"
+
+msgid ", yazılım sürücü"
+msgstr ", software driver"
+
+msgid ". Kullanmak için 'Oyuna kaydet'."
+msgstr ". To use it, press 'Save to game'."
+
+msgid ".mrpack (Modrinth, Prism, PPL), CurseForge .zip ve Prism dışa aktarımları yeni bir kategori olarak açılır. Dosyayı pencereye sürükleyip bırakmak da yeter."
+msgstr ".mrpack (Modrinth, Prism, PPL), CurseForge .zip and Prism exports open as a new category. You can also just drag and drop the file onto the window."
+
+msgid ".mrpack Dışa Aktar"
+msgstr "Export .mrpack"
+
+msgid ".mrpack Dışa Aktar: seçili kategoriyi Zalith ya da PojavLauncher (Android) için paketler"
+msgstr "Export .mrpack: packs the selected category for Zalith or PojavLauncher (Android)"
+
+msgid "1-24 karakter, başta ve sonda boşluk olmadan"
+msgstr "1-24 characters, no spaces at the start or end"
+
+msgid "1.14 öncesi sürümler Legacy Fabric ile açılır. HUD 1.6.4 - 1.12.2 arasında var, kısa komutlar ve ping bu sürümlerde yok."
+msgstr "Versions before 1.14 open with Legacy Fabric. The HUD exists from 1.6.4 to 1.12.2, quick commands and ping are not available on these versions."
+
+msgid "2. katman"
+msgstr "2nd layer"
+
+msgid "26.4 ve sonrası varsayılan olarak Vulkan ile çizer. HybridEngine çiziciyi kendisi algılar: render ölçeği Vulkan ve OpenGL'de çalışır, kare üretimi ve Hi-Z şimdilik yalnızca 1.21.7-1.21.8 OpenGL'de. Seçim: Ayarlar > Performans > Grafik Arka Ucu."
+msgstr "26.4 and later render with Vulkan by default. HybridEngine detects the renderer itself: render scale works on Vulkan and OpenGL, frame generation and Hi-Z are only on 1.21.7-1.21.8 OpenGL for now. Choose in Settings > Performance > Graphics Backend."
+
+msgid "2B"
+msgstr "2D"
+
+msgid "3 yanlış deneme: PhotonChat sunucusu bu cihazı engelledi."
+msgstr "3 wrong attempts: the PhotonChat server blocked this device."
+
+msgid "3-16 karakter: harf, rakam, alt çizgi"
+msgstr "3-16 characters: letters, digits, underscore"
+
+msgid "3B"
+msgstr "3D"
+
+msgid "A-Z, 0-9, F1-F12, LEFT_ALT, MOUSE4, MOUSE5"
+msgstr "A-Z, 0-9, F1-F12, LEFT_ALT, MOUSE4, MOUSE5"
+
+msgid "AKTİF KATEGORİ"
+msgstr "ACTIVE CATEGORY"
+
+msgid "Ad"
+msgstr "Name"
+
+msgid "Ad 1-24 karakter olmalı"
+msgstr "Name must be 1-24 characters"
+
+msgid "Adaçayı"
+msgstr "Sage"
+
+msgid "Adres (ör. play.ornek.net)"
+msgstr "Address (e.g. play.example.net)"
+
+msgid "Adres ile katıl"
+msgstr "Join by address"
+
+msgid "Adresi Kopyala"
+msgstr "Copy Address"
+
+msgid "Adım"
+msgstr "Step"
+
+msgid "Aktif kategorinin mod klasörünü, İndirilenler klasörünü ya da seçtiğin herhangi bir klasörü veya dosyayı (.jar, .exe, .zip ...) tarat. Klasörü ya da dosyayı bu pencereye sürükleyip bırakabilirsin."
+msgstr "Scan the active category's mods folder, your Downloads folder or any folder or file you choose (.jar, .exe, .zip ...). You can drag and drop the folder or file onto this window."
+
+msgid "Aktif kategorinin modları"
+msgstr "Mods of the active category"
+
+msgid "Akıcı Optik Zoom"
+msgstr "Smooth Optical Zoom"
+
+msgid "Algılanan: "
+msgstr "Detected: "
+
+msgid "Anahtar al"
+msgstr "Get a key"
+
+msgid "Animasyonları azalt"
+msgstr "Reduce animations"
+
+msgid "Ara"
+msgstr "Search"
+
+msgid "Ara (örn. 1.8.9)"
+msgstr "Search (e.g. 1.8.9)"
+
+msgid "Arabelleğe alınıyor"
+msgstr "Buffering"
+
+msgid "Aranıyor..."
+msgstr "Searching..."
+
+msgid "Arayüz dili"
+msgstr "Interface language"
+
+msgid "Arayüz dili. Türkçe dışındaki diller ilk seçimde Google çeviri ile bir kez çevrilir ve bu bilgisayarda saklanır."
+msgstr "Interface language. Languages other than Turkish are translated once on first selection and stored on this computer. English ships with a hand-reviewed translation."
+
+msgid "Arayüz, dil, oyun yolları ve mod güvenliği."
+msgstr "Interface, language, game paths and mod security."
+
+msgid "Araç"
+msgstr "Tool"
+
+msgid "Arka planı dondur"
+msgstr "Freeze background"
+
+msgid "Arkadaş Ekle"
+msgstr "Add Friend"
+
+msgid "Arkadaş listesi yakında"
+msgstr "Friends list coming soon"
+
+msgid "Arkadaş listesi yalnızca bu bilgisayarda, şifreli accounts.bin içinde saklanır."
+msgstr "The friends list is stored only on this computer, inside the encrypted accounts.bin."
+
+msgid "Arkadaş sunucusu"
+msgstr "Friend server"
+
+msgid "Arkadaş sunucusu ayarlı değil (Arkadaşlar sekmesi). Ayarlanınca PPL oyuncuları birbirinin skin ve pelerinini her sunucuda görür."
+msgstr "No friend server is set (Friends tab). Once set, PPL players see each other's skins and capes on every server."
+
+msgid "Arkadaş sunucusu ayarlı olmadığı için arkadaşlara otomatik bildirilmiyor. Adresi kendin gönder."
+msgstr "No friend server is set, so friends are not notified automatically. Send them the address yourself."
+
+msgid "Arkadaşlar"
+msgstr "Friends"
+
+msgid "Arkadaşlarla sunucu oyunu. LAN paylaşımı ve favori sunucular burada."
+msgstr "Server play with friends. LAN sharing and favorite servers are here."
+
+msgid "Arkadaşlık istekleri, davet kodları ve paylaşılan dünyaların bildirimi için gerekir. Yalnızca https:// adresleri kabul edilir."
+msgstr "Needed for friend requests, invite codes and shared world notifications. Only https:// addresses are accepted."
+
+msgid "Arkadaşına dünyanı açmak için: oyunda Durdur > LAN'a Aç, sonra burada Paylaş. Arkadaşın kendi PPL'inde adresi yapıştırıp katılır."
+msgstr "To open your world to a friend: in game Pause > Open to LAN, then Share here. Your friend pastes the address into their own PPL and joins."
+
+msgid "Atla"
+msgstr "Skip"
+
+msgid "Aurora"
+msgstr "Aurora"
+
+msgid "Ayar dosyası: "
+msgstr "Settings file: "
+
+msgid "Ayarlar"
+msgstr "Settings"
+
+msgid "Ayarların ve kategorilerin aynen korundu. Açık krem tema kaldırıldı. Sakin Gece temasına ve diğer vurgu renklerine Ayarlar > Genel bölümünden geçebilirsin."
+msgstr "Your settings and categories were kept as they were. The light cream theme was removed. You can switch to the Calm Night theme and other accent colors in Settings > General."
+
+msgid "Aynı mod birden fazla kez yüklü."
+msgstr "The same mod is installed more than once."
+
+msgid "Ayrık ekran kartı ve yeterli işlemci/RAM."
+msgstr "Dedicated graphics card and enough CPU/RAM."
+
+msgid "Ayrık ekran kartı, ama işlemci ya da RAM sınırlı."
+msgstr "Dedicated graphics card, but limited CPU or RAM."
+
+msgid "Ayrık ekran kartı, çok çekirdekli işlemci ve bol RAM."
+msgstr "Dedicated graphics card, multi-core CPU and plenty of RAM."
+
+msgid "Ayrıntı"
+msgstr "Details"
+
+msgid "Aç ve oyna"
+msgstr "Open and play"
+
+msgid "Açık"
+msgstr "On"
+
+msgid "Açıkken seçili sürüm klasördeki modlara uymuyorsa OYNA, hepsine uyan en yeni Minecraft sürümüne geçer. Eksik bağımlılıklar OYNA sırasında Modrinth'ten indirilir. Forge ve NeoForge modları desteklenmez."
+msgstr "When on, if the selected version does not fit the mods in the folder, PLAY switches to the newest Minecraft version that fits them all. Missing dependencies are downloaded from Modrinth during PLAY. Forge and NeoForge mods are not supported."
+
+msgid "Açıklama"
+msgstr "Description"
+
+msgid "Bağlan"
+msgstr "Connect"
+
+msgid "Bağlantı isteği gönder"
+msgstr "Send connection request"
+
+msgid "Bağlanıyor"
+msgstr "Connecting"
+
+msgid "Bağlı: "
+msgstr "Connected: "
+
+msgid "Başka bir launcher kullananlar bu adresi Çok Oyunculu > Doğrudan Bağlan'a yapıştırabilir. Aynı Minecraft sürümü gerekir."
+msgstr "People using another launcher can paste this address into Multiplayer > Direct Connection. The same Minecraft version is required."
+
+msgid "Başka launcher'dan taşı"
+msgstr "Move from another launcher"
+
+msgid "Başka launcher'dan taşı (Prism, CurseForge, Modrinth App, resmi)"
+msgstr "Move from another launcher (Prism, CurseForge, Modrinth App, official)"
+
+msgid "Başla"
+msgstr "Start"
+
+msgid "Bellek"
+msgstr "Memory"
+
+msgid "Bellek ayarı bilgisayarın ayırabileceğinden fazla. Bellek ayarını düşür."
+msgstr "The memory setting is more than your computer can spare. Lower the memory setting."
+
+msgid "Bellek zaten önerilen değerde"
+msgstr "Memory is already at the recommended value"
+
+msgid "Belleği 2 GB artır"
+msgstr "Increase memory by 2 GB"
+
+msgid "Belleği 2 GB düşür"
+msgstr "Decrease memory by 2 GB"
+
+msgid "Benchmark"
+msgstr "Benchmark"
+
+msgid "Benchmark bilgisi yok"
+msgstr "No benchmark data"
+
+msgid "Beta/Alfa"
+msgstr "Beta/Alpha"
+
+msgid "Beyaz liste"
+msgstr "Whitelist"
+
+msgid "Bilgisayardan PNG (ya da pencereye sürükle-bırak)"
+msgstr "PNG from your computer (or drag and drop onto the window)"
+
+msgid "Bilgisayarını tanıyalım"
+msgstr "Let's get to know your computer"
+
+msgid "Bir istasyon seç ya da yerel klasör ekle"
+msgstr "Pick a station or add a local folder"
+
+msgid "Bitti"
+msgstr "Done"
+
+msgid "Boyut"
+msgstr "Size"
+
+msgid "Bozuk: bir mod Modrinth'ten kaldırılmış, kurulamaz."
+msgstr "Broken: a mod was removed from Modrinth and cannot be installed."
+
+msgid "Boş: anahtarsız (yavaş kuyruk)"
+msgstr "Empty: no key (slow queue)"
+
+msgid "Bu Minecraft sürümü için Vulkan yok (VulkanMod yapısı yok). OpenGL kullanılıyor."
+msgstr "No Vulkan for this Minecraft version (no VulkanMod build). Using OpenGL."
+
+msgid "Bu adres bilgisayarının internet IP'sini içerir. Yalnızca güvendiğin kişilerle paylaş."
+msgstr "This address contains your computer's internet IP. Share it only with people you trust."
+
+msgid "Bu bilgisayarda açık bir LAN dünyası bulunamadı."
+msgstr "No open LAN world was found on this computer."
+
+msgid "Bu bilgisayarda başka launcher kurulumu bulunamadı. Prism'den .zip, CurseForge'dan .zip ya da Modrinth'ten .mrpack dışa aktarıp buraya sürükleyebilirsin."
+msgstr "No other launcher installation was found on this computer. You can export a .zip from Prism, a .zip from CurseForge or a .mrpack from Modrinth and drag it here."
+
+msgid "Bu derlemede Discord uygulama kimliği yok (resmi PPL derlemelerinde var)."
+msgstr "This build has no Discord application ID (official PPL builds have one)."
+
+msgid "Bu derlemede PPL'in Microsoft uygulama kimliği yok. Resmi PPL derlemelerinde Microsoft girişi tek tıktır. Kaynaktan derlediysen kendi Azure uygulama kimliğini (client ID) yazabilirsin."
+msgstr "This build has no PPL Microsoft application ID. In official PPL builds Microsoft sign-in is one click. If you built from source, you can enter your own Azure application (client) ID."
+
+msgid "Bu dosyalar Modrinth'te doğrulanamadığı için güvenlik gereği pakete eklenmedi. Paketi kuranlarda bu modlar olmayacak."
+msgstr "These files could not be verified on Modrinth, so for safety they were not added to the pack. People installing the pack will not have these mods."
+
+msgid "Bu filtreye uyan paket yok."
+msgstr "No pack matches this filter."
+
+msgid "Bu hesap şifreli: OYNA'ya basınca şifre sorulur."
+msgstr "This account is password protected: you will be asked for the password when you press PLAY."
+
+msgid "Bu hesapta Mojang pelerini yok."
+msgstr "This account has no Mojang cape."
+
+msgid "Bu kategori kurulum profilini kullanır: HybridEngine 1.21.7'de modpack ile gelir. Diğer sürümler HybridEngine olmadan açılır."
+msgstr "This category uses the install profile: HybridEngine comes with the modpack on 1.21.7. Other versions open without HybridEngine."
+
+msgid "Bu kategoride HUD modülleri yalnızca 1.21.7 (HybridEngine) sürümünde çalışır. Diğer sürümler için yeni bir kategori aç."
+msgstr "In this category HUD modules only work on version 1.21.7 (HybridEngine). Open a new category for other versions."
+
+msgid "Bu kategoride dünya yok. Oyunda bir dünya oluşturunca veri paketi kurabilirsin."
+msgstr "This category has no worlds. Once you create a world in game you can install data packs."
+
+msgid "Bu kategoride dünya yok. Oyunda yeni bir dünya oluşturunca burada görünür."
+msgstr "This category has no worlds. Create a new world in game and it will show up here."
+
+msgid "Bu kategoride kısa komutlar yalnızca 1.21.7 (HybridEngine) sürümünde çalışır."
+msgstr "In this category quick commands only work on version 1.21.7 (HybridEngine)."
+
+msgid "Bu kategorilerin modları tam inmedi. Tamamla ile yalnızca eksik dosyalar iner."
+msgstr "These categories' mods did not finish downloading. Complete downloads only the missing files."
+
+msgid "Bu kategorinin sürümünde Fair-Play yok. Fair-Play için 1.21.7 ya da 1.21.8 HybridEngine kategorisi seç."
+msgstr "This category's version has no Fair-Play. For Fair-Play pick a 1.21.7 or 1.21.8 HybridEngine category."
+
+msgid "Bu kategoriye geri yükle"
+msgstr "Restore to this category"
+
+msgid "Bu mod senin mod klasöründe değil (modpack ya da profil modu)."
+msgstr "This mod is not in your mods folder (modpack or profile mod)."
+
+msgid "Bu modlar .disabled_by_ppl klasöründe, oyuna eklenmez. Sorun çözüldüyse geri al."
+msgstr "These mods are in the .disabled_by_ppl folder and are not added to the game. Restore them if the problem is solved."
+
+msgid "Bu profil (1.21.7) yalnızca OpenGL ile çalışır."
+msgstr "This profile (1.21.7) only works with OpenGL."
+
+msgid "Bu skinin imzalı dokusu hazır"
+msgstr "The signed texture of this skin is ready"
+
+msgid "Bu sürüm için Fabric ya da Legacy Fabric yok: saf (vanilla) Minecraft olarak açılır. Launcher'ın Java ayarları (G1, bellek) yine uygulanır."
+msgstr "There is no Fabric or Legacy Fabric for this version: it opens as plain (vanilla) Minecraft. The launcher's Java settings (G1, memory) still apply."
+
+msgid "Bu sürümde Vulkan, VulkanMod ile çalışır. VulkanMod Modrinth'ten bu kategoriye kurulacak (SHA-512 doğrulamalı). Sodium ve Iris VulkanMod ile uyumsuz olduğu için OYNA'da kenara alınır ve OpenGL'e dönünce geri getirilir. HybridEngine çizim özellikleri VulkanMod'da pasif kalır."
+msgstr "On this version Vulkan runs through VulkanMod. VulkanMod will be installed into this category from Modrinth (SHA-512 verified). Sodium and Iris are incompatible with VulkanMod, so they are set aside on PLAY and brought back when you return to OpenGL. HybridEngine rendering features stay inactive under VulkanMod."
+
+msgid "Bu yolu tara"
+msgstr "Scan this path"
+
+msgid "Bölge kılavuzu"
+msgstr "Region guide"
+
+msgid "CANLI"
+msgstr "LIVE"
+
+msgid "CAS keskinleştirme"
+msgstr "CAS sharpening"
+
+msgid "CAS, ölçek %100'ün altındayken büyütme adımında uygulanır. 1.21.7-1.21.8'de F7 ile açılıp kapanır."
+msgstr "CAS is applied in the upscaling step when the scale is below 100%. On 1.21.7-1.21.8 it toggles with F7."
+
+msgid "CPS Sayacı (Sol / Sağ tık)"
+msgstr "CPS Counter (Left / Right click)"
+
+msgid "Cihaz kimliği: "
+msgstr "Device ID: "
+
+msgid "ClamAV motorunu da kullan (yüklüyse)"
+msgstr "Also use the ClamAV engine (if installed)"
+
+msgid "ClamAV taraması sürüyor"
+msgstr "ClamAV scan running"
+
+msgid "Ctrl + Sol/Sağ şarkı, Ctrl + Yukarı/Aşağı ses, Ctrl + Boşluk duraklat"
+msgstr "Ctrl + Left/Right track, Ctrl + Up/Down volume, Ctrl + Space pause"
+
+msgid "CurseForge"
+msgstr "CurseForge"
+
+msgid "CurseForge API anahtarı"
+msgstr "CurseForge API key"
+
+msgid "CurseForge dosyaları CurseForge'un kendi sunucusundan iner. Özeti olmayan jar'lar OYNA'da Modrinth ve VirusTotal denetiminden geçer."
+msgstr "CurseForge files download from CurseForge's own servers. Jars without a checksum go through the Modrinth and VirusTotal check on PLAY."
+
+msgid "CurseForge modlarının bağımlılıkları otomatik kurulmaz. Mod sayfasında Required Dependencies listesine bak."
+msgstr "Dependencies of CurseForge mods are not installed automatically. Check the Required Dependencies list on the mod page."
+
+msgid "CurseForge uygulaması"
+msgstr "CurseForge app"
+
+msgid "CurseForge'un resmi API'si anahtar ister (ücretsiz). Anahtar yalnızca bu bilgisayarda launcher.json içinde durur."
+msgstr "CurseForge's official API needs a key (free). The key stays only on this computer, in launcher.json."
+
+msgid "Daha fazla"
+msgstr "More"
+
+msgid "Damlalık (I)"
+msgstr "Eyedropper (I)"
+
+msgid "Davet Adresini Kopyala"
+msgstr "Copy Invite Address"
+
+msgid "Davet adresi"
+msgstr "Invite address"
+
+msgid "Davet kodları ve arkadaşlık istekleri PPL arkadaş sunucusu yayına girince açılacak. LAN dünyanı paylaşmak şimdiden çalışıyor (üstteki kart)."
+msgstr "Invite codes and friend requests will open when the PPL friend server goes live. Sharing your LAN world already works (card above)."
+
+msgid "Davet kodu ile ekle"
+msgstr "Add with invite code"
+
+msgid "Davet kodu oluştur"
+msgstr "Create invite code"
+
+msgid "Davet kodu tek kullanımlıktır ve 24 saat geçerlidir. Kod girildiğinde iki taraf da birbirinin listesine otomatik eklenir."
+msgstr "An invite code can be used once and is valid for 24 hours. When the code is entered, both sides are added to each other's lists automatically."
+
+msgid "Davet kodu ya da PhotonChat ile arkadaş ekle, LAN dünyanı modsuz paylaş."
+msgstr "Add friends with an invite code or PhotonChat, share your LAN world without mods."
+
+msgid "Dengeli"
+msgstr "Balanced"
+
+msgid "Desteklenenler: Modrinth .mrpack, CurseForge modpack .zip (manifest.json), Prism Launcher dışa aktarımı (.zip)."
+msgstr "Supported: Modrinth .mrpack, CurseForge modpack .zip (manifest.json), Prism Launcher export (.zip)."
+
+msgid "Devre Dışı Bırak"
+msgstr "Disable"
+
+msgid "Değerler serbestçe ayarlanır ve hemen kaydedilir. Etkisi sahneye ve donanıma bağlıdır. Oyundaki FPS göstergesiyle ölçerek karar ver."
+msgstr "Values are freely adjustable and saved immediately. The effect depends on the scene and hardware. Decide by measuring with the in-game FPS counter."
+
+msgid "Değerler örneklemeye dayalı tahmindir. Başka iş parçacığında çalışan işler (ör. chunk derleme) daha az görünür."
+msgstr "Values are sampling-based estimates. Work running on other threads (e.g. chunk building) is less visible."
+
+msgid "Dil"
+msgstr "Language"
+
+msgid "Dil dosyası hazırlanıyor"
+msgstr "Preparing language file"
+
+msgid "Discord"
+msgstr "Discord"
+
+msgid "Discord açık değil. Açınca 30 saniye içinde kendiliğinden bağlanır."
+msgstr "Discord is not running. Once you open it, PPL connects within 30 seconds."
+
+msgid "Discord'a bağlı. Profilinde Minecraft sürümü, kategori ve süre görünür."
+msgstr "Connected to Discord. Your profile shows the Minecraft version, category and play time."
+
+msgid "Discord'da oynadığım sürümü göster"
+msgstr "Show the version I play on Discord"
+
+msgid "Diğer"
+msgstr "Other"
+
+msgid "Dokunma"
+msgstr "Don't touch"
+
+msgid "Doldur (F)"
+msgstr "Fill (F)"
+
+msgid "Donanım profili"
+msgstr "Hardware profile"
+
+msgid "Dosya"
+msgstr "File"
+
+msgid "Dosya kalıcı olarak silinsin mi?"
+msgstr "Delete the file permanently?"
+
+msgid "Dosya okunamadı"
+msgstr "Could not read the file"
+
+msgid "Dosyadaki özel değer: "
+msgstr "Custom value in the file: "
+
+msgid "Dosyalar CurseForge'un SHA-1 özetiyle doğrulanır."
+msgstr "Files are verified with CurseForge's SHA-1 checksum."
+
+msgid "Dosyalar SHA-512 ile doğrulanır, gerekli bağımlılıklar da kurulur."
+msgstr "Files are verified with SHA-512 and required dependencies are installed too."
+
+msgid "Dosyalar SHA-512 ile doğrulanır."
+msgstr "Files are verified with SHA-512."
+
+msgid "Doğrula"
+msgstr "Verify"
+
+msgid "Doğrulama kodu"
+msgstr "Verification code"
+
+msgid "Doğrulanmamış mod"
+msgstr "Unverified mod"
+
+msgid "Duraklatıldı"
+msgstr "Paused"
+
+msgid "Durdur"
+msgstr "Stop"
+
+msgid "Durduruldu"
+msgstr "Stopped"
+
+msgid "Durum"
+msgstr "Status"
+
+msgid "Dünya"
+msgstr "World"
+
+msgid "Dünya .ppl_trash klasörüne taşınacak (geri alınabilir). Emin misin?"
+msgstr "The world will be moved to the .ppl_trash folder (can be undone). Are you sure?"
+
+msgid "Dünya internete açık"
+msgstr "World is open to the internet"
+
+msgid "Dünya sahibinin oyunu konukların hızını, uçmasını ve vuruş menzilini hafifçe denetler. İhlalde oyuncu geri çekilir, tekrarlarsa atılır."
+msgstr "The world owner's game lightly checks guests' speed, flying and hit reach. On a violation the player is pulled back, and kicked if it repeats."
+
+msgid "Dünya yedekleniyor"
+msgstr "Backing up world"
+
+msgid "Dünya çözünürlüğü ve doku ayarları. Arayüz her zaman tam çözünürlükte çizilir."
+msgstr "World resolution and texture settings. The interface is always drawn at full resolution."
+
+msgid "Dünya:"
+msgstr "World:"
+
+msgid "Dünyalar"
+msgstr "Worlds"
+
+msgid "Dünyaları da kopyala (saves)"
+msgstr "Also copy worlds (saves)"
+
+msgid "Dünyanı arkadaşlarınla paylaş, istersen PPL Fair-Play ile hile modlarını kapıda durdur."
+msgstr "Share your world with friends, and optionally stop cheat mods at the door with PPL Fair-Play."
+
+msgid "Düzenleyici tuşu"
+msgstr "Editor key"
+
+msgid "Düşük"
+msgstr "Low"
+
+msgid "Düşük Sistem"
+msgstr "Low-end system"
+
+msgid "Düşük duraklamalı GC (ZGC)"
+msgstr "Low-pause GC (ZGC)"
+
+msgid "Düşük ölçek yalnızca GPU darboğazında kare süresini kısaltır. 1.21.7-1.21.8'de F6 hazır basamaklar arasında geçer. 26.4'te değişiklik oyun yeniden açılınca geçerli olur."
+msgstr "A lower scale only shortens frame time when the GPU is the bottleneck. On 1.21.7-1.21.8 F6 cycles through preset steps. On 26.4 the change applies after the game restarts."
+
+msgid "Dış adres"
+msgstr "External address"
+
+msgid "Dışa aktar"
+msgstr "Export"
+
+msgid "Dışarıda kalacak"
+msgstr "Will be left out"
+
+msgid "E-posta"
+msgstr "Email"
+
+msgid "E-posta yalnızca hesabı tanımak için saklanır, hiçbir yere gönderilmez."
+msgstr "The email is stored only to recognize the account and is never sent anywhere."
+
+msgid "Editör"
+msgstr "Editor"
+
+msgid "Ek kareler girdi gecikmesini azaltmaz ve her biri gerçek kare süresine bir sunum maliyeti ekler. x4 üstünde ek kareler kare içinde eşit aralıklı dağıtılamaz."
+msgstr "Extra frames do not reduce input latency, and each adds a presentation cost to the real frame time. Above x4 the extra frames cannot be spread evenly within a frame."
+
+msgid "Ek modüller"
+msgstr "Extra modules"
+
+msgid "Ekle"
+msgstr "Add"
+
+msgid "Ekran görüntüleri"
+msgstr "Screenshots"
+
+msgid "Ekran görüntüleri klasörü"
+msgstr "Screenshots folder"
+
+msgid "Ekran görüntülerin ve dünyaların. Dünya yedekleri sıkıştırılmadan zip olarak saklanır, silinen dünya çöpe taşınır."
+msgstr "Your screenshots and worlds. World backups are stored as uncompressed zip files, and a deleted world is moved to the trash."
+
+msgid "Ekran kartı"
+msgstr "Graphics card"
+
+msgid "Ekran kartı sürücüsü çöktü (%s). Ekran kartı sürücünü güncelle."
+msgstr "The graphics card driver crashed (%s). Update your graphics card driver."
+
+msgid "Ekran kartı tanınamadı, orta ayar önerildi."
+msgstr "The graphics card could not be identified, medium settings were suggested."
+
+msgid "Ekran kartı ve Vulkan desteği denetleniyor. Bu birkaç saniye sürer."
+msgstr "Checking the graphics card and Vulkan support. This takes a few seconds."
+
+msgid "Ekran kartı ve grafik motoru"
+msgstr "Graphics card and graphics engine"
+
+msgid "Ekran kartı, işlemci ve RAM'e göre başlangıç ayarı önerir. Yalnızca Uygula'ya basınca yazılır. Son kararı oyundaki F9 ölçümü verir."
+msgstr "Suggests starting settings based on your graphics card, CPU and RAM. They are written only when you press Apply. The in-game F9 measurement has the final say."
+
+msgid "Ekrana gönderim sınırı"
+msgstr "Presentation limit"
+
+msgid "Elle indirilmesi gereken dosyalar (yazarı dağıtımı kapatmış):"
+msgstr "Files that must be downloaded by hand (the author disabled distribution):"
+
+msgid "En az mod"
+msgstr "Fewest mods"
+
+msgid "En kötü kare"
+msgstr "Worst frame"
+
+msgid "En kötü kare:"
+msgstr "Worst frame:"
+
+msgid "En yeni"
+msgstr "Newest"
+
+msgid "En yüksek FPS"
+msgstr "Highest FPS"
+
+msgid "En çok FPS yiyen modlar"
+msgstr "Mods eating the most FPS"
+
+msgid "Engellenenler: Wurst, Meteor, Aristois, LiquidBounce, Impact, Future ve bilinen X-Ray, KillAura, Fly, Reach modları."
+msgstr "Blocked: Wurst, Meteor, Aristois, LiquidBounce, Impact, Future and known X-Ray, KillAura, Fly, Reach mods."
+
+msgid "Eskiden yeniye"
+msgstr "Oldest to newest"
+
+msgid "Etiket"
+msgstr "Label"
+
+msgid "Etkin"
+msgstr "Active"
+
+msgid "Etkin hesap OYNA ile açılır. Şifreli ve Mail hesaplarında şifre her launcher oturumunda bir kez sorulur."
+msgstr "The active account opens with PLAY. For password and Mail accounts the password is asked once per launcher session."
+
+msgid "Evet"
+msgstr "Yes"
+
+msgid "Evet, taşı"
+msgstr "Yes, move it"
+
+msgid "FPS Sayacı"
+msgstr "FPS Counter"
+
+msgid "Fabric"
+msgstr "Fabric"
+
+msgid "Fabric ve Quilt modlarını mod klasörüne bırak. OYNA'ya basınca uyumlu olanlar oyuna eklenir."
+msgstr "Drop Fabric and Quilt mods into the mods folder. When you press PLAY, the compatible ones are added to the game."
+
+msgid "Fair-Play açık"
+msgstr "Fair-Play on"
+
+msgid "Fair-Play caydırıcıdır, kusursuz bir hile önleyici değildir: modu değiştirilmiş bir istemci sahte liste gönderebilir. Kaynak paketiyle yapılan X-Ray bu yolla görülemez. Yalnızca 1.21.7 HybridEngine kategorilerinde çalışır."
+msgstr "Fair-Play is a deterrent, not a perfect anti-cheat: a modified client can send a fake list. X-Ray done with a resource pack cannot be seen this way. It only works in 1.21.7 HybridEngine categories."
+
+msgid "Farklı dosyalar"
+msgstr "Different files"
+
+msgid "Favori sunucuya tek tıkla bağlan: oyun ana menüyü atlayıp doğrudan sunucuya girer. Sunucuya kategori atarsan önce o kategoriye geçilir."
+msgstr "Connect to a favorite server with one click: the game skips the main menu and joins the server directly. If you assign a category to the server, PPL switches to that category first."
+
+msgid "Favorilerden kaldır"
+msgstr "Remove from favorites"
+
+msgid "Forge"
+msgstr "Forge"
+
+msgid "Forge / NeoForge paketi: resmi kurucu ilk OYNA'da çalışır. HybridEngine Fabric modudur, bu kategoride açılmaz."
+msgstr "Forge / NeoForge pack: the official installer runs on the first PLAY. HybridEngine is a Fabric mod and does not load in this category."
+
+msgid "Forge: resmi Forge kurucusu ilk OYNA'da arka planda çalışır (1-3 dk). Mod klasöründeki jar'lar olduğu gibi eklenir. HybridEngine Fabric modudur, Forge'da açılmaz."
+msgstr "Forge: the official Forge installer runs in the background on the first PLAY (1-3 min). Jars in the mods folder are added as they are. HybridEngine is a Fabric mod and does not load on Forge."
+
+msgid "Fırça (B)"
+msgstr "Brush (B)"
+
+msgid "Galeri ve Dünyalar"
+msgstr "Gallery and Worlds"
+
+msgid "Gaming Beats"
+msgstr "Gaming Beats"
+
+msgid "Gece Yıldızı"
+msgstr "Night Star"
+
+msgid "Gece gökyüzündeki yıldızlar çizilmez. Güneş, ay ve gün döngüsü değişmez."
+msgstr "Stars in the night sky are not drawn. The sun, moon and day cycle do not change."
+
+msgid "Gelen İstekler"
+msgstr "Incoming Requests"
+
+msgid "Gelişmiş: kendi arkadaş sunucum var"
+msgstr "Advanced: I have my own friend server"
+
+msgid "Genel"
+msgstr "General"
+
+msgid "Geri"
+msgstr "Back"
+
+msgid "Geri Yükle"
+msgstr "Restore"
+
+msgid "Geri al"
+msgstr "Undo"
+
+msgid "Geri al (Ctrl+Z)"
+msgstr "Undo (Ctrl+Z)"
+
+msgid "Geri yüklendi: "
+msgstr "Restored: "
+
+msgid "Geri yüklenemedi: "
+msgstr "Could not restore: "
+
+msgid "Gerçek kareler arasına dönüş reprojeksiyonuyla ek kare sunar. Yalnızca VSync kapalıyken çalışır. Oyunda F8 ile açılıp kapanır."
+msgstr "Shows extra frames between real frames using rotational reprojection. Only works with VSync off. Toggle in game with F8."
+
+msgid "Geçerli bir e-posta adresi yaz"
+msgstr "Enter a valid email address"
+
+msgid "Geçersiz adres: host veya host:port (1-65535)"
+msgstr "Invalid address: host or host:port (1-65535)"
+
+msgid "GitHub'a Gönder"
+msgstr "Send to GitHub"
+
+msgid "GitHub'a Gönder tarayıcıda katalog deposunun paket formunu açar. GitHub'a giriş yapıp Submit demen yeterli. Bot paketi Modrinth'ten yeniden doğrular, SHA-256'ları kendisi hesaplar ve onaya gönderir."
+msgstr "Send to GitHub opens the catalog repository's pack form in the browser. Just sign in to GitHub and press Submit. A bot re-verifies the pack on Modrinth, computes the SHA-256 values itself and sends it for approval."
+
+msgid "Grafik Arka Ucu"
+msgstr "Graphics Backend"
+
+msgid "Grafik Motoru"
+msgstr "Graphics Engine"
+
+msgid "Grafik motoru"
+msgstr "Graphics engine"
+
+msgid "Grafik motoru Otomatik kalır: Vulkan destekleyen sürümlerde Vulkan, diğerlerinde OpenGL kullanılır."
+msgstr "The graphics engine stays on Automatic: Vulkan on versions that support it, OpenGL on the others."
+
+msgid "Grafik motoru:"
+msgstr "Graphics engine:"
+
+msgid "Görüntü"
+msgstr "Display"
+
+msgid "Görünüm"
+msgstr "Appearance"
+
+msgid "Görünüm ve tema"
+msgstr "Appearance and theme"
+
+msgid "Görüş mesafesi önerisi (oyun ayarlarından):"
+msgstr "Suggested render distance (from game settings):"
+
+msgid "Güncelle"
+msgstr "Update"
+
+msgid "Güncelleme günlüğü: "
+msgstr "Update log: "
+
+msgid "Güncelleme hazır: v"
+msgstr "Update ready: v"
+
+msgid "Güncellemeler"
+msgstr "Updates"
+
+msgid "Güncellemeler denetleniyor"
+msgstr "Checking for updates"
+
+msgid "Güncellemeleri denetle"
+msgstr "Check for updates"
+
+msgid "Güncelleniyor, son kopya gösteriliyor:"
+msgstr "Updating, showing the last copy:"
+
+msgid "Günlük"
+msgstr "Log"
+
+msgid "Günlükler ve tanı dosyaları: "
+msgstr "Logs and diagnostic files: "
+
+msgid "Güvenlik (PPLG)"
+msgstr "Security (PPLG)"
+
+msgid "Güvenlik raporu"
+msgstr "Security report"
+
+msgid "HUD Modülleri"
+msgstr "HUD Modules"
+
+msgid "HUD kutucukları:"
+msgstr "HUD boxes:"
+
+msgid "Hareket"
+msgstr "Movement"
+
+msgid "Hata"
+msgstr "Error"
+
+msgid "Hayatta Kalma"
+msgstr "Survival"
+
+msgid "Hayır"
+msgstr "No"
+
+msgid "Hazır bir kategori seç. Seçimin yalnızca hangi kategorinin etkin olacağını belirler, hiçbir şey silinmez."
+msgstr "Pick a ready-made category. Your choice only decides which category is active, nothing is deleted."
+
+msgid "Hazırlanıyor"
+msgstr "Preparing"
+
+msgid "Hedef: Minecraft "
+msgstr "Target: Minecraft "
+
+msgid "Henüz analiz sonucu yok."
+msgstr "No analysis result yet."
+
+msgid "Henüz arkadaş yok. Bir davet kodu oluştur ya da arkadaşının kodunu gir."
+msgstr "No friends yet. Create an invite code or enter your friend's code."
+
+msgid "Henüz benchmark yok. Oyunda F9 ile ölç, sonuç burada görünür."
+msgstr "No benchmark yet. Measure in game with F9 and the result shows up here."
+
+msgid "Henüz denetlenmedi."
+msgstr "Not checked yet."
+
+msgid "Henüz ekran görüntüsü yok. Oyunda F2'ye bas, burada görünür."
+msgstr "No screenshots yet. Press F2 in game and they show up here."
+
+msgid "Henüz favori sunucu yok."
+msgstr "No favorite servers yet."
+
+msgid "Henüz yedek yok."
+msgstr "No backups yet."
+
+msgid "Her kategori kendi sürümünü, belleğini ve HUD seçimlerini saklar. Daha sonra Ana Ekran'daki kategori çubuğundan değiştirebilirsin."
+msgstr "Each category keeps its own version, memory and HUD choices. You can change it later from the category bar on the Home screen."
+
+msgid "Herhangi"
+msgstr "Any"
+
+msgid "Hesabı ekle"
+msgstr "Add account"
+
+msgid "Hesabı oluştur"
+msgstr "Create account"
+
+msgid "Hesabımdaki pelerinleri getir"
+msgstr "Fetch the capes on my account"
+
+msgid "Hesap"
+msgstr "Account"
+
+msgid "Hesap dosyası açılamadı (başka bir Windows kullanıcısına ait ya da bozuk). Değişiklikler kaydedilmez."
+msgstr "The account file could not be opened (it belongs to another Windows user or is damaged). Changes will not be saved."
+
+msgid "Hesap dosyası açılamadı, arkadaş listesi kaydedilmeyecek."
+msgstr "The account file could not be opened, the friends list will not be saved."
+
+msgid "Hesap dosyası: "
+msgstr "Account file: "
+
+msgid "Hesap ekle"
+msgstr "Add account"
+
+msgid "Hesap ekle, seç ve yönet. Hesaplar bu bilgisayarda şifreli accounts.bin dosyasında saklanır."
+msgstr "Add, select and manage accounts. Accounts are stored on this computer in the encrypted accounts.bin file."
+
+msgid "Hesap eklendi: "
+msgstr "Account added: "
+
+msgid "Hesap oluştur"
+msgstr "Create account"
+
+msgid "Hesap silindi: "
+msgstr "Account deleted: "
+
+msgid "Hesap yok"
+msgstr "No account"
+
+msgid "Hesap şifresi"
+msgstr "Account password"
+
+msgid "Hesap: "
+msgstr "Account: "
+
+msgid "Hesaplar"
+msgstr "Accounts"
+
+msgid "Hibrit Vulkan yoklaması:"
+msgstr "Hybrid Vulkan probe:"
+
+msgid "Hibrit Vulkan: tam blok yüzlerini kendi Vulkan çizicimiz çizer (GPU'da eleme, tek dolaylı çizim), geri kalanını Sodium. Deneysel. Hata olursa oyun kendiliğinden OpenGL'e döner, çökme sonrası açılış güvenli kipte olur."
+msgstr "Hybrid Vulkan: our own Vulkan renderer draws full block faces (GPU culling, a single indirect draw), Sodium draws the rest. Experimental. If something goes wrong the game falls back to OpenGL by itself, and after a crash the next start is in safe mode."
+
+msgid "Hoş geldin. Önce görünümü seçelim"
+msgstr "Welcome. First, let's pick the look"
+
+msgid "HybridEngine Lite: C++ motoru (işletim sistemi ayarları), FPS/CPS/ping HUD'u, kısa komutlar, Mod FPS Analizi ve kart tuşu. Render ölçeği, kare üretimi, Hi-Z ve oyuncu LOD yalnızca tam sürümlerde (1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4). Oyun Java 21 ile açılır."
+msgstr "HybridEngine Lite: C++ engine (operating system tuning), FPS/CPS/ping HUD, quick commands, Mod FPS Analysis and the card key. Render scale, frame generation, Hi-Z and player LOD are only in the full versions (1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4). The game starts with Java 21."
+
+msgid "HybridEngine benchmark kartı"
+msgstr "HybridEngine benchmark card"
+
+msgid "HybridEngine bu kategoride her sürümde çalışır: 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4'te tam, diğerlerinde Lite. Yeni bir sürümün oyun dosyaları ve Java'sı ilk OYNA'da indirilir."
+msgstr "HybridEngine runs on every version in this category: full on 1.21.4, 1.21.7-1.21.8, 1.21.11 and 26.4, Lite on the others. A new version's game files and Java are downloaded on the first PLAY."
+
+msgid "HybridEngine tam sürüm: 1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4. HybridEngine Lite: diğer tüm 1.14+ sürümleri ve Legacy Fabric ile 1.3.2, 1.4.7, 1.5.2, 1.6.4, 1.7.2, 1.7.10, 1.8, 1.8.9, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2."
+msgstr "HybridEngine full version: 1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4. HybridEngine Lite: every other 1.14+ version, plus Legacy Fabric 1.3.2, 1.4.7, 1.5.2, 1.6.4, 1.7.2, 1.7.10, 1.8, 1.8.9, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2."
+
+msgid "HybridEngine yüklü olmayan arkadaşlar Fair-Play açıkken katılamaz."
+msgstr "Friends without HybridEngine cannot join while Fair-Play is on."
+
+msgid "HybridEngine'li kategorilerde “Şu an çalıyor” kutusu ve kısayollar. Değişiklik bir sonraki OYNA'da geçerli olur."
+msgstr "The “Now playing” box and shortcuts in HybridEngine categories. Changes apply on the next PLAY."
+
+msgid "HybridEngine'siz"
+msgstr "Without HybridEngine"
+
+msgid "Hız"
+msgstr "Speed"
+
+msgid "Hızlı Sunucu Girişi"
+msgstr "Quick Server Join"
+
+msgid "Hızlı aç"
+msgstr "Quick open"
+
+msgid "Iris'i kur (Modrinth)"
+msgstr "Install Iris (Modrinth)"
+
+msgid "Izgara"
+msgstr "Grid"
+
+msgid "Java sürümü bu oyun ya da modlar için eski. Ayarlar sayfasında Java yolunu boşalt, launcher uygun Java'yı kendisi kullanır."
+msgstr "The Java version is too old for this game or these mods. Clear the Java path on the Settings page and the launcher picks a suitable Java itself."
+
+msgid "Java ve oyun yolları. Değerler kurulumda otomatik yazılır. Yalnızca gerekirse değiştir."
+msgstr "Java and game paths. Values are filled in automatically during setup. Change them only if needed."
+
+msgid "Kaldır"
+msgstr "Remove"
+
+msgid "Kalıcı olarak sil"
+msgstr "Delete permanently"
+
+msgid "Kapalı"
+msgstr "Off"
+
+msgid "Kapat"
+msgstr "Close"
+
+msgid "Karantina"
+msgstr "Quarantine"
+
+msgid "Karantinadaki dosyalar şifrelenmiş olarak launcher'ın veri klasöründe durur ve çalıştırılamaz."
+msgstr "Quarantined files are stored encrypted in the launcher's data folder and cannot be run."
+
+msgid "Karantinaya Al"
+msgstr "Quarantine"
+
+msgid "Karantinaya alınamadı: "
+msgstr "Could not quarantine: "
+
+msgid "Karantinaya alındı"
+msgstr "Quarantined"
+
+msgid "Kararını bekleyen modlar"
+msgstr "Mods waiting for your decision"
+
+msgid "Karbon"
+msgstr "Carbon"
+
+msgid "Karbon yüksek kontrastlı Pro Client görünümü, Sakin Gece daha yumuşak bir koyu tema. İstediğin zaman Ayarlar bölümünden değiştirebilirsin."
+msgstr "Carbon is the high-contrast Pro Client look, Calm Night is a softer dark theme. You can change it any time in Settings."
+
+msgid "Kare süresi"
+msgstr "Frame time"
+
+msgid "Kare süresi grafiği için oyunda Mod FPS Analizi açıkken en az birkaç saniye oyna."
+msgstr "For the frame time chart, play for at least a few seconds with Mod FPS Analysis on."
+
+msgid "Kare üretimi"
+msgstr "Frame generation"
+
+msgid "Kart tuşu oyunda: F9 (benchmark kartını hemen kaydeder)"
+msgstr "Card key in game: F9 (saves the benchmark card right away)"
+
+msgid "Kartı oluştur"
+msgstr "Create the card"
+
+msgid "Karışık çal"
+msgstr "Shuffle"
+
+msgid "Karşılama"
+msgstr "Welcome"
+
+msgid "Karşılama sihirbazını aç"
+msgstr "Open the welcome wizard"
+
+msgid "Katalog Pazarı"
+msgstr "Catalog Market"
+
+msgid "Katalog alınamadı:"
+msgstr "Could not load the catalog:"
+
+msgid "Katalog için Paketle"
+msgstr "Pack for the Catalog"
+
+msgid "Katalog için paketleniyor"
+msgstr "Packing for the Catalog"
+
+msgid "Katalog paketi kuruluyor"
+msgstr "Installing catalog pack"
+
+msgid "Katalog paketini kur"
+msgstr "Install catalog pack"
+
+msgid "Katalog yükleniyor..."
+msgstr "Loading catalog..."
+
+msgid "Kategori .mrpack olarak dışa aktarılıyor"
+msgstr "Exporting category as .mrpack"
+
+msgid "Kategori adı"
+msgstr "Category name"
+
+msgid "Kategori ekle"
+msgstr "Add category"
+
+msgid "Kategori:"
+msgstr "Category:"
+
+msgid "Kategori: "
+msgstr "Category: "
+
+msgid "Kategorinin yeni adı."
+msgstr "The category's new name."
+
+msgid "Kategoriye kopyala"
+msgstr "Copy to category"
+
+msgid "Kategoriyi sil"
+msgstr "Delete category"
+
+msgid "Katıl"
+msgstr "Join"
+
+msgid "Kaydet"
+msgstr "Save"
+
+msgid "Kaydettiğin skinler burada saklanır."
+msgstr "Skins you save are kept here."
+
+msgid "Kaynak paketleri"
+msgstr "Resource packs"
+
+msgid "Kaynak sitelerini aç"
+msgstr "Open the source sites"
+
+msgid "Kaynak:"
+msgstr "Source:"
+
+msgid "Kendi ekranında her zaman görünür (HybridEngine modu)."
+msgstr "Always visible on your own screen (HybridEngine mod)."
+
+msgid "Keskinlik"
+msgstr "Sharpness"
+
+msgid "Kilitli modpack"
+msgstr "Locked modpack"
+
+msgid "Klasör"
+msgstr "Folder"
+
+msgid "Klasör ya da dosya yolu"
+msgstr "Folder or file path"
+
+msgid "Klasörde göster"
+msgstr "Show in folder"
+
+msgid "Klasörde jar dosyası yok."
+msgstr "There are no jar files in the folder."
+
+msgid "Klasörü aç"
+msgstr "Open folder"
+
+msgid "Kod ile giriş"
+msgstr "Sign in with a code"
+
+msgid "Kod panoya kopyalandı."
+msgstr "Code copied to the clipboard."
+
+msgid "Kod yanlış. Deneme: "
+msgstr "Wrong code. Attempts: "
+
+msgid "Kodu Kopyala"
+msgstr "Copy Code"
+
+msgid "Kodu kopyala"
+msgstr "Copy code"
+
+msgid "Komut ekle"
+msgstr "Add command"
+
+msgid "Koordinat"
+msgstr "Coordinates"
+
+msgid "Kullanıcı adıyla ara (Mojang)"
+msgstr "Search by username (Mojang)"
+
+msgid "Kur"
+msgstr "Install"
+
+msgid "Kur ve Vulkan'ı seç"
+msgstr "Install and select Vulkan"
+
+msgid "Kurulu"
+msgstr "Installed"
+
+msgid "Kurulu modlar"
+msgstr "Installed mods"
+
+msgid "Kurulu sürüm"
+msgstr "Installed version"
+
+msgid "Kurulumu tamamla"
+msgstr "Finish setup"
+
+msgid "Kutu tikliyken oyun, kurulu modların kare süresine etkisini örnekleyerek ölçer. Tikli değilse oyunda hiçbir ölçüm çalışmaz. Sonuç oyun kapanınca burada görünür."
+msgstr "When the box is checked, the game measures each installed mod's effect on frame time by sampling. When unchecked, no measurement runs in game. The result shows up here after the game closes."
+
+msgid "Köşe"
+msgstr "Corner"
+
+msgid "Kütüphane"
+msgstr "Library"
+
+msgid "Kütüphane adı"
+msgstr "Library name"
+
+msgid "Kısa Komut Tuşları"
+msgstr "Quick Command Keys"
+
+msgid "Kısa komutlar (yapımcının yazdığı, kontrol et):"
+msgstr "Quick commands (written by the creator, check them):"
+
+msgid "Kısayollar"
+msgstr "Shortcuts"
+
+msgid "LAN Dünyası Paylaş"
+msgstr "Share LAN World"
+
+msgid "LAN dünyaları algılanamıyor: "
+msgstr "LAN worlds cannot be detected: "
+
+msgid "LAN ve Fair-Play"
+msgstr "LAN and Fair-Play"
+
+msgid "LAN'a açtığın dünyada isteğe bağlı koruma. Açıkken bağlanan arkadaşın HybridEngine'i yüklü modlarının listesini gönderir. Listede bilinen bir hile modu varsa bağlantı reddedilir ve hangi modu kapatması gerektiği söylenir. Kimsenin dosyasına dokunulmaz."
+msgstr "Optional protection for the world you open to LAN. When on, a joining friend's HybridEngine sends the list of their installed mods. If the list has a known cheat mod, the connection is refused and they are told which mod to turn off. Nobody's files are touched."
+
+msgid "Launcher'da"
+msgstr "In the launcher"
+
+msgid "Launcher'lar aranıyor"
+msgstr "Searching for launchers"
+
+msgid "Launcher'ı simge durumuna küçült"
+msgstr "Minimize the launcher"
+
+msgid "Legacy Fabric"
+msgstr "Legacy Fabric"
+
+msgid "Linux: MPRIS ile tüm çalarlar yönetilir. Şarkı adı ve ses için playerctl paketini kur."
+msgstr "Linux: all players are controlled through MPRIS. Install the playerctl package for track names and volume."
+
+msgid "Liste yükleniyor..."
+msgstr "Loading list..."
+
+msgid "Listeyi yenile"
+msgstr "Refresh list"
+
+msgid "Lo-Fi"
+msgstr "Lo-Fi"
+
+msgid "Macera"
+msgstr "Adventure"
+
+msgid "Mail"
+msgstr "Mail"
+
+msgid "Mağaza (Modrinth)"
+msgstr "Store (Modrinth)"
+
+msgid "Mağazadan kuruluyor"
+msgstr "Installing from the store"
+
+msgid "Medya"
+msgstr "Media"
+
+msgid "Microsoft girişi"
+msgstr "Microsoft sign-in"
+
+msgid "Microsoft hesabı: resmi yüklemeyle her sunucuda görünür."
+msgstr "Microsoft account: with the official upload it shows on every server."
+
+msgid "Microsoft hesabıma yükle"
+msgstr "Upload to my Microsoft account"
+
+msgid "Microsoft hesabına yükleniyor"
+msgstr "Uploading to the Microsoft account"
+
+msgid "Microsoft ile giriş yap"
+msgstr "Sign in with Microsoft"
+
+msgid "Microsoft oturumu"
+msgstr "Microsoft session"
+
+msgid "Microsoft oturumu yenilendi: "
+msgstr "Microsoft session refreshed: "
+
+msgid "Microsoft oturumu yok: Hesaplar sayfasından yeniden giriş yap."
+msgstr "No Microsoft session: sign in again from the Accounts page."
+
+msgid "Microsoft uygulama kimliği kaydedildi"
+msgstr "Microsoft application ID saved"
+
+msgid "MineSkin API anahtarı (isteğe bağlı)"
+msgstr "MineSkin API key (optional)"
+
+msgid "Mipmap LOD bias"
+msgstr "Mipmap LOD bias"
+
+msgid "Mobil"
+msgstr "Mobile"
+
+msgid "Mod"
+msgstr "Mod"
+
+msgid "Mod FPS Analizi"
+msgstr "Mod FPS Analysis"
+
+msgid "Mod FPS Analizi kapalıydı."
+msgstr "Mod FPS Analysis was off."
+
+msgid "Mod ara (ör. sodium, zoom, minimap)"
+msgstr "Search mods (e.g. sodium, zoom, minimap)"
+
+msgid "Mod güvenliği"
+msgstr "Mod security"
+
+msgid "Mod klasörü"
+msgstr "Mods folder"
+
+msgid "Mod klasöründeki jar'lar Modrinth'te SHA-512 ile tanınır. Eski sürüm silinmez, .ppl_old klasörüne taşınır."
+msgstr "Jars in the mods folder are identified on Modrinth with SHA-512. The old version is not deleted, it is moved to the .ppl_old folder."
+
+msgid "Mod klasörünü aç"
+msgstr "Open mods folder"
+
+msgid "Modem port yönlendirmeyi reddetti. Portu modem arayüzünden elle yönlendirip aşağıya dış adresi yazabilirsin."
+msgstr "The router refused the port forwarding. You can forward the port by hand in the router's interface and enter the external address below."
+
+msgid "Modemde UPnP kapalı ya da desteklenmiyor. Modem arayüzünden UPnP'yi aç ya da portu elle yönlendirip aşağıya dış adresi yaz."
+msgstr "UPnP is off or not supported on the router. Turn on UPnP in the router's interface, or forward the port by hand and enter the external address below."
+
+msgid "Modemde port açılıyor (UPnP / NAT-PMP)..."
+msgstr "Opening a port on the router (UPnP / NAT-PMP)..."
+
+msgid "Modlar"
+msgstr "Mods"
+
+msgid "Modlar doğrulanıyor (Modrinth)"
+msgstr "Verifying mods (Modrinth)"
+
+msgid "Modlar güncelleniyor"
+msgstr "Updating mods"
+
+msgid "Modlar yeniden derlenmez. Jar dosyaları olduğu gibi kullanılır."
+msgstr "Mods are not recompiled. The jar files are used as they are."
+
+msgid "Modpack başlatmadan önce doğrulanır."
+msgstr "The modpack is verified before launch."
+
+msgid "Modpack dosyası (.mrpack / .zip)"
+msgstr "Modpack file (.mrpack / .zip)"
+
+msgid "Modpack dosyası seç"
+msgstr "Choose a modpack file"
+
+msgid "Modpack doğrulandı"
+msgstr "Modpack verified"
+
+msgid "Modpack kilidi kurulu değil"
+msgstr "Modpack lock not installed"
+
+msgid "Modpack onarım gerekiyor"
+msgstr "Modpack needs repair"
+
+msgid "Modrinth Mağaza"
+msgstr "Modrinth Store"
+
+msgid "Modrinth'te doğrulanan mod yok, paket oluşturulamaz."
+msgstr "No mod was verified on Modrinth, the pack cannot be created."
+
+msgid "Modrinth'te doğrulanmadı. VirusTotal sonucuna bakıp karar ver. O zamana kadar mod oyuna eklenmez. Sayfa Item not found diyorsa dosya VirusTotal'da hiç taranmamıştır: VirusTotal'a yükle ile tarat."
+msgstr "Not verified on Modrinth. Check the VirusTotal result and decide. Until then the mod is not added to the game. If the page says Item not found, the file was never scanned on VirusTotal: scan it with Upload to VirusTotal."
+
+msgid "Modrinth'te doğrulanmamış mod tespit edildi. Kendi tarayıcınız üzerinden VirusTotal ile kontrol edilsin mi?"
+msgstr "A mod not verified on Modrinth was found. Check it with VirusTotal in your own browser?"
+
+msgid "Modrinth'ten kuruluyor"
+msgstr "Installing from Modrinth"
+
+msgid "Modu Onayla"
+msgstr "Approve Mod"
+
+msgid "Mojang pelerinini gizle"
+msgstr "Hide the Mojang cape"
+
+msgid "Mojang pelerinleri"
+msgstr "Mojang capes"
+
+msgid "Mojang pelerinlerim"
+msgstr "My Mojang capes"
+
+msgid "Mor"
+msgstr "Purple"
+
+msgid "Müzik"
+msgstr "Music"
+
+msgid "Müzik kapalı"
+msgstr "Music off"
+
+msgid "Müzik klasörü"
+msgstr "Music folder"
+
+msgid "Müzik klasörünü kullan"
+msgstr "Use music folder"
+
+msgid "Nasıl oynuyorsun?"
+msgstr "How do you play?"
+
+msgid "Neden YouTube launcher'ın içinde çalmıyor: YouTube kuralları sesi videodan ayırmayı ve gizli oynatıcıyı yasaklıyor. Spotify'ın oynatıcısı da yalnızca tarayıcıda çalışıyor. Bu yüzden PPL bunları çaldıkları yerde yönetir: ücretsiz hesaplarda da çalışır, ek bellek harcamaz."
+msgstr "Why YouTube does not play inside the launcher: YouTube rules forbid separating the audio from the video and hidden players. Spotify's player also only runs in the browser. So PPL controls them where they play: it works with free accounts too and uses no extra memory."
+
+msgid "NeoForge"
+msgstr "NeoForge"
+
+msgid "NeoForge: resmi NeoForge kurucusu ilk OYNA'da arka planda çalışır (1-3 dk). Mod klasöründeki jar'lar olduğu gibi eklenir. HybridEngine Fabric modudur, NeoForge'da açılmaz."
+msgstr "NeoForge: the official NeoForge installer runs in the background on the first PLAY (1-3 min). Jars in the mods folder are added as they are. HybridEngine is a Fabric mod and does not load on NeoForge."
+
+msgid "Nerede görünür?"
+msgstr "Where does it show?"
+
+msgid "OYNA"
+msgstr "PLAY"
+
+msgid "OYNA'dan önce mod klasöründeki jar'lar Modrinth'te SHA-512 ile aranır. Bulunamayan mod için VirusTotal kendi tarayıcında açılır. API anahtarı ya da ara sunucu kullanılmaz."
+msgstr "Before PLAY, jars in the mods folder are looked up on Modrinth with SHA-512. For a mod that is not found, VirusTotal opens in your own browser. No API key or middle server is used."
+
+msgid "OYNA'ya basınca otomatik doğrulanır ve onarılır. Fazla jar'lar silinmez: mods/.hybrid_disabled/"
+msgstr "Verified and repaired automatically when you press PLAY. Extra jars are not deleted: mods/.hybrid_disabled/"
+
+msgid "Obsidyen Çerçeve"
+msgstr "Obsidian Frame"
+
+msgid "Odak"
+msgstr "Focus"
+
+msgid "Okunamadı"
+msgstr "Could not read"
+
+msgid "Onar"
+msgstr "Repair"
+
+msgid "Onayla"
+msgstr "Confirm"
+
+msgid "Onayları temizle"
+msgstr "Clear approvals"
+
+msgid "Onaylı modlar"
+msgstr "Approved mods"
+
+msgid "OpenGL"
+msgstr "OpenGL"
+
+msgid "OpenGL ile tekrar dene"
+msgstr "Retry with OpenGL"
+
+msgid "OpenGL'e göre"
+msgstr "Compared to OpenGL"
+
+msgid "Ortalama"
+msgstr "Average"
+
+msgid "Ortalama FPS"
+msgstr "Average FPS"
+
+msgid "Ortalama kare süresi"
+msgstr "Average frame time"
+
+msgid "Ortalama:"
+msgstr "Average:"
+
+msgid "Otomatik"
+msgstr "Automatic"
+
+msgid "Otomatik (ekran Hz)"
+msgstr "Automatic (display Hz)"
+
+msgid "Otomatik (Önerilen)"
+msgstr "Automatic (Recommended)"
+
+msgid "Otomatik bu sürümde OpenGL (Sodium) kullanır: hibrit hattın kazancı henüz gerçek donanımda ölçülmedi. Yalnızca 1.21.7-1.21.8 HybridEngine profilinde, Windows ve Linux'ta çalışır. macOS ve Android'de kapalı."
+msgstr "On this version Automatic uses OpenGL (Sodium): the hybrid path's gain has not been measured on real hardware yet. It only works in the 1.21.7-1.21.8 HybridEngine profile, on Windows and Linux. Off on macOS and Android."
+
+msgid "Otomatik güncelle"
+msgstr "Update automatically"
+
+msgid "Otomatik önerilir: 26.4 ve sonrasında sürücü uygunsa Vulkan, değilse OpenGL. HybridEngine oyundaki gerçek çiziciyi kendisi algılar."
+msgstr "Automatic is recommended: on 26.4 and later Vulkan if the driver is suitable, otherwise OpenGL. HybridEngine detects the real renderer in game by itself."
+
+msgid "Oyna"
+msgstr "Play"
+
+msgid "Oyun Modu"
+msgstr "Game Mode"
+
+msgid "Oyun Vulkan ile açılırken çöktü. OpenGL ile yeniden denenebilir."
+msgstr "The game crashed while starting with Vulkan. It can be retried with OpenGL."
+
+msgid "Oyun açık: PPL Guard oyun sırasında hiç çalışmaz (0 CPU, 0 RAM). Oyunu kapatınca tarayabilirsin."
+msgstr "The game is running: PPL Guard never runs during play (0 CPU, 0 RAM). You can scan after closing the game."
+
+msgid "Oyun açık: launcher duraklatıldı"
+msgstr "The game is running: the launcher is paused"
+
+msgid "Oyun açıkken Katalog Pazarı duraklatılır. Oyunu kapatınca kaldığın yerden devam edersin."
+msgstr "The Catalog Market is paused while the game is running. Close the game and continue where you left off."
+
+msgid "Oyun açıkken bu sayfa dosya okumaz. Oyunu kapatınca listeler yenilenir."
+msgstr "This page does not read files while the game is running. The lists refresh when the game closes."
+
+msgid "Oyun açıkken kategori değiştirilemez."
+msgstr "The category cannot be changed while the game is running."
+
+msgid "Oyun açıkken launcher hiç çizim yapmaz ve animasyonları durur, böylece oyun içi FPS etkilenmez. Oyun kapanınca pencere geri gelir."
+msgstr "While the game is running the launcher draws nothing and its animations stop, so in-game FPS is not affected. The window comes back when the game closes."
+
+msgid "Oyun açıkken tarama yapılmaz. Oyunu kapatınca tekrar dene."
+msgstr "No scan while the game is running. Close the game and try again."
+
+msgid "Oyun açılınca"
+msgstr "When the game starts"
+
+msgid "Oyun günü"
+msgstr "In-game day"
+
+msgid "Oyun içinde seçilen: "
+msgstr "Selected in game: "
+
+msgid "Oyun klasörü"
+msgstr "Game folder"
+
+msgid "Oyun penceresinin açılış boyutu. Oyun tam ekran ayarındaysa pencere boyutu kullanılmaz."
+msgstr "The game window's starting size. If the game is set to fullscreen, the window size is not used."
+
+msgid "Oyun çökerken %s modu iş başındaydı. En olası neden bu mod."
+msgstr "The %s mod was at work when the game crashed. This mod is the most likely cause."
+
+msgid "Oyun çöktü. Olası neden:"
+msgstr "The game crashed. Likely cause:"
+
+msgid "Oyun çözünürlüğü"
+msgstr "Game resolution"
+
+msgid "Oyun öndeyken tarayıcı, başlatıcı ve güncelleyiciler askıya alınır. Ses çalanlar, müzik uygulamaları ve beyaz listedekilere dokunulmaz. Oyundan çıkınca hepsi çözülür."
+msgstr "While the game is in front, browsers, launchers and updaters are suspended. Audio players, music apps and whitelisted programs are not touched. Everything resumes when you leave the game."
+
+msgid "Oyuna kaydet"
+msgstr "Save to game"
+
+msgid "Oyuna kaydet *"
+msgstr "Save to game *"
+
+msgid "Oyuncu adı"
+msgstr "Player name"
+
+msgid "Oyunda Duraklat > Yerel Ağda Paylaş ile dünyayı aç, launcher onu otomatik bulur. Mod gerekmez, 1.8 ve sonrası tüm sürümlerde çalışır."
+msgstr "Open the world in game with Pause > Open to LAN and the launcher finds it automatically. No mod needed, works on every version from 1.8 on."
+
+msgid "Oyunda bu tuşa basınca HUD düzenleyici açılır: modülleri fareyle sürükle, tekerlekle büyüt/küçült, sağ tıkla otomatik konuma al. Konumlar kaydedilir. Sürükle-bırak, zırh, iksir ve tuş göstergesi 1.21.7-1.21.8'de çalışır. Metin modülleri diğer HybridEngine sürümlerinde sol üst sütunda görünür."
+msgstr "Press this key in game to open the HUD editor: drag modules with the mouse, resize with the wheel, right-click to put one back in its automatic spot. Positions are saved. Drag and drop, armor, potions and keystrokes work on 1.21.7-1.21.8. Text modules show in the top-left column on the other HybridEngine versions."
+
+msgid "Oyunda tek tuşla sunucu komutu gönderir (bu kategori). Tuş atanmamış satır çalışmaz. Hiç komut yoksa oyuna hiçbir şey yüklenmez."
+msgstr "Sends a server command with one key in game (this category). A row with no key does nothing. If there are no commands, nothing is loaded into the game."
+
+msgid "Oyunda ve sunucularda"
+msgstr "In game and on servers"
+
+msgid "Oyundaki grafik motoru:"
+msgstr "In-game graphics engine:"
+
+msgid "Oyundan çıkmadan müzik: hazır radyolar, kendi müzik klasörün ya da Spotify ve YouTube."
+msgstr "Music without leaving the game: ready-made radio stations, your own music folder, or Spotify and YouTube."
+
+msgid "Oyunun belleği yetmedi. Bellek ayarını artır."
+msgstr "The game ran out of memory. Increase the memory setting."
+
+msgid "Oyunun içinde"
+msgstr "In game"
+
+msgid "Oyunun kendi müziği"
+msgstr "The game's own music"
+
+msgid "PNG yolu"
+msgstr "PNG path"
+
+msgid "PNG yolu (ya da sürükle-bırak)"
+msgstr "PNG path (or drag and drop)"
+
+msgid "PPL Fair-Play (Adil Oyun Kilidi)"
+msgstr "PPL Fair-Play (Fair Play Lock)"
+
+msgid "PPL Guard isteğe bağlı bir tarayıcıdır, gerçek zamanlı koruma sağlamaz. Windows Defender'ı açık tut."
+msgstr "PPL Guard is an optional scanner and does not give real-time protection. Keep Windows Defender on."
+
+msgid "PPL Guard isteğe bağlı bir tarayıcıdır, gerçek zamanlı koruma sağlamaz. macOS XProtect ve Gatekeeper açık kalsın."
+msgstr "PPL Guard is an optional scanner and does not give real-time protection. Keep macOS XProtect and Gatekeeper on."
+
+msgid "PPL Guard isteğe bağlı bir tarayıcıdır: kendi Minecraft kural setini ve işletim sisteminin antivirüs motorunu birlikte kullanır. Oyun motorundan ayrı bir süreçte çalışır ve tarama bitince kapanır."
+msgstr "PPL Guard is an optional scanner: it uses its own Minecraft rule set together with the operating system's antivirus engine. It runs in a process separate from the game engine and exits when the scan ends."
+
+msgid "PPL Guard kuralları (YARA) uygulanıyor"
+msgstr "Applying PPL Guard rules (YARA)"
+
+msgid "PPL müziği çalarken %25'e kıs"
+msgstr "Lower to 25% while PPL music plays"
+
+msgid "PPL müziği çalarken sustur"
+msgstr "Mute while PPL music plays"
+
+msgid "PPL oyuncularına göster"
+msgstr "Show to PPL players"
+
+msgid "PPL pelerinleri yalnızca HybridEngine modu yüklü oyuncularda görünür."
+msgstr "PPL capes only show for players who have the HybridEngine mod."
+
+msgid "Paket adı"
+msgstr "Pack name"
+
+msgid "Paket hazır."
+msgstr "Pack ready."
+
+msgid "Paket kodu adres için çok uzun: kod panoya kopyalanır, formdaki Paket kodu alanına yapıştır."
+msgstr "The pack code is too long for the address: the code is copied to the clipboard, paste it into the Pack code field of the form."
+
+msgid "Paket manifesti alınıyor"
+msgstr "Getting the pack manifest"
+
+msgid "Paket okunuyor"
+msgstr "Reading the pack"
+
+msgid "Paket ya da yapımcı ara"
+msgstr "Search packs or creators"
+
+msgid "Pakete girecek (Modrinth'te doğrulandı)"
+msgstr "Will be in the pack (verified on Modrinth)"
+
+msgid "Paketi oluştur"
+msgstr "Create the pack"
+
+msgid "Panodan Yapıştır & Ekle"
+msgstr "Paste from Clipboard & Add"
+
+msgid "Paylaşılan dünya yok"
+msgstr "No shared world"
+
+msgid "Paylaşımı Durdur"
+msgstr "Stop Sharing"
+
+msgid "Pelerin"
+msgstr "Cape"
+
+msgid "Pelerin yok"
+msgstr "No cape"
+
+msgid "Pelerinler imzalanamaz: PPL pelerinleri yalnızca HybridEngine modunda görünür."
+msgstr "Capes cannot be signed: PPL capes only show with the HybridEngine mod."
+
+msgid "Performans"
+msgstr "Performance"
+
+msgid "Photon Mavi"
+msgstr "Photon Blue"
+
+msgid "Photon Nabız"
+msgstr "Photon Pulse"
+
+msgid "Photon Pulse donanımını yerel olarak okur. Hiçbir bilgi bir sunucuya gönderilmez."
+msgstr "Photon Pulse reads your hardware locally. No information is sent to any server."
+
+msgid "PhotonChat adresi"
+msgstr "PhotonChat address"
+
+msgid "PhotonChat bağlandı:"
+msgstr "PhotonChat connected:"
+
+msgid "PhotonChat bağlantısı"
+msgstr "PhotonChat connection"
+
+msgid "PhotonChat doğrulama"
+msgstr "PhotonChat verification"
+
+msgid "PhotonChat uygulamasında cihaz bağlantı isteğini onayla ve uygulamanın gösterdiği kodu buraya yaz. 3 yanlış denemede sunucu bu cihazı engeller."
+msgstr "Approve the device connection request in the PhotonChat app and type the code the app shows here. After 3 wrong attempts the server blocks this device."
+
+msgid "PhotonChat uygulamasındaki 5 haneli kodunu yaz. Sunucun köprüde kayıtlı değilse KOD@https://sunucu biçimini kullan. Uygulama açık olmalı."
+msgstr "Type your 5-digit code from the PhotonChat app. If your server is not registered on the bridge, use the CODE@https://server format. The app must be open."
+
+msgid "Pilde 30 FPS"
+msgstr "30 FPS on battery"
+
+msgid "Ping Göstergesi"
+msgstr "Ping Indicator"
+
+msgid "Portu modemde elle yönlendirdim"
+msgstr "I forwarded the port on the router by hand"
+
+msgid "Prism Launcher, CurseForge uygulaması, Modrinth App ve resmi launcher'daki kurulumlar. Seçtiğin kurulum yeni bir kategoriye kopyalanır, kaynağına dokunulmaz."
+msgstr "Installations in Prism Launcher, the CurseForge app, Modrinth App and the official launcher. The installation you pick is copied into a new category, its source is not touched."
+
+msgid "Profil"
+msgstr "Profile"
+
+msgid "PvP"
+msgstr "PvP"
+
+msgid "Quilt"
+msgstr "Quilt"
+
+msgid "RAM"
+msgstr "RAM"
+
+msgid "Radyo"
+msgstr "Radio"
+
+msgid "Radyo / Vibe"
+msgstr "Radio / Vibe"
+
+msgid "Rapor klasörünü aç"
+msgstr "Open reports folder"
+
+msgid "Reddet"
+msgstr "Decline"
+
+msgid "Rekabetçi sunucular için. Kurulum profili HybridEngine 1.21.7 ile gelir."
+msgstr "For competitive servers. The install profile comes with HybridEngine 1.21.7."
+
+msgid "Render ölçeği"
+msgstr "Render scale"
+
+msgid "Renk"
+msgstr "Color"
+
+msgid "Resmi launcher"
+msgstr "Official launcher"
+
+msgid "Resmi yol: skin Mojang hesabına yüklenir ve her sunucuda, her launcher'da görünür."
+msgstr "Official way: the skin is uploaded to the Mojang account and shows on every server, in every launcher."
+
+msgid "SMP"
+msgstr "SMP"
+
+msgid "Saat"
+msgstr "Clock"
+
+msgid "Sabit"
+msgstr "Fixed"
+
+msgid "Saf"
+msgstr "Vanilla"
+
+msgid "Saf seçildi: oyun HybridEngine olmadan açılır. HybridEngine için Fabric seç."
+msgstr "Vanilla selected: the game opens without HybridEngine. Choose Fabric for HybridEngine."
+
+msgid "Sakin Gece"
+msgstr "Calm Night"
+
+msgid "Saniye başına ortalama ve en kötü kare süresi. Düşük ve düz eğri akıcı oyun demektir, terakota tepeler takılmalardır."
+msgstr "Average and worst frame time per second. A low, flat curve means smooth play, terracotta peaks are stutters."
+
+msgid "Sayfa Item not found diyorsa VirusTotal bu dosyayı hiç görmemiştir. Yükleme sayfası açılır ve dosya Gezgin'de seçili gelir, tarayıcıya sürükle."
+msgstr "If the page says Item not found, VirusTotal has never seen this file. The upload page opens and the file is selected in Explorer, drag it into the browser."
+
+msgid "Sayfayı aç"
+msgstr "Open the page"
+
+msgid "Sağ alt"
+msgstr "Bottom right"
+
+msgid "Sağ tık: ad değiştir, taşı, sil"
+msgstr "Right-click: rename, move, delete"
+
+msgid "Sağ üst"
+msgstr "Top right"
+
+msgid "Sağa taşı"
+msgstr "Move right"
+
+msgid "Seç"
+msgstr "Select"
+
+msgid "Seçili sürüm"
+msgstr "Selected version"
+
+msgid "Shader"
+msgstr "Shaders"
+
+msgid "Shader paketleri Iris (Fabric/Quilt) ya da OptiFine ister. Iris yoksa önce kur."
+msgstr "Shader packs need Iris (Fabric/Quilt) or OptiFine. Install Iris first if you do not have it."
+
+msgid "Sil"
+msgstr "Delete"
+
+msgid "Silgi (E)"
+msgstr "Eraser (E)"
+
+msgid "Silindi"
+msgstr "Deleted"
+
+msgid "Silinecek kategori"
+msgstr "Category to delete"
+
+msgid "Silinemedi: "
+msgstr "Could not delete: "
+
+msgid "Silinen dosya geri getirilemez. Emin değilsen Karantinaya Al seçeneğini kullan."
+msgstr "A deleted file cannot be brought back. If you are not sure, use Quarantine instead."
+
+msgid "Sistem"
+msgstr "System"
+
+msgid "Sistem RAM'i 8 GB'tan az."
+msgstr "System RAM is less than 8 GB."
+
+msgid "Skin Microsoft hesabına yüklendi. Tüm sunucularda görünür."
+msgstr "The skin was uploaded to the Microsoft account. It shows on every server."
+
+msgid "Skin aranıyor"
+msgstr "Searching for skin"
+
+msgid "Skin kaynağı"
+msgstr "Skin source"
+
+msgid "Skin ve pelerin stüdyosu: PNG yükle, kullanıcı adıyla ara, PPL pelerini seç ve 3B önizle."
+msgstr "Skin and cape studio: upload a PNG, search by username, pick a PPL cape and preview it in 3D."
+
+msgid "Skin ve pelerinin arkadaş sunucusuna gönderilir. HybridEngine modlu PPL oyuncuları seni her sunucuda bu görünümle görür. Mojang skini olan oyuncuların skini değiştirilmez."
+msgstr "Your skin and cape are sent to the friend server. PPL players with the HybridEngine mod see you with this look on every server. The skins of players who have a Mojang skin are not changed."
+
+msgid "Skinler MineSkin'e 'unlisted' olarak gönderilir. Aynı skin bir kez dönüştürülüp önbelleğe alınır."
+msgstr "Skins are sent to MineSkin as 'unlisted'. The same skin is converted once and cached."
+
+msgid "SkinsRestorer olan sunucular (çoğu Aternos/cracked): HybridEngine modlu istemci imzalı skini otomatik uygular."
+msgstr "Servers with SkinsRestorer (most Aternos/cracked): the client with the HybridEngine mod applies the signed skin automatically."
+
+msgid "SkinsRestorer sunucularında otomatik uygula"
+msgstr "Apply automatically on SkinsRestorer servers"
+
+msgid "Snapshot"
+msgstr "Snapshot"
+
+msgid "Sohbet veya menü açıkken tuşlar çalışmaz. Aynı komut saniyede en fazla bir kez gönderilir."
+msgstr "Keys do not work while the chat or a menu is open. The same command is sent at most once per second."
+
+msgid "Sohbet ya da bir menü açıkken kısayollar çalışmaz. Müzik launcher'da çaldığı için launcher'ı kapatırsan müzik de durur."
+msgstr "Shortcuts do not work while the chat or a menu is open. The music plays in the launcher, so closing the launcher stops the music too."
+
+msgid "Sol alt"
+msgstr "Bottom left"
+
+msgid "Sol üst"
+msgstr "Top left"
+
+msgid "Sola taşı"
+msgstr "Move left"
+
+msgid "Son F9 Benchmark"
+msgstr "Last F9 Benchmark"
+
+msgid "Son kart: "
+msgstr "Last card: "
+
+msgid "Sonuç yok."
+msgstr "No results."
+
+msgid "Sorunlu mod dosyası:"
+msgstr "Problem mod file:"
+
+msgid "Sorunlu modu devre dışı bırak"
+msgstr "Disable the problem mod"
+
+msgid "Spotify Web"
+msgstr "Spotify Web"
+
+msgid "Spotify ya da YouTube'u aç, buradan yönet"
+msgstr "Open Spotify or YouTube and control it from here"
+
+msgid "Stüdyo"
+msgstr "Studio"
+
+msgid "Sunucu adresi"
+msgstr "Server address"
+
+msgid "Sunucu sürümü"
+msgstr "Server version"
+
+msgid "Sunucuda SkinsRestorer varsa mod girişte imzalı skini bir kez uygular, o sunucudaki herkes görür."
+msgstr "If the server has SkinsRestorer, the mod applies the signed skin once on join and everyone on that server sees it."
+
+msgid "Survival"
+msgstr "Survival"
+
+msgid "Synthwave"
+msgstr "Synthwave"
+
+msgid "Sürükle: döndür"
+msgstr "Drag: rotate"
+
+msgid "Sürüm"
+msgstr "Version"
+
+msgid "Sürüm seçimi"
+msgstr "Version selection"
+
+msgid "Sürümü modlara göre seç"
+msgstr "Pick the version based on the mods"
+
+msgid "Sıfırla"
+msgstr "Reset"
+
+msgid "Sınır"
+msgstr "Limit"
+
+msgid "Tara"
+msgstr "Scan"
+
+msgid "Tarama durduruldu"
+msgstr "Scan stopped"
+
+msgid "Tarama hedefi"
+msgstr "Scan target"
+
+msgid "Taranıyor"
+msgstr "Scanning"
+
+msgid "Taranıyor..."
+msgstr "Scanning..."
+
+msgid "Taranıyor:"
+msgstr "Scanning:"
+
+msgid "Tarayıcı açılamadı: "
+msgstr "Could not open the browser: "
+
+msgid "Tarayıcı başka bir cihazdaysa: microsoft.com/link sayfasına kısa kodu girersin."
+msgstr "If the browser is on another device: enter the short code at microsoft.com/link."
+
+msgid "Tarayıcıda Microsoft giriş sayfası açıldı. Giriş yapınca launcher kendiliğinden devam eder."
+msgstr "The Microsoft sign-in page opened in the browser. After you sign in, the launcher continues by itself."
+
+msgid "Tarayıcıda aç"
+msgstr "Open in browser"
+
+msgid "Tarayıcıda açılan sayfaya bu kodu gir ve Microsoft hesabınla giriş yap:"
+msgstr "Enter this code on the page that opened in the browser and sign in with your Microsoft account:"
+
+msgid "Tarih"
+msgstr "Date"
+
+msgid "Taşı"
+msgstr "Move"
+
+msgid "Tehdit bulunamadı"
+msgstr "No threats found"
+
+msgid "Tek oyunculu ve uzun oturumlar için ayrı oyun ve mod klasörü."
+msgstr "Separate game and mods folder for singleplayer and long sessions."
+
+msgid "Tek tık: tarayıcıda Microsoft hesabınla giriş yaparsın, launcher şifreni hiç görmez. Oyun satın alınmış bir Microsoft hesabı gerekir."
+msgstr "One click: you sign in with your Microsoft account in the browser, the launcher never sees your password. A Microsoft account that owns the game is required."
+
+msgid "Tema: "
+msgstr "Theme: "
+
+msgid "Temamı seç"
+msgstr "Pick my theme"
+
+msgid "Tikliyken sayfa kayması ve tema renk geçişi kapanır, yalnızca kısa solma kalır."
+msgstr "When checked, page slides and theme color transitions turn off, only a short fade remains."
+
+msgid "Toplam bellek okunamadı. Güvenli varsayılan:"
+msgstr "Total memory could not be read. Safe default:"
+
+msgid "Topluluk paketleri. Katalog yalnızca hafif bir liste tutar, modlar doğrudan Modrinth'ten iner ve SHA-512 + SHA-256 ile doğrulanır."
+msgstr "Community packs. The catalog only keeps a light list, mods download straight from Modrinth and are verified with SHA-512 + SHA-256."
+
+msgid "Tuş"
+msgstr "Key"
+
+msgid "Tuş göstergesi"
+msgstr "Keystrokes"
+
+msgid "Tuşa basılı tutunca yakınlaşır. Oyunda fare tekerleği yakınlığı değiştirir, fare hassasiyeti yakınlığa göre düşer."
+msgstr "Zooms in while you hold the key. In game the mouse wheel changes the zoom, and mouse sensitivity drops with the zoom."
+
+msgid "Tüm kategoriler"
+msgstr "All categories"
+
+msgid "Tüm modlar güncel."
+msgstr "All mods are up to date."
+
+msgid "Tüm sürümler"
+msgstr "All versions"
+
+msgid "Tümleşik ekran kartı: GPU belleği sistem RAM'iyle paylaşılır."
+msgstr "Integrated graphics card: GPU memory is shared with system RAM."
+
+msgid "Tümü"
+msgstr "All"
+
+msgid "Tümünü güncelle"
+msgstr "Update all"
+
+msgid "Tür"
+msgstr "Type"
+
+msgid "Ultra"
+msgstr "Ultra"
+
+msgid "Ultra benchmark modu (dünya çizimini atla)"
+msgstr "Ultra benchmark mode (skip world rendering)"
+
+msgid "Uyarlanır FPS hedefi"
+msgstr "Adaptive FPS target"
+
+msgid "Uygula"
+msgstr "Apply"
+
+msgid "Uygulama kimliği"
+msgstr "Application ID"
+
+msgid "Uyumlu"
+msgstr "Compatible"
+
+msgid "VRR sınırı (tazeleme - 3)"
+msgstr "VRR limit (refresh - 3)"
+
+msgid "VSync kapalıyken ekrana gönderimi ekran yenileme hızıyla sınırlar. Açıkken kare üretimi devre dışı kalır."
+msgstr "With VSync off, limits presentation to the display refresh rate. When on, frame generation is disabled."
+
+msgid "Varsayılan (1280x720)"
+msgstr "Default (1280x720)"
+
+msgid "Vazgeç"
+msgstr "Cancel"
+
+msgid "Veri paketleri"
+msgstr "Data packs"
+
+msgid "ViaFabricPlus kurulu değil (modpack doğrulanınca kurulur)"
+msgstr "ViaFabricPlus is not installed (installed once the modpack is verified)"
+
+msgid "Video tarayıcında açılır, sonra buradan ve oyunun içinden yönetilir. Çalma listesi bağlantısı da olur."
+msgstr "The video opens in your browser, then you control it from here and from inside the game. A playlist link works too."
+
+msgid "VirusTotal açılamadı: "
+msgstr "Could not open VirusTotal: "
+
+msgid "VirusTotal raporu"
+msgstr "VirusTotal report"
+
+msgid "VirusTotal sorusu"
+msgstr "VirusTotal question"
+
+msgid "VirusTotal'a yükle"
+msgstr "Upload to VirusTotal"
+
+msgid "VirusTotal'da aç"
+msgstr "Open on VirusTotal"
+
+msgid "Vulkan"
+msgstr "Vulkan"
+
+msgid "Vulkan bu bilgisayarda kullanılamıyor, oyun OpenGL ile açılır. Ayrıntı: "
+msgstr "Vulkan is not available on this computer, the game opens with OpenGL. Details: "
+
+msgid "Vulkan bu sürücüde açılışta çökmüştü. Otomatik mod OpenGL kullanıyor."
+msgstr "Vulkan crashed at startup on this driver. Automatic mode uses OpenGL."
+
+msgid "Vulkan destekli ekran kartı bulunamadı"
+msgstr "No graphics card with Vulkan support was found"
+
+msgid "Vulkan hazır: "
+msgstr "Vulkan ready: "
+
+msgid "Vulkan kullanılamıyor (kod "
+msgstr "Vulkan unavailable (code "
+
+msgid "Vulkan sürücüsü başlatılamadı"
+msgstr "Could not start the Vulkan driver"
+
+msgid "Vulkan uygun değil, OpenGL kullanılıyor: "
+msgstr "Vulkan not suitable, using OpenGL: "
+
+msgid "Vulkan yok (sistemde Vulkan sürücüsü bulunamadı)"
+msgstr "No Vulkan (no Vulkan driver found on the system)"
+
+msgid "Vulkan yoklaması başarısız. Oyun açılmazsa Grafik Arka Ucu'nu OpenGL yap."
+msgstr "The Vulkan probe failed. If the game does not open, set the Graphics Backend to OpenGL."
+
+msgid "Vulkan yoklaması henüz yapılmadı"
+msgstr "The Vulkan probe has not run yet"
+
+msgid "Vulkan yoklaması sürüyor"
+msgstr "Vulkan probe running"
+
+msgid "Vulkan yoklaması çöktü ya da yanıt vermedi (sürücü sorunlu)"
+msgstr "The Vulkan probe crashed or did not respond (driver problem)"
+
+msgid "Vulkan yoklaması:"
+msgstr "Vulkan probe:"
+
+msgid "Vulkan çökme kaydını sıfırla"
+msgstr "Reset the Vulkan crash record"
+
+msgid "VulkanMod ile Vulkan: HybridEngine çizim özellikleri pasif, HUD ve motor çalışır."
+msgstr "Vulkan with VulkanMod: HybridEngine rendering features are inactive, the HUD and engine work."
+
+msgid "VulkanMod kurulsun mu?"
+msgstr "Install VulkanMod?"
+
+msgid "Vurgu rengi"
+msgstr "Accent color"
+
+msgid "Vurgu rengi: "
+msgstr "Accent color: "
+
+msgid "Windows Defender motorunu da kullan"
+msgstr "Also use the Windows Defender engine"
+
+msgid "Windows Defender taraması sürüyor"
+msgstr "Windows Defender scan running"
+
+msgid "Windows: komutlar medya tuşlarıyla gider (Spotify, Chrome, Edge, Firefox). Şarkı adı Spotify penceresinden ya da açık YouTube sekmesinin başlığından okunur. Ses düğmeleri sistem sesini değiştirir."
+msgstr "Windows: commands go through the media keys (Spotify, Chrome, Edge, Firefox). The track name is read from the Spotify window or from the title of the open YouTube tab. The volume buttons change the system volume."
+
+msgid "Yakut"
+msgstr "Ruby"
+
+msgid "Yakut Çapraz"
+msgstr "Ruby Cross"
+
+msgid "Yakınlaştırma"
+msgstr "Zoom"
+
+msgid "Yakınlık"
+msgstr "Proximity"
+
+msgid "Yalnızca değişen modlar iner. Paketten çıkarılan modlar .ppl_old klasörüne taşınır, ayarların korunur."
+msgstr "Only the changed mods download. Mods removed from the pack are moved to the .ppl_old folder, your settings are kept."
+
+msgid "Yalnızca işaretli modüller oyunda çalışır. İşaretsiz modül oyuna hiç yüklenmez, FPS'e etkisi sıfırdır. Değişiklik bir sonraki OYNA'da geçerli olur."
+msgstr "Only checked modules run in game. An unchecked module is never loaded into the game, its FPS cost is zero. Changes apply on the next PLAY."
+
+msgid "Yalnızca listeden kaldırılır. Modlar ve dünyalar diskte kalır, klasörü elle silebilirsin."
+msgstr "It is only removed from the list. Mods and worlds stay on disk, you can delete the folder by hand."
+
+msgid "Yalnızca tavan FPS testi içindir. Dünya ve varlık çizimini atlar. Tek oyunculu dünyada varlık, parçacık ve sunucu tick'leri de durur. Oyuncu hareket edebilir."
+msgstr "Only for a peak FPS test. Skips world and entity rendering. In a singleplayer world entity, particle and server ticks stop too. The player can still move."
+
+msgid "Yapımcı:"
+msgstr "Creator:"
+
+msgid "Yaratıcı"
+msgstr "Creative"
+
+msgid "Yarım kalan kurulum"
+msgstr "Unfinished installation"
+
+msgid "Yazılım çizici bulundu (GPU sürücüsü yok ya da devre dışı)."
+msgstr "A software renderer was found (no GPU driver, or it is disabled)."
+
+msgid "Yedek geri yükleniyor"
+msgstr "Restoring backup"
+
+msgid "Yedek klasörünü aç"
+msgstr "Open backups folder"
+
+msgid "Yedekle"
+msgstr "Back up"
+
+msgid "Yedekler"
+msgstr "Backups"
+
+msgid "Yeni Davet Kodu"
+msgstr "New Invite Code"
+
+msgid "Yeni bir kategori açılır. Kendi ayarların ve diğer kategorilerin değişmez. HybridEngine OYNA'da otomatik eklenir."
+msgstr "A new category is opened. Your own settings and the other categories do not change. HybridEngine is added automatically on PLAY."
+
+msgid "Yeni görünüm: Pro Client (Karbon)"
+msgstr "New look: Pro Client (Carbon)"
+
+msgid "Yeni kategori. Ayarlar etkin kategoriden kopyalanır, mod ve oyun klasörü ayrıdır."
+msgstr "New category. Settings are copied from the active category, the mods and game folders are separate."
+
+msgid "Yeni sürüm çıkınca launcher onu PPL derleme sunucusundan indirir, GitHub'daki SHA-256 parmak izleriyle doğrular ve bir sonraki açılışta kendini günceller. Oyun açıkken indirme yapılmaz."
+msgstr "When a new version comes out, the launcher downloads it from the PPL build server, verifies it with the SHA-256 fingerprints on GitHub and updates itself on the next start. Nothing downloads while the game is running."
+
+msgid "Yeniden adlandır"
+msgstr "Rename"
+
+msgid "Yeniden bağlanıyor"
+msgstr "Reconnecting"
+
+msgid "Yeniden başlat ve güncelle"
+msgstr "Restart and update"
+
+msgid "Yeniden dene"
+msgstr "Try again"
+
+msgid "Yeniden giriş gerekli"
+msgstr "Sign-in required again"
+
+msgid "Yeniden tara"
+msgstr "Scan again"
+
+msgid "Yenile"
+msgstr "Refresh"
+
+msgid "Yerel"
+msgstr "Local"
+
+msgid "Yerel Müzik"
+msgstr "Local Music"
+
+msgid "Yerel şifreli"
+msgstr "Local with password"
+
+msgid "Yerleşik Grafik Motoru"
+msgstr "Built-in Graphics Engine"
+
+msgid "Yerleşik Vulkan (hibrit)"
+msgstr "Built-in Vulkan (hybrid)"
+
+msgid "Yollar"
+msgstr "Paths"
+
+msgid "Yolu kopyala"
+msgstr "Copy path"
+
+msgid "YouTube Music"
+msgstr "YouTube Music"
+
+msgid "YouTube bağlantısı"
+msgstr "YouTube link"
+
+msgid "YouTube ve Spotify"
+msgstr "YouTube and Spotify"
+
+msgid "Yön"
+msgstr "Direction"
+
+msgid "Yükle"
+msgstr "Upload"
+
+msgid "Yüklendi"
+msgstr "Uploaded"
+
+msgid "Yüklendi: "
+msgstr "Uploaded: "
+
+msgid "Yükleyici"
+msgstr "Loader"
+
+msgid "Yükleyici sürümü:"
+msgstr "Loader version:"
+
+msgid "Yüksek"
+msgstr "High"
+
+msgid "Yüksek değer uzak blok dokularını bulanıklaştırır. Otomatik: yük durumuna göre 0-1 arası."
+msgstr "A high value blurs distant block textures. Automatic: between 0 and 1 depending on load."
+
+msgid "Yıldızları kapat"
+msgstr "Turn off stars"
+
+msgid "ZARARLI"
+msgstr "MALICIOUS"
+
+msgid "Zirve FPS"
+msgstr "Peak FPS"
+
+msgid "Zoom tuşu"
+msgstr "Zoom key"
+
+msgid "Zümrüt"
+msgstr "Emerald"
+
+msgid "Zümrüt Şerit"
+msgstr "Emerald Stripe"
+
+msgid "Zırh durumu"
+msgstr "Armor status"
+
+msgid "alfa"
+msgstr "alpha"
+
+msgid "açılamadı"
+msgstr "could not be opened"
+
+msgid "beta"
+msgstr "beta"
+
+msgid "bg.enabled=false: Oyun Modu etkisiz."
+msgstr "bg.enabled=false: Game Mode has no effect."
+
+msgid "chunk"
+msgstr "chunk"
+
+msgid "console.curseforge.com adresinde ücretsiz hesap aç, API Keys bölümünden anahtarını kopyala ve buraya yapıştır. Modrinth sekmesi anahtarsız çalışır."
+msgstr "Create a free account at console.curseforge.com, copy your key from the API Keys section and paste it here. The Modrinth tab works without a key."
+
+msgid "dosya"
+msgstr "file"
+
+msgid "dosya 256 MB sınırını aştığı ya da okunamadığı için atlandı"
+msgstr "skipped because the file is over the 256 MB limit or could not be read"
+
+msgid "dosya bulundu (MP3, FLAC, WAV)"
+msgstr "files found (MP3, FLAC, WAV)"
+
+msgid "dosya internetten indirilmiş (macOS karantina işareti). Tehdit sayılmaz, kaynağını kontrol et."
+msgstr "the file was downloaded from the internet (macOS quarantine flag). Not counted as a threat, check where it came from."
+
+msgid "dosyada zayıf işaret var (ör. program çalıştırma). Tek başına tehdit sayılmaz."
+msgstr "the file has a weak indicator (e.g. running a program). Not a threat on its own."
+
+msgid "imzalı"
+msgstr "signed"
+
+msgid "indirilecek (yalnızca cdn.modrinth.com)"
+msgstr "to download (only cdn.modrinth.com)"
+
+msgid "indirme"
+msgstr "download"
+
+msgid "isteğe bağlı, tek satır"
+msgstr "optional, one line"
+
+msgid "kullanılamadı"
+msgstr "unavailable"
+
+msgid "kural"
+msgstr "rule"
+
+msgid "macOS: OpenGL en fazla 4.1. Hi-Z ve kare üretimi kapalı kalır, render ölçeği ve CAS açık."
+msgstr "macOS: OpenGL is at most 4.1. Hi-Z and frame generation stay off, render scale and CAS are on."
+
+msgid "macOS: Spotify ve Müzik uygulaması yönetilir. İlk komutta macOS izin isteyebilir."
+msgstr "macOS: Spotify and the Music app are controlled. macOS may ask for permission on the first command."
+
+msgid "metin henüz çevrilmedi."
+msgstr "texts not translated yet."
+
+msgid "mod"
+msgstr "mod"
+
+msgid "ort. FPS"
+msgstr "avg. FPS"
+
+msgid "otomatik"
+msgstr "automatic"
+
+msgid "port"
+msgstr "port"
+
+msgid "sistem sesi"
+msgstr "system volume"
+
+msgid "snapshot"
+msgstr "snapshot"
+
+msgid "sunucu.adresi:25565"
+msgstr "server.address:25565"
+
+msgid "sürüm otomatik"
+msgstr "version automatic"
+
+msgid "sürüyor"
+msgstr "in progress"
+
+msgid "tarandı"
+msgstr "scanned"
+
+msgid "toplam bellek. Minecraft için önerilen:"
+msgstr "total memory. Recommended for Minecraft:"
+
+msgid "tuş yok, çalışmaz"
+msgstr "no key, does nothing"
+
+msgid "uygun"
+msgstr "suitable"
+
+msgid "uygun değil"
+msgstr "not suitable"
+
+msgid "yapımcı ölçümü"
+msgstr "creator's measurement"
+
+msgid "yoklanıyor"
+msgstr "probing"
+
+msgid "zararlı"
+msgstr "malicious"
+
+msgid "Çalan bir uygulama bulunamadı"
+msgstr "No playing app was found"
+
+msgid "Çalıyor"
+msgstr "Playing"
+
+msgid "Çarpan"
+msgstr "Multiplier"
+
+msgid "Çeviri dosyası: "
+msgstr "Translation file: "
+
+msgid "Çeviriyi güncelle"
+msgstr "Update translation"
+
+msgid "Çevrimdışı"
+msgstr "Offline"
+
+msgid "Çevrimdışı, son kopya gösteriliyor:"
+msgstr "Offline, showing the last copy:"
+
+msgid "Çift GPU: yüksek performans"
+msgstr "Dual GPU: high performance"
+
+msgid "Çizici"
+msgstr "Renderer"
+
+msgid "Çökme Doktoru"
+msgstr "Crash Doctor"
+
+msgid "Çökme doktorunun devre dışı bıraktığı modlar"
+msgstr "Mods disabled by the crash doctor"
+
+msgid "Çökmenin nedeni tanınamadı. Çökme raporunu açıp bakabilirsin."
+msgstr "The cause of the crash could not be identified. You can open the crash report and look."
+
+msgid "Çöpe taşı"
+msgstr "Move to trash"
+
+msgid "Önerilen bellek uygulandı"
+msgstr "Recommended memory applied"
+
+msgid "Önerilen belleği tüm kategorilere uygula"
+msgstr "Apply the recommended memory to all categories"
+
+msgid "Önerilen kademe"
+msgstr "Recommended tier"
+
+msgid "Önerileri ekle (/hub, /spawn, /lobby)"
+msgstr "Add suggestions (/hub, /spawn, /lobby)"
+
+msgid "Önizlemede göster"
+msgstr "Show in preview"
+
+msgid "çekirdek"
+msgstr "cores"
+
+msgid "ör. C:\\Users\\Ad\\Music"
+msgstr "e.g. C:\\Users\\Name\\Music"
+
+msgid "örnek"
+msgstr "sample"
+
+msgid "örnek, tahmini değerler"
+msgstr "sample, estimated values"
+
+msgid "İki imza tema. Seçim hemen uygulanır ve launcher.json'a kaydedilir. Oyun açıkken launcher çizim yapmaz."
+msgstr "Two signature themes. The choice applies right away and is saved to launcher.json. The launcher draws nothing while the game is running."
+
+msgid "İksir süreleri"
+msgstr "Potion timers"
+
+msgid "İleri"
+msgstr "Next"
+
+msgid "İmzalı doku hazır: "
+msgstr "Signed texture ready: "
+
+msgid "İmzalı doku oluştur (MineSkin)"
+msgstr "Create signed texture (MineSkin)"
+
+msgid "İmzalı doku oluşturuluyor (MineSkin)"
+msgstr "Creating signed texture (MineSkin)"
+
+msgid "İnce kol (slim)"
+msgstr "Slim arms (slim)"
+
+msgid "İndirildi ve doğrulandı. Launcher bir sonraki açılışta kendini günceller. İstersen şimdi yeniden başlat."
+msgstr "Downloaded and verified. The launcher updates itself on the next start. You can restart now if you like."
+
+msgid "İndirilenler klasörü"
+msgstr "Downloads folder"
+
+msgid "İndirme sayfasını aç"
+msgstr "Open the download page"
+
+msgid "İnternet sağlayıcın CGNAT kullanıyor (ya da modem başka bir modemin arkasında). Bu bağlantıda dünya internete açılamaz. Sağlayıcından statik/genel IP isteyebilirsin."
+msgstr "Your internet provider uses CGNAT (or the router is behind another router). On this connection the world cannot be opened to the internet. You can ask your provider for a static/public IP."
+
+msgid "İnternette Paylaş"
+msgstr "Share on the Internet"
+
+msgid "İptal"
+msgstr "Cancel"
+
+msgid "İstasyonlar reklamsız, dinleyici destekli yayınlardır (SomaFM, Nightride FM, I Love Radio). Dinlemek ücretsizdir ama müzik telifsiz değildir: YouTube'a yüklenecek videoya kaydedilirse telif uyarısı gelebilir."
+msgstr "The stations are ad-free, listener-supported streams (SomaFM, Nightride FM, I Love Radio). Listening is free, but the music is not copyright-free: if it is recorded into a video for YouTube, a copyright claim may follow."
+
+msgid "İstek Gönder"
+msgstr "Send Request"
+
+msgid "İstek gönderildi:"
+msgstr "Request sent:"
+
+msgid "İstemci 1.21.7 kalır. 1.21.7 ve daha eski sunuculara bağlanır. Çeviri ağ iş parçacığında yapılır."
+msgstr "The client stays on 1.21.7. It connects to 1.21.7 and older servers. Translation runs on the network thread."
+
+msgid "İsteğe bağlı dosyaları da kur"
+msgstr "Also install optional files"
+
+msgid "İzleyici"
+msgstr "Viewer"
+
+msgid "İçe aktar"
+msgstr "Import"
+
+msgid "İçe aktar: .mrpack, CurseForge .zip ya da başka launcher'dan taşı"
+msgstr "Import: .mrpack, CurseForge .zip or move from another launcher"
+
+msgid "İçe aktarılan"
+msgstr "Imported"
+
+msgid "İçe aktarılıyor"
+msgstr "Importing"
+
+msgid "İşlemci"
+msgstr "CPU"
+
+msgid "Şarkı değişince 4 saniye"
+msgstr "4 seconds when the track changes"
+
+msgid "Şifre"
+msgstr "Password"
+
+msgid "Şifre (tekrar)"
+msgstr "Password (again)"
+
+msgid "Şifre en az 6 karakter olmalı"
+msgstr "The password must be at least 6 characters"
+
+msgid "Şifre yalnızca bu bilgisayarda, PBKDF2 özeti olarak şifreli dosyada saklanır."
+msgstr "The password is stored only on this computer, as a PBKDF2 hash in an encrypted file."
+
+msgid "Şifre yanlış"
+msgstr "Wrong password"
+
+msgid "Şifreler aynı değil"
+msgstr "The passwords do not match"
+
+msgid "Şifreli"
+msgstr "Password protected"
+
+msgid "Şifresiz"
+msgstr "No password"
+
+msgid "Şifresiz hesapla açılan dünyaya adresi bilen herkes istediği adla girebilir. Microsoft hesabıyla açılan dünyaya yalnızca Microsoft hesabı olanlar girebilir."
+msgstr "Anyone who knows the address can join a world opened with a no-password account, under any name. A world opened with a Microsoft account only lets in players with a Microsoft account."
+
+msgid "Şifresiz/Mail/PhotonChat hesabı: online-mode sunuculara zaten giremez. Eklentisiz offline sunucularda diğer oyuncular skini göremez."
+msgstr "No-password/Mail/PhotonChat account: it cannot join online-mode servers anyway. On offline servers without plugins, other players cannot see the skin."
+
+msgid "Şifreyi gir:"
+msgstr "Enter the password:"
+
+msgid "Şimdi Değil"
+msgstr "Not Now"
+
+msgid "Şimdi denetle"
+msgstr "Check now"
+
+msgid "Şimdilik kapat"
+msgstr "Turn off for now"
+
+msgid "Şu an çalan bir uygulama yok"
+msgstr "No app is playing right now"
+
+msgid "Şu an çalıyor kutusu"
+msgstr "Now playing box"
+
+msgid "ŞÜPHELİ"
+msgstr "SUSPICIOUS"
+
+msgid "şüpheli"
+msgstr "suspicious"

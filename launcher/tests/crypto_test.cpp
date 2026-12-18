@@ -115,6 +115,37 @@ int main() {
         check(!hl::i18n_sources().empty(), "i18n source table");
     }
 
+    // v7.4: gömülü elle gözden geçirilmiş İngilizce (launcher/i18n/en.po) her T() metnini kapsar, .po ayrıştırma.
+    {
+        std::map<std::string, std::string> en;
+        const int n = hl::i18n_builtin("en", en);
+        int missing = 0;
+        for (const auto& s : hl::i18n_sources())
+            if (!en.count(s)) ++missing, std::printf("  en.po eksik: %s\n", s.c_str());
+        check(n > 0 && missing == 0, "built-in English covers every T() string");
+        check(en["Kaydet"] == "Save" && en["%d dünya"] == "%d worlds", "built-in English entries");
+        std::map<std::string, std::string> t;
+        const char* po = "msgid \"\"\nmsgstr \"Language: xx\\n\"\n\n"
+                         "msgid \"Bir\"\nmsgstr \"One\"\n\n"
+                         "#, fuzzy\nmsgid \"Iki\"\nmsgstr \"Two\"\n\n"
+                         "msgid \"%d dosya\"\nmsgstr \"%s files\"\n\n"
+                         "msgid \"Uzun \"\n\"metin \\\"tirnak\\\"\"\nmsgstr \"\"\n\"Long text\"\n\n"
+                         "msgid \"Bos\"\nmsgstr \"\"\n\n"
+                         "#~ msgid \"Eski\"\n#~ msgstr \"Old\"\n";
+        check(hl::i18n_po_parse(po, t) == 2 && t["Bir"] == "One" && t["Uzun metin \"tirnak\""] == "Long text" && !t.count("Iki") &&
+                  !t.count("%d dosya") && !t.count("Bos") && !t.count("Eski"),
+              ".po parse (fuzzy, bad printf, empty, obsolete skipped)");
+        const hl::fs::path f = hl::exe_dir() / "en.bin";
+        std::error_code ec;
+        hl::fs::remove(f, ec);
+        std::map<std::string, std::string> back;
+        check(hl::i18n_load(f, back) && back["Kaydet"] == "Save" && !hl::i18n_load(hl::exe_dir() / "xx.bin", back),
+              "built-in table without cache file");
+        hl::i18n_save(f, {{"Kaydet", "Google Save"}, {"Kod yok", "No code"}});
+        check(hl::i18n_load(f, back) && back["Kaydet"] == "Save" && back["Kod yok"] == "No code", "built-in wins over cache");
+        hl::fs::remove(f, ec);
+    }
+
     // v7.4 tek tık Microsoft girişi: PKCE (RFC 7636), yetki adresi, geri dönüş isteği ayrıştırma (state/CSRF).
     {
         check(hl::pkce_challenge("dBjftJeZ4CVP-mJ92K9JMfbOrnp0Q1x4z8fnFb8WqAE") == "ilQCYrIRHBWDCP5hbBZMx7MToLKWBpfwR4yvli1CpAY",

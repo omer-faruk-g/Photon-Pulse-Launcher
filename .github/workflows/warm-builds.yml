@@ -1,0 +1,45 @@
+# v7.4 warm builds: the website's "Live Build & Download" no longer makes the first visitor wait ~30 minutes.
+# After every push to main and once a day, this starts on-demand-build for each desktop platform unless a build of
+# the same commit is already running or finished in the last 20 hours. The bridge (bridge/worker.js) reuses those
+# runs, so the download is instant. Project rule unchanged: the files are only 1-day workflow artifacts, never
+# committed and never attached to a Release.
+name: warm-builds
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md", "site/**"]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: warm-builds
+  cancel-in-progress: true
+
+jobs:
+  warm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Start missing builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          since=$(date -u -d '20 hours ago' +%s)
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/on-demand-build.yml/runs?branch=main&event=workflow_dispatch&per_page=50")
+          for p in windows linux macos; do
+            fresh=$(echo "$runs" | jq --arg t "PPL $p build" --arg h "$head" --argjson s "$since" \
+              '[.workflow_runs[] | select(.display_title == $t and .head_sha == $h and (.created_at | fromdateiso8601) > $s
+                and (.status != "completed" or .conclusion == "success"))] | length')
+            if [ "$fresh" -gt 0 ]; then echo "$p: ready or running for $head"; continue; fi
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/on-demand-build.yml/dispatches" \
+              -f ref=main -f "inputs[platform]=$p"
+            echo "$p: started"
+          done

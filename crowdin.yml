@@ -1,0 +1,5 @@
+# Crowdin (optional, free for open-source projects). Source = Turkish template, translations = gettext .po.
+# Weblate works with the same files: file mask launcher/i18n/*.po, template launcher/i18n/ppl.pot (see docs/translating.md).
+files:
+  - source: /launcher/i18n/ppl.pot
+    translation: /launcher/i18n/%two_letters_code%.po

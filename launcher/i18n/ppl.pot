@@ -1,0 +1,2575 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Photon Pulse Launcher\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "%1 düşük"
+msgstr ""
+
+msgid "%1 düşük FPS"
+msgstr ""
+
+msgid "%d dosya indirilecek"
+msgstr ""
+
+msgid "%d dünya"
+msgstr ""
+
+msgid "%d ekran görüntüsü (oyunda F2)"
+msgstr ""
+
+msgid "%d sürüm"
+msgstr ""
+
+msgid "%ld saat kaldı"
+msgstr ""
+
+msgid "%s modu %s ile uyumsuz. İkisinden birini devre dışı bırak."
+msgstr ""
+
+msgid "%s modu %s modunu istiyor ama kurulu değil."
+msgstr ""
+
+msgid "%s modu %s modunun başka bir sürümünü istiyor (kurulu: %s)."
+msgstr ""
+
+msgid "%s modu birden fazla kez yüklü."
+msgstr ""
+
+msgid "%s modu bu Minecraft sürümünde çalışmıyor (oyundaki sürüm: %s)."
+msgstr ""
+
+msgid "%s modu oyuna eklenirken hata verdi (mixin hatası). Bu sürümle ya da başka bir modla uyumsuz olabilir."
+msgstr ""
+
+msgid "%s modunu Modrinth'ten kur"
+msgstr ""
+
+msgid "(tümleşik GPU)"
+msgstr ""
+
+msgid ", yazılım sürücü"
+msgstr ""
+
+msgid ". Kullanmak için 'Oyuna kaydet'."
+msgstr ""
+
+msgid ".mrpack (Modrinth, Prism, PPL), CurseForge .zip ve Prism dışa aktarımları yeni bir kategori olarak açılır. Dosyayı pencereye sürükleyip bırakmak da yeter."
+msgstr ""
+
+msgid ".mrpack Dışa Aktar"
+msgstr ""
+
+msgid ".mrpack Dışa Aktar: seçili kategoriyi Zalith ya da PojavLauncher (Android) için paketler"
+msgstr ""
+
+msgid "1-24 karakter, başta ve sonda boşluk olmadan"
+msgstr ""
+
+msgid "1.14 öncesi sürümler Legacy Fabric ile açılır. HUD 1.6.4 - 1.12.2 arasında var, kısa komutlar ve ping bu sürümlerde yok."
+msgstr ""
+
+msgid "2. katman"
+msgstr ""
+
+msgid "26.4 ve sonrası varsayılan olarak Vulkan ile çizer. HybridEngine çiziciyi kendisi algılar: render ölçeği Vulkan ve OpenGL'de çalışır, kare üretimi ve Hi-Z şimdilik yalnızca 1.21.7-1.21.8 OpenGL'de. Seçim: Ayarlar > Performans > Grafik Arka Ucu."
+msgstr ""
+
+msgid "2B"
+msgstr ""
+
+msgid "3 yanlış deneme: PhotonChat sunucusu bu cihazı engelledi."
+msgstr ""
+
+msgid "3-16 karakter: harf, rakam, alt çizgi"
+msgstr ""
+
+msgid "3B"
+msgstr ""
+
+msgid "A-Z, 0-9, F1-F12, LEFT_ALT, MOUSE4, MOUSE5"
+msgstr ""
+
+msgid "AKTİF KATEGORİ"
+msgstr ""
+
+msgid "Ad"
+msgstr ""
+
+msgid "Ad 1-24 karakter olmalı"
+msgstr ""
+
+msgid "Adaçayı"
+msgstr ""
+
+msgid "Adres (ör. play.ornek.net)"
+msgstr ""
+
+msgid "Adres ile katıl"
+msgstr ""
+
+msgid "Adresi Kopyala"
+msgstr ""
+
+msgid "Adım"
+msgstr ""
+
+msgid "Aktif kategorinin mod klasörünü, İndirilenler klasörünü ya da seçtiğin herhangi bir klasörü veya dosyayı (.jar, .exe, .zip ...) tarat. Klasörü ya da dosyayı bu pencereye sürükleyip bırakabilirsin."
+msgstr ""
+
+msgid "Aktif kategorinin modları"
+msgstr ""
+
+msgid "Akıcı Optik Zoom"
+msgstr ""
+
+msgid "Algılanan: "
+msgstr ""
+
+msgid "Anahtar al"
+msgstr ""
+
+msgid "Animasyonları azalt"
+msgstr ""
+
+msgid "Ara"
+msgstr ""
+
+msgid "Ara (örn. 1.8.9)"
+msgstr ""
+
+msgid "Arabelleğe alınıyor"
+msgstr ""
+
+msgid "Aranıyor..."
+msgstr ""
+
+msgid "Arayüz dili"
+msgstr ""
+
+msgid "Arayüz dili. Türkçe dışındaki diller ilk seçimde Google çeviri ile bir kez çevrilir ve bu bilgisayarda saklanır."
+msgstr ""
+
+msgid "Arayüz, dil, oyun yolları ve mod güvenliği."
+msgstr ""
+
+msgid "Araç"
+msgstr ""
+
+msgid "Arka planı dondur"
+msgstr ""
+
+msgid "Arkadaş Ekle"
+msgstr ""
+
+msgid "Arkadaş listesi yakında"
+msgstr ""
+
+msgid "Arkadaş listesi yalnızca bu bilgisayarda, şifreli accounts.bin içinde saklanır."
+msgstr ""
+
+msgid "Arkadaş sunucusu"
+msgstr ""
+
+msgid "Arkadaş sunucusu ayarlı değil (Arkadaşlar sekmesi). Ayarlanınca PPL oyuncuları birbirinin skin ve pelerinini her sunucuda görür."
+msgstr ""
+
+msgid "Arkadaş sunucusu ayarlı olmadığı için arkadaşlara otomatik bildirilmiyor. Adresi kendin gönder."
+msgstr ""
+
+msgid "Arkadaşlar"
+msgstr ""
+
+msgid "Arkadaşlarla sunucu oyunu. LAN paylaşımı ve favori sunucular burada."
+msgstr ""
+
+msgid "Arkadaşlık istekleri, davet kodları ve paylaşılan dünyaların bildirimi için gerekir. Yalnızca https:// adresleri kabul edilir."
+msgstr ""
+
+msgid "Arkadaşına dünyanı açmak için: oyunda Durdur > LAN'a Aç, sonra burada Paylaş. Arkadaşın kendi PPL'inde adresi yapıştırıp katılır."
+msgstr ""
+
+msgid "Atla"
+msgstr ""
+
+msgid "Aurora"
+msgstr ""
+
+msgid "Ayar dosyası: "
+msgstr ""
+
+msgid "Ayarlar"
+msgstr ""
+
+msgid "Ayarların ve kategorilerin aynen korundu. Açık krem tema kaldırıldı. Sakin Gece temasına ve diğer vurgu renklerine Ayarlar > Genel bölümünden geçebilirsin."
+msgstr ""
+
+msgid "Aynı mod birden fazla kez yüklü."
+msgstr ""
+
+msgid "Ayrık ekran kartı ve yeterli işlemci/RAM."
+msgstr ""
+
+msgid "Ayrık ekran kartı, ama işlemci ya da RAM sınırlı."
+msgstr ""
+
+msgid "Ayrık ekran kartı, çok çekirdekli işlemci ve bol RAM."
+msgstr ""
+
+msgid "Ayrıntı"
+msgstr ""
+
+msgid "Aç ve oyna"
+msgstr ""
+
+msgid "Açık"
+msgstr ""
+
+msgid "Açıkken seçili sürüm klasördeki modlara uymuyorsa OYNA, hepsine uyan en yeni Minecraft sürümüne geçer. Eksik bağımlılıklar OYNA sırasında Modrinth'ten indirilir. Forge ve NeoForge modları desteklenmez."
+msgstr ""
+
+msgid "Açıklama"
+msgstr ""
+
+msgid "Bağlan"
+msgstr ""
+
+msgid "Bağlantı isteği gönder"
+msgstr ""
+
+msgid "Bağlanıyor"
+msgstr ""
+
+msgid "Bağlı: "
+msgstr ""
+
+msgid "Başka bir launcher kullananlar bu adresi Çok Oyunculu > Doğrudan Bağlan'a yapıştırabilir. Aynı Minecraft sürümü gerekir."
+msgstr ""
+
+msgid "Başka launcher'dan taşı"
+msgstr ""
+
+msgid "Başka launcher'dan taşı (Prism, CurseForge, Modrinth App, resmi)"
+msgstr ""
+
+msgid "Başla"
+msgstr ""
+
+msgid "Bellek"
+msgstr ""
+
+msgid "Bellek ayarı bilgisayarın ayırabileceğinden fazla. Bellek ayarını düşür."
+msgstr ""
+
+msgid "Bellek zaten önerilen değerde"
+msgstr ""
+
+msgid "Belleği 2 GB artır"
+msgstr ""
+
+msgid "Belleği 2 GB düşür"
+msgstr ""
+
+msgid "Benchmark"
+msgstr ""
+
+msgid "Benchmark bilgisi yok"
+msgstr ""
+
+msgid "Beta/Alfa"
+msgstr ""
+
+msgid "Beyaz liste"
+msgstr ""
+
+msgid "Bilgisayardan PNG (ya da pencereye sürükle-bırak)"
+msgstr ""
+
+msgid "Bilgisayarını tanıyalım"
+msgstr ""
+
+msgid "Bir istasyon seç ya da yerel klasör ekle"
+msgstr ""
+
+msgid "Bitti"
+msgstr ""
+
+msgid "Boyut"
+msgstr ""
+
+msgid "Bozuk: bir mod Modrinth'ten kaldırılmış, kurulamaz."
+msgstr ""
+
+msgid "Boş: anahtarsız (yavaş kuyruk)"
+msgstr ""
+
+msgid "Bu Minecraft sürümü için Vulkan yok (VulkanMod yapısı yok). OpenGL kullanılıyor."
+msgstr ""
+
+msgid "Bu adres bilgisayarının internet IP'sini içerir. Yalnızca güvendiğin kişilerle paylaş."
+msgstr ""
+
+msgid "Bu bilgisayarda açık bir LAN dünyası bulunamadı."
+msgstr ""
+
+msgid "Bu bilgisayarda başka launcher kurulumu bulunamadı. Prism'den .zip, CurseForge'dan .zip ya da Modrinth'ten .mrpack dışa aktarıp buraya sürükleyebilirsin."
+msgstr ""
+
+msgid "Bu derlemede Discord uygulama kimliği yok (resmi PPL derlemelerinde var)."
+msgstr ""
+
+msgid "Bu derlemede PPL'in Microsoft uygulama kimliği yok. Resmi PPL derlemelerinde Microsoft girişi tek tıktır. Kaynaktan derlediysen kendi Azure uygulama kimliğini (client ID) yazabilirsin."
+msgstr ""
+
+msgid "Bu dosyalar Modrinth'te doğrulanamadığı için güvenlik gereği pakete eklenmedi. Paketi kuranlarda bu modlar olmayacak."
+msgstr ""
+
+msgid "Bu filtreye uyan paket yok."
+msgstr ""
+
+msgid "Bu hesap şifreli: OYNA'ya basınca şifre sorulur."
+msgstr ""
+
+msgid "Bu hesapta Mojang pelerini yok."
+msgstr ""
+
+msgid "Bu kategori kurulum profilini kullanır: HybridEngine 1.21.7'de modpack ile gelir. Diğer sürümler HybridEngine olmadan açılır."
+msgstr ""
+
+msgid "Bu kategoride HUD modülleri yalnızca 1.21.7 (HybridEngine) sürümünde çalışır. Diğer sürümler için yeni bir kategori aç."
+msgstr ""
+
+msgid "Bu kategoride dünya yok. Oyunda bir dünya oluşturunca veri paketi kurabilirsin."
+msgstr ""
+
+msgid "Bu kategoride dünya yok. Oyunda yeni bir dünya oluşturunca burada görünür."
+msgstr ""
+
+msgid "Bu kategoride kısa komutlar yalnızca 1.21.7 (HybridEngine) sürümünde çalışır."
+msgstr ""
+
+msgid "Bu kategorilerin modları tam inmedi. Tamamla ile yalnızca eksik dosyalar iner."
+msgstr ""
+
+msgid "Bu kategorinin sürümünde Fair-Play yok. Fair-Play için 1.21.7 ya da 1.21.8 HybridEngine kategorisi seç."
+msgstr ""
+
+msgid "Bu kategoriye geri yükle"
+msgstr ""
+
+msgid "Bu mod senin mod klasöründe değil (modpack ya da profil modu)."
+msgstr ""
+
+msgid "Bu modlar .disabled_by_ppl klasöründe, oyuna eklenmez. Sorun çözüldüyse geri al."
+msgstr ""
+
+msgid "Bu profil (1.21.7) yalnızca OpenGL ile çalışır."
+msgstr ""
+
+msgid "Bu skinin imzalı dokusu hazır"
+msgstr ""
+
+msgid "Bu sürüm için Fabric ya da Legacy Fabric yok: saf (vanilla) Minecraft olarak açılır. Launcher'ın Java ayarları (G1, bellek) yine uygulanır."
+msgstr ""
+
+msgid "Bu sürümde Vulkan, VulkanMod ile çalışır. VulkanMod Modrinth'ten bu kategoriye kurulacak (SHA-512 doğrulamalı). Sodium ve Iris VulkanMod ile uyumsuz olduğu için OYNA'da kenara alınır ve OpenGL'e dönünce geri getirilir. HybridEngine çizim özellikleri VulkanMod'da pasif kalır."
+msgstr ""
+
+msgid "Bu yolu tara"
+msgstr ""
+
+msgid "Bölge kılavuzu"
+msgstr ""
+
+msgid "CANLI"
+msgstr ""
+
+msgid "CAS keskinleştirme"
+msgstr ""
+
+msgid "CAS, ölçek %100'ün altındayken büyütme adımında uygulanır. 1.21.7-1.21.8'de F7 ile açılıp kapanır."
+msgstr ""
+
+msgid "CPS Sayacı (Sol / Sağ tık)"
+msgstr ""
+
+msgid "Cihaz kimliği: "
+msgstr ""
+
+msgid "ClamAV motorunu da kullan (yüklüyse)"
+msgstr ""
+
+msgid "ClamAV taraması sürüyor"
+msgstr ""
+
+msgid "Ctrl + Sol/Sağ şarkı, Ctrl + Yukarı/Aşağı ses, Ctrl + Boşluk duraklat"
+msgstr ""
+
+msgid "CurseForge"
+msgstr ""
+
+msgid "CurseForge API anahtarı"
+msgstr ""
+
+msgid "CurseForge dosyaları CurseForge'un kendi sunucusundan iner. Özeti olmayan jar'lar OYNA'da Modrinth ve VirusTotal denetiminden geçer."
+msgstr ""
+
+msgid "CurseForge modlarının bağımlılıkları otomatik kurulmaz. Mod sayfasında Required Dependencies listesine bak."
+msgstr ""
+
+msgid "CurseForge uygulaması"
+msgstr ""
+
+msgid "CurseForge'un resmi API'si anahtar ister (ücretsiz). Anahtar yalnızca bu bilgisayarda launcher.json içinde durur."
+msgstr ""
+
+msgid "Daha fazla"
+msgstr ""
+
+msgid "Damlalık (I)"
+msgstr ""
+
+msgid "Davet Adresini Kopyala"
+msgstr ""
+
+msgid "Davet adresi"
+msgstr ""
+
+msgid "Davet kodları ve arkadaşlık istekleri PPL arkadaş sunucusu yayına girince açılacak. LAN dünyanı paylaşmak şimdiden çalışıyor (üstteki kart)."
+msgstr ""
+
+msgid "Davet kodu ile ekle"
+msgstr ""
+
+msgid "Davet kodu oluştur"
+msgstr ""
+
+msgid "Davet kodu tek kullanımlıktır ve 24 saat geçerlidir. Kod girildiğinde iki taraf da birbirinin listesine otomatik eklenir."
+msgstr ""
+
+msgid "Davet kodu ya da PhotonChat ile arkadaş ekle, LAN dünyanı modsuz paylaş."
+msgstr ""
+
+msgid "Dengeli"
+msgstr ""
+
+msgid "Desteklenenler: Modrinth .mrpack, CurseForge modpack .zip (manifest.json), Prism Launcher dışa aktarımı (.zip)."
+msgstr ""
+
+msgid "Devre Dışı Bırak"
+msgstr ""
+
+msgid "Değerler serbestçe ayarlanır ve hemen kaydedilir. Etkisi sahneye ve donanıma bağlıdır. Oyundaki FPS göstergesiyle ölçerek karar ver."
+msgstr ""
+
+msgid "Değerler örneklemeye dayalı tahmindir. Başka iş parçacığında çalışan işler (ör. chunk derleme) daha az görünür."
+msgstr ""
+
+msgid "Dil"
+msgstr ""
+
+msgid "Dil dosyası hazırlanıyor"
+msgstr ""
+
+msgid "Discord"
+msgstr ""
+
+msgid "Discord açık değil. Açınca 30 saniye içinde kendiliğinden bağlanır."
+msgstr ""
+
+msgid "Discord'a bağlı. Profilinde Minecraft sürümü, kategori ve süre görünür."
+msgstr ""
+
+msgid "Discord'da oynadığım sürümü göster"
+msgstr ""
+
+msgid "Diğer"
+msgstr ""
+
+msgid "Dokunma"
+msgstr ""
+
+msgid "Doldur (F)"
+msgstr ""
+
+msgid "Donanım profili"
+msgstr ""
+
+msgid "Dosya"
+msgstr ""
+
+msgid "Dosya kalıcı olarak silinsin mi?"
+msgstr ""
+
+msgid "Dosya okunamadı"
+msgstr ""
+
+msgid "Dosyadaki özel değer: "
+msgstr ""
+
+msgid "Dosyalar CurseForge'un SHA-1 özetiyle doğrulanır."
+msgstr ""
+
+msgid "Dosyalar SHA-512 ile doğrulanır, gerekli bağımlılıklar da kurulur."
+msgstr ""
+
+msgid "Dosyalar SHA-512 ile doğrulanır."
+msgstr ""
+
+msgid "Doğrula"
+msgstr ""
+
+msgid "Doğrulama kodu"
+msgstr ""
+
+msgid "Doğrulanmamış mod"
+msgstr ""
+
+msgid "Duraklatıldı"
+msgstr ""
+
+msgid "Durdur"
+msgstr ""
+
+msgid "Durduruldu"
+msgstr ""
+
+msgid "Durum"
+msgstr ""
+
+msgid "Dünya"
+msgstr ""
+
+msgid "Dünya .ppl_trash klasörüne taşınacak (geri alınabilir). Emin misin?"
+msgstr ""
+
+msgid "Dünya internete açık"
+msgstr ""
+
+msgid "Dünya sahibinin oyunu konukların hızını, uçmasını ve vuruş menzilini hafifçe denetler. İhlalde oyuncu geri çekilir, tekrarlarsa atılır."
+msgstr ""
+
+msgid "Dünya yedekleniyor"
+msgstr ""
+
+msgid "Dünya çözünürlüğü ve doku ayarları. Arayüz her zaman tam çözünürlükte çizilir."
+msgstr ""
+
+msgid "Dünya:"
+msgstr ""
+
+msgid "Dünyalar"
+msgstr ""
+
+msgid "Dünyaları da kopyala (saves)"
+msgstr ""
+
+msgid "Dünyanı arkadaşlarınla paylaş, istersen PPL Fair-Play ile hile modlarını kapıda durdur."
+msgstr ""
+
+msgid "Düzenleyici tuşu"
+msgstr ""
+
+msgid "Düşük"
+msgstr ""
+
+msgid "Düşük Sistem"
+msgstr ""
+
+msgid "Düşük duraklamalı GC (ZGC)"
+msgstr ""
+
+msgid "Düşük ölçek yalnızca GPU darboğazında kare süresini kısaltır. 1.21.7-1.21.8'de F6 hazır basamaklar arasında geçer. 26.4'te değişiklik oyun yeniden açılınca geçerli olur."
+msgstr ""
+
+msgid "Dış adres"
+msgstr ""
+
+msgid "Dışa aktar"
+msgstr ""
+
+msgid "Dışarıda kalacak"
+msgstr ""
+
+msgid "E-posta"
+msgstr ""
+
+msgid "E-posta yalnızca hesabı tanımak için saklanır, hiçbir yere gönderilmez."
+msgstr ""
+
+msgid "Editör"
+msgstr ""
+
+msgid "Ek kareler girdi gecikmesini azaltmaz ve her biri gerçek kare süresine bir sunum maliyeti ekler. x4 üstünde ek kareler kare içinde eşit aralıklı dağıtılamaz."
+msgstr ""
+
+msgid "Ek modüller"
+msgstr ""
+
+msgid "Ekle"
+msgstr ""
+
+msgid "Ekran görüntüleri"
+msgstr ""
+
+msgid "Ekran görüntüleri klasörü"
+msgstr ""
+
+msgid "Ekran görüntülerin ve dünyaların. Dünya yedekleri sıkıştırılmadan zip olarak saklanır, silinen dünya çöpe taşınır."
+msgstr ""
+
+msgid "Ekran kartı"
+msgstr ""
+
+msgid "Ekran kartı sürücüsü çöktü (%s). Ekran kartı sürücünü güncelle."
+msgstr ""
+
+msgid "Ekran kartı tanınamadı, orta ayar önerildi."
+msgstr ""
+
+msgid "Ekran kartı ve Vulkan desteği denetleniyor. Bu birkaç saniye sürer."
+msgstr ""
+
+msgid "Ekran kartı ve grafik motoru"
+msgstr ""
+
+msgid "Ekran kartı, işlemci ve RAM'e göre başlangıç ayarı önerir. Yalnızca Uygula'ya basınca yazılır. Son kararı oyundaki F9 ölçümü verir."
+msgstr ""
+
+msgid "Ekrana gönderim sınırı"
+msgstr ""
+
+msgid "Elle indirilmesi gereken dosyalar (yazarı dağıtımı kapatmış):"
+msgstr ""
+
+msgid "En az mod"
+msgstr ""
+
+msgid "En kötü kare"
+msgstr ""
+
+msgid "En kötü kare:"
+msgstr ""
+
+msgid "En yeni"
+msgstr ""
+
+msgid "En yüksek FPS"
+msgstr ""
+
+msgid "En çok FPS yiyen modlar"
+msgstr ""
+
+msgid "Engellenenler: Wurst, Meteor, Aristois, LiquidBounce, Impact, Future ve bilinen X-Ray, KillAura, Fly, Reach modları."
+msgstr ""
+
+msgid "Eskiden yeniye"
+msgstr ""
+
+msgid "Etiket"
+msgstr ""
+
+msgid "Etkin"
+msgstr ""
+
+msgid "Etkin hesap OYNA ile açılır. Şifreli ve Mail hesaplarında şifre her launcher oturumunda bir kez sorulur."
+msgstr ""
+
+msgid "Evet"
+msgstr ""
+
+msgid "Evet, taşı"
+msgstr ""
+
+msgid "FPS Sayacı"
+msgstr ""
+
+msgid "Fabric"
+msgstr ""
+
+msgid "Fabric ve Quilt modlarını mod klasörüne bırak. OYNA'ya basınca uyumlu olanlar oyuna eklenir."
+msgstr ""
+
+msgid "Fair-Play açık"
+msgstr ""
+
+msgid "Fair-Play caydırıcıdır, kusursuz bir hile önleyici değildir: modu değiştirilmiş bir istemci sahte liste gönderebilir. Kaynak paketiyle yapılan X-Ray bu yolla görülemez. Yalnızca 1.21.7 HybridEngine kategorilerinde çalışır."
+msgstr ""
+
+msgid "Farklı dosyalar"
+msgstr ""
+
+msgid "Favori sunucuya tek tıkla bağlan: oyun ana menüyü atlayıp doğrudan sunucuya girer. Sunucuya kategori atarsan önce o kategoriye geçilir."
+msgstr ""
+
+msgid "Favorilerden kaldır"
+msgstr ""
+
+msgid "Forge"
+msgstr ""
+
+msgid "Forge / NeoForge paketi: resmi kurucu ilk OYNA'da çalışır. HybridEngine Fabric modudur, bu kategoride açılmaz."
+msgstr ""
+
+msgid "Forge: resmi Forge kurucusu ilk OYNA'da arka planda çalışır (1-3 dk). Mod klasöründeki jar'lar olduğu gibi eklenir. HybridEngine Fabric modudur, Forge'da açılmaz."
+msgstr ""
+
+msgid "Fırça (B)"
+msgstr ""
+
+msgid "Galeri ve Dünyalar"
+msgstr ""
+
+msgid "Gaming Beats"
+msgstr ""
+
+msgid "Gece Yıldızı"
+msgstr ""
+
+msgid "Gece gökyüzündeki yıldızlar çizilmez. Güneş, ay ve gün döngüsü değişmez."
+msgstr ""
+
+msgid "Gelen İstekler"
+msgstr ""
+
+msgid "Gelişmiş: kendi arkadaş sunucum var"
+msgstr ""
+
+msgid "Genel"
+msgstr ""
+
+msgid "Geri"
+msgstr ""
+
+msgid "Geri Yükle"
+msgstr ""
+
+msgid "Geri al"
+msgstr ""
+
+msgid "Geri al (Ctrl+Z)"
+msgstr ""
+
+msgid "Geri yüklendi: "
+msgstr ""
+
+msgid "Geri yüklenemedi: "
+msgstr ""
+
+msgid "Gerçek kareler arasına dönüş reprojeksiyonuyla ek kare sunar. Yalnızca VSync kapalıyken çalışır. Oyunda F8 ile açılıp kapanır."
+msgstr ""
+
+msgid "Geçerli bir e-posta adresi yaz"
+msgstr ""
+
+msgid "Geçersiz adres: host veya host:port (1-65535)"
+msgstr ""
+
+msgid "GitHub'a Gönder"
+msgstr ""
+
+msgid "GitHub'a Gönder tarayıcıda katalog deposunun paket formunu açar. GitHub'a giriş yapıp Submit demen yeterli. Bot paketi Modrinth'ten yeniden doğrular, SHA-256'ları kendisi hesaplar ve onaya gönderir."
+msgstr ""
+
+msgid "Grafik Arka Ucu"
+msgstr ""
+
+msgid "Grafik Motoru"
+msgstr ""
+
+msgid "Grafik motoru"
+msgstr ""
+
+msgid "Grafik motoru Otomatik kalır: Vulkan destekleyen sürümlerde Vulkan, diğerlerinde OpenGL kullanılır."
+msgstr ""
+
+msgid "Grafik motoru:"
+msgstr ""
+
+msgid "Görüntü"
+msgstr ""
+
+msgid "Görünüm"
+msgstr ""
+
+msgid "Görünüm ve tema"
+msgstr ""
+
+msgid "Görüş mesafesi önerisi (oyun ayarlarından):"
+msgstr ""
+
+msgid "Güncelle"
+msgstr ""
+
+msgid "Güncelleme günlüğü: "
+msgstr ""
+
+msgid "Güncelleme hazır: v"
+msgstr ""
+
+msgid "Güncellemeler"
+msgstr ""
+
+msgid "Güncellemeler denetleniyor"
+msgstr ""
+
+msgid "Güncellemeleri denetle"
+msgstr ""
+
+msgid "Güncelleniyor, son kopya gösteriliyor:"
+msgstr ""
+
+msgid "Günlük"
+msgstr ""
+
+msgid "Günlükler ve tanı dosyaları: "
+msgstr ""
+
+msgid "Güvenlik (PPLG)"
+msgstr ""
+
+msgid "Güvenlik raporu"
+msgstr ""
+
+msgid "HUD Modülleri"
+msgstr ""
+
+msgid "HUD kutucukları:"
+msgstr ""
+
+msgid "Hareket"
+msgstr ""
+
+msgid "Hata"
+msgstr ""
+
+msgid "Hayatta Kalma"
+msgstr ""
+
+msgid "Hayır"
+msgstr ""
+
+msgid "Hazır bir kategori seç. Seçimin yalnızca hangi kategorinin etkin olacağını belirler, hiçbir şey silinmez."
+msgstr ""
+
+msgid "Hazırlanıyor"
+msgstr ""
+
+msgid "Hedef: Minecraft "
+msgstr ""
+
+msgid "Henüz analiz sonucu yok."
+msgstr ""
+
+msgid "Henüz arkadaş yok. Bir davet kodu oluştur ya da arkadaşının kodunu gir."
+msgstr ""
+
+msgid "Henüz benchmark yok. Oyunda F9 ile ölç, sonuç burada görünür."
+msgstr ""
+
+msgid "Henüz denetlenmedi."
+msgstr ""
+
+msgid "Henüz ekran görüntüsü yok. Oyunda F2'ye bas, burada görünür."
+msgstr ""
+
+msgid "Henüz favori sunucu yok."
+msgstr ""
+
+msgid "Henüz yedek yok."
+msgstr ""
+
+msgid "Her kategori kendi sürümünü, belleğini ve HUD seçimlerini saklar. Daha sonra Ana Ekran'daki kategori çubuğundan değiştirebilirsin."
+msgstr ""
+
+msgid "Herhangi"
+msgstr ""
+
+msgid "Hesabı ekle"
+msgstr ""
+
+msgid "Hesabı oluştur"
+msgstr ""
+
+msgid "Hesabımdaki pelerinleri getir"
+msgstr ""
+
+msgid "Hesap"
+msgstr ""
+
+msgid "Hesap dosyası açılamadı (başka bir Windows kullanıcısına ait ya da bozuk). Değişiklikler kaydedilmez."
+msgstr ""
+
+msgid "Hesap dosyası açılamadı, arkadaş listesi kaydedilmeyecek."
+msgstr ""
+
+msgid "Hesap dosyası: "
+msgstr ""
+
+msgid "Hesap ekle"
+msgstr ""
+
+msgid "Hesap ekle, seç ve yönet. Hesaplar bu bilgisayarda şifreli accounts.bin dosyasında saklanır."
+msgstr ""
+
+msgid "Hesap eklendi: "
+msgstr ""
+
+msgid "Hesap oluştur"
+msgstr ""
+
+msgid "Hesap silindi: "
+msgstr ""
+
+msgid "Hesap yok"
+msgstr ""
+
+msgid "Hesap şifresi"
+msgstr ""
+
+msgid "Hesap: "
+msgstr ""
+
+msgid "Hesaplar"
+msgstr ""
+
+msgid "Hibrit Vulkan yoklaması:"
+msgstr ""
+
+msgid "Hibrit Vulkan: tam blok yüzlerini kendi Vulkan çizicimiz çizer (GPU'da eleme, tek dolaylı çizim), geri kalanını Sodium. Deneysel. Hata olursa oyun kendiliğinden OpenGL'e döner, çökme sonrası açılış güvenli kipte olur."
+msgstr ""
+
+msgid "Hoş geldin. Önce görünümü seçelim"
+msgstr ""
+
+msgid "HybridEngine Lite: C++ motoru (işletim sistemi ayarları), FPS/CPS/ping HUD'u, kısa komutlar, Mod FPS Analizi ve kart tuşu. Render ölçeği, kare üretimi, Hi-Z ve oyuncu LOD yalnızca tam sürümlerde (1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4). Oyun Java 21 ile açılır."
+msgstr ""
+
+msgid "HybridEngine benchmark kartı"
+msgstr ""
+
+msgid "HybridEngine bu kategoride her sürümde çalışır: 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4'te tam, diğerlerinde Lite. Yeni bir sürümün oyun dosyaları ve Java'sı ilk OYNA'da indirilir."
+msgstr ""
+
+msgid "HybridEngine tam sürüm: 1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4. HybridEngine Lite: diğer tüm 1.14+ sürümleri ve Legacy Fabric ile 1.3.2, 1.4.7, 1.5.2, 1.6.4, 1.7.2, 1.7.10, 1.8, 1.8.9, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2."
+msgstr ""
+
+msgid "HybridEngine yüklü olmayan arkadaşlar Fair-Play açıkken katılamaz."
+msgstr ""
+
+msgid "HybridEngine'li kategorilerde “Şu an çalıyor” kutusu ve kısayollar. Değişiklik bir sonraki OYNA'da geçerli olur."
+msgstr ""
+
+msgid "HybridEngine'siz"
+msgstr ""
+
+msgid "Hız"
+msgstr ""
+
+msgid "Hızlı Sunucu Girişi"
+msgstr ""
+
+msgid "Hızlı aç"
+msgstr ""
+
+msgid "Iris'i kur (Modrinth)"
+msgstr ""
+
+msgid "Izgara"
+msgstr ""
+
+msgid "Java sürümü bu oyun ya da modlar için eski. Ayarlar sayfasında Java yolunu boşalt, launcher uygun Java'yı kendisi kullanır."
+msgstr ""
+
+msgid "Java ve oyun yolları. Değerler kurulumda otomatik yazılır. Yalnızca gerekirse değiştir."
+msgstr ""
+
+msgid "Kaldır"
+msgstr ""
+
+msgid "Kalıcı olarak sil"
+msgstr ""
+
+msgid "Kapalı"
+msgstr ""
+
+msgid "Kapat"
+msgstr ""
+
+msgid "Karantina"
+msgstr ""
+
+msgid "Karantinadaki dosyalar şifrelenmiş olarak launcher'ın veri klasöründe durur ve çalıştırılamaz."
+msgstr ""
+
+msgid "Karantinaya Al"
+msgstr ""
+
+msgid "Karantinaya alınamadı: "
+msgstr ""
+
+msgid "Karantinaya alındı"
+msgstr ""
+
+msgid "Kararını bekleyen modlar"
+msgstr ""
+
+msgid "Karbon"
+msgstr ""
+
+msgid "Karbon yüksek kontrastlı Pro Client görünümü, Sakin Gece daha yumuşak bir koyu tema. İstediğin zaman Ayarlar bölümünden değiştirebilirsin."
+msgstr ""
+
+msgid "Kare süresi"
+msgstr ""
+
+msgid "Kare süresi grafiği için oyunda Mod FPS Analizi açıkken en az birkaç saniye oyna."
+msgstr ""
+
+msgid "Kare üretimi"
+msgstr ""
+
+msgid "Kart tuşu oyunda: F9 (benchmark kartını hemen kaydeder)"
+msgstr ""
+
+msgid "Kartı oluştur"
+msgstr ""
+
+msgid "Karışık çal"
+msgstr ""
+
+msgid "Karşılama"
+msgstr ""
+
+msgid "Karşılama sihirbazını aç"
+msgstr ""
+
+msgid "Katalog Pazarı"
+msgstr ""
+
+msgid "Katalog alınamadı:"
+msgstr ""
+
+msgid "Katalog için Paketle"
+msgstr ""
+
+msgid "Katalog için paketleniyor"
+msgstr ""
+
+msgid "Katalog paketi kuruluyor"
+msgstr ""
+
+msgid "Katalog paketini kur"
+msgstr ""
+
+msgid "Katalog yükleniyor..."
+msgstr ""
+
+msgid "Kategori .mrpack olarak dışa aktarılıyor"
+msgstr ""
+
+msgid "Kategori adı"
+msgstr ""
+
+msgid "Kategori ekle"
+msgstr ""
+
+msgid "Kategori:"
+msgstr ""
+
+msgid "Kategori: "
+msgstr ""
+
+msgid "Kategorinin yeni adı."
+msgstr ""
+
+msgid "Kategoriye kopyala"
+msgstr ""
+
+msgid "Kategoriyi sil"
+msgstr ""
+
+msgid "Katıl"
+msgstr ""
+
+msgid "Kaydet"
+msgstr ""
+
+msgid "Kaydettiğin skinler burada saklanır."
+msgstr ""
+
+msgid "Kaynak paketleri"
+msgstr ""
+
+msgid "Kaynak sitelerini aç"
+msgstr ""
+
+msgid "Kaynak:"
+msgstr ""
+
+msgid "Kendi ekranında her zaman görünür (HybridEngine modu)."
+msgstr ""
+
+msgid "Keskinlik"
+msgstr ""
+
+msgid "Kilitli modpack"
+msgstr ""
+
+msgid "Klasör"
+msgstr ""
+
+msgid "Klasör ya da dosya yolu"
+msgstr ""
+
+msgid "Klasörde göster"
+msgstr ""
+
+msgid "Klasörde jar dosyası yok."
+msgstr ""
+
+msgid "Klasörü aç"
+msgstr ""
+
+msgid "Kod ile giriş"
+msgstr ""
+
+msgid "Kod panoya kopyalandı."
+msgstr ""
+
+msgid "Kod yanlış. Deneme: "
+msgstr ""
+
+msgid "Kodu Kopyala"
+msgstr ""
+
+msgid "Kodu kopyala"
+msgstr ""
+
+msgid "Komut ekle"
+msgstr ""
+
+msgid "Koordinat"
+msgstr ""
+
+msgid "Kullanıcı adıyla ara (Mojang)"
+msgstr ""
+
+msgid "Kur"
+msgstr ""
+
+msgid "Kur ve Vulkan'ı seç"
+msgstr ""
+
+msgid "Kurulu"
+msgstr ""
+
+msgid "Kurulu modlar"
+msgstr ""
+
+msgid "Kurulu sürüm"
+msgstr ""
+
+msgid "Kurulumu tamamla"
+msgstr ""
+
+msgid "Kutu tikliyken oyun, kurulu modların kare süresine etkisini örnekleyerek ölçer. Tikli değilse oyunda hiçbir ölçüm çalışmaz. Sonuç oyun kapanınca burada görünür."
+msgstr ""
+
+msgid "Köşe"
+msgstr ""
+
+msgid "Kütüphane"
+msgstr ""
+
+msgid "Kütüphane adı"
+msgstr ""
+
+msgid "Kısa Komut Tuşları"
+msgstr ""
+
+msgid "Kısa komutlar (yapımcının yazdığı, kontrol et):"
+msgstr ""
+
+msgid "Kısayollar"
+msgstr ""
+
+msgid "LAN Dünyası Paylaş"
+msgstr ""
+
+msgid "LAN dünyaları algılanamıyor: "
+msgstr ""
+
+msgid "LAN ve Fair-Play"
+msgstr ""
+
+msgid "LAN'a açtığın dünyada isteğe bağlı koruma. Açıkken bağlanan arkadaşın HybridEngine'i yüklü modlarının listesini gönderir. Listede bilinen bir hile modu varsa bağlantı reddedilir ve hangi modu kapatması gerektiği söylenir. Kimsenin dosyasına dokunulmaz."
+msgstr ""
+
+msgid "Launcher'da"
+msgstr ""
+
+msgid "Launcher'lar aranıyor"
+msgstr ""
+
+msgid "Launcher'ı simge durumuna küçült"
+msgstr ""
+
+msgid "Legacy Fabric"
+msgstr ""
+
+msgid "Linux: MPRIS ile tüm çalarlar yönetilir. Şarkı adı ve ses için playerctl paketini kur."
+msgstr ""
+
+msgid "Liste yükleniyor..."
+msgstr ""
+
+msgid "Listeyi yenile"
+msgstr ""
+
+msgid "Lo-Fi"
+msgstr ""
+
+msgid "Macera"
+msgstr ""
+
+msgid "Mail"
+msgstr ""
+
+msgid "Mağaza (Modrinth)"
+msgstr ""
+
+msgid "Mağazadan kuruluyor"
+msgstr ""
+
+msgid "Medya"
+msgstr ""
+
+msgid "Microsoft girişi"
+msgstr ""
+
+msgid "Microsoft hesabı: resmi yüklemeyle her sunucuda görünür."
+msgstr ""
+
+msgid "Microsoft hesabıma yükle"
+msgstr ""
+
+msgid "Microsoft hesabına yükleniyor"
+msgstr ""
+
+msgid "Microsoft ile giriş yap"
+msgstr ""
+
+msgid "Microsoft oturumu"
+msgstr ""
+
+msgid "Microsoft oturumu yenilendi: "
+msgstr ""
+
+msgid "Microsoft oturumu yok: Hesaplar sayfasından yeniden giriş yap."
+msgstr ""
+
+msgid "Microsoft uygulama kimliği kaydedildi"
+msgstr ""
+
+msgid "MineSkin API anahtarı (isteğe bağlı)"
+msgstr ""
+
+msgid "Mipmap LOD bias"
+msgstr ""
+
+msgid "Mobil"
+msgstr ""
+
+msgid "Mod"
+msgstr ""
+
+msgid "Mod FPS Analizi"
+msgstr ""
+
+msgid "Mod FPS Analizi kapalıydı."
+msgstr ""
+
+msgid "Mod ara (ör. sodium, zoom, minimap)"
+msgstr ""
+
+msgid "Mod güvenliği"
+msgstr ""
+
+msgid "Mod klasörü"
+msgstr ""
+
+msgid "Mod klasöründeki jar'lar Modrinth'te SHA-512 ile tanınır. Eski sürüm silinmez, .ppl_old klasörüne taşınır."
+msgstr ""
+
+msgid "Mod klasörünü aç"
+msgstr ""
+
+msgid "Modem port yönlendirmeyi reddetti. Portu modem arayüzünden elle yönlendirip aşağıya dış adresi yazabilirsin."
+msgstr ""
+
+msgid "Modemde UPnP kapalı ya da desteklenmiyor. Modem arayüzünden UPnP'yi aç ya da portu elle yönlendirip aşağıya dış adresi yaz."
+msgstr ""
+
+msgid "Modemde port açılıyor (UPnP / NAT-PMP)..."
+msgstr ""
+
+msgid "Modlar"
+msgstr ""
+
+msgid "Modlar doğrulanıyor (Modrinth)"
+msgstr ""
+
+msgid "Modlar güncelleniyor"
+msgstr ""
+
+msgid "Modlar yeniden derlenmez. Jar dosyaları olduğu gibi kullanılır."
+msgstr ""
+
+msgid "Modpack başlatmadan önce doğrulanır."
+msgstr ""
+
+msgid "Modpack dosyası (.mrpack / .zip)"
+msgstr ""
+
+msgid "Modpack dosyası seç"
+msgstr ""
+
+msgid "Modpack doğrulandı"
+msgstr ""
+
+msgid "Modpack kilidi kurulu değil"
+msgstr ""
+
+msgid "Modpack onarım gerekiyor"
+msgstr ""
+
+msgid "Modrinth Mağaza"
+msgstr ""
+
+msgid "Modrinth'te doğrulanan mod yok, paket oluşturulamaz."
+msgstr ""
+
+msgid "Modrinth'te doğrulanmadı. VirusTotal sonucuna bakıp karar ver. O zamana kadar mod oyuna eklenmez. Sayfa Item not found diyorsa dosya VirusTotal'da hiç taranmamıştır: VirusTotal'a yükle ile tarat."
+msgstr ""
+
+msgid "Modrinth'te doğrulanmamış mod tespit edildi. Kendi tarayıcınız üzerinden VirusTotal ile kontrol edilsin mi?"
+msgstr ""
+
+msgid "Modrinth'ten kuruluyor"
+msgstr ""
+
+msgid "Modu Onayla"
+msgstr ""
+
+msgid "Mojang pelerinini gizle"
+msgstr ""
+
+msgid "Mojang pelerinleri"
+msgstr ""
+
+msgid "Mojang pelerinlerim"
+msgstr ""
+
+msgid "Mor"
+msgstr ""
+
+msgid "Müzik"
+msgstr ""
+
+msgid "Müzik kapalı"
+msgstr ""
+
+msgid "Müzik klasörü"
+msgstr ""
+
+msgid "Müzik klasörünü kullan"
+msgstr ""
+
+msgid "Nasıl oynuyorsun?"
+msgstr ""
+
+msgid "Neden YouTube launcher'ın içinde çalmıyor: YouTube kuralları sesi videodan ayırmayı ve gizli oynatıcıyı yasaklıyor. Spotify'ın oynatıcısı da yalnızca tarayıcıda çalışıyor. Bu yüzden PPL bunları çaldıkları yerde yönetir: ücretsiz hesaplarda da çalışır, ek bellek harcamaz."
+msgstr ""
+
+msgid "NeoForge"
+msgstr ""
+
+msgid "NeoForge: resmi NeoForge kurucusu ilk OYNA'da arka planda çalışır (1-3 dk). Mod klasöründeki jar'lar olduğu gibi eklenir. HybridEngine Fabric modudur, NeoForge'da açılmaz."
+msgstr ""
+
+msgid "Nerede görünür?"
+msgstr ""
+
+msgid "OYNA"
+msgstr ""
+
+msgid "OYNA'dan önce mod klasöründeki jar'lar Modrinth'te SHA-512 ile aranır. Bulunamayan mod için VirusTotal kendi tarayıcında açılır. API anahtarı ya da ara sunucu kullanılmaz."
+msgstr ""
+
+msgid "OYNA'ya basınca otomatik doğrulanır ve onarılır. Fazla jar'lar silinmez: mods/.hybrid_disabled/"
+msgstr ""
+
+msgid "Obsidyen Çerçeve"
+msgstr ""
+
+msgid "Odak"
+msgstr ""
+
+msgid "Okunamadı"
+msgstr ""
+
+msgid "Onar"
+msgstr ""
+
+msgid "Onayla"
+msgstr ""
+
+msgid "Onayları temizle"
+msgstr ""
+
+msgid "Onaylı modlar"
+msgstr ""
+
+msgid "OpenGL"
+msgstr ""
+
+msgid "OpenGL ile tekrar dene"
+msgstr ""
+
+msgid "OpenGL'e göre"
+msgstr ""
+
+msgid "Ortalama"
+msgstr ""
+
+msgid "Ortalama FPS"
+msgstr ""
+
+msgid "Ortalama kare süresi"
+msgstr ""
+
+msgid "Ortalama:"
+msgstr ""
+
+msgid "Otomatik"
+msgstr ""
+
+msgid "Otomatik (ekran Hz)"
+msgstr ""
+
+msgid "Otomatik (Önerilen)"
+msgstr ""
+
+msgid "Otomatik bu sürümde OpenGL (Sodium) kullanır: hibrit hattın kazancı henüz gerçek donanımda ölçülmedi. Yalnızca 1.21.7-1.21.8 HybridEngine profilinde, Windows ve Linux'ta çalışır. macOS ve Android'de kapalı."
+msgstr ""
+
+msgid "Otomatik güncelle"
+msgstr ""
+
+msgid "Otomatik önerilir: 26.4 ve sonrasında sürücü uygunsa Vulkan, değilse OpenGL. HybridEngine oyundaki gerçek çiziciyi kendisi algılar."
+msgstr ""
+
+msgid "Oyna"
+msgstr ""
+
+msgid "Oyun Modu"
+msgstr ""
+
+msgid "Oyun Vulkan ile açılırken çöktü. OpenGL ile yeniden denenebilir."
+msgstr ""
+
+msgid "Oyun açık: PPL Guard oyun sırasında hiç çalışmaz (0 CPU, 0 RAM). Oyunu kapatınca tarayabilirsin."
+msgstr ""
+
+msgid "Oyun açık: launcher duraklatıldı"
+msgstr ""
+
+msgid "Oyun açıkken Katalog Pazarı duraklatılır. Oyunu kapatınca kaldığın yerden devam edersin."
+msgstr ""
+
+msgid "Oyun açıkken bu sayfa dosya okumaz. Oyunu kapatınca listeler yenilenir."
+msgstr ""
+
+msgid "Oyun açıkken kategori değiştirilemez."
+msgstr ""
+
+msgid "Oyun açıkken launcher hiç çizim yapmaz ve animasyonları durur, böylece oyun içi FPS etkilenmez. Oyun kapanınca pencere geri gelir."
+msgstr ""
+
+msgid "Oyun açıkken tarama yapılmaz. Oyunu kapatınca tekrar dene."
+msgstr ""
+
+msgid "Oyun açılınca"
+msgstr ""
+
+msgid "Oyun günü"
+msgstr ""
+
+msgid "Oyun içinde seçilen: "
+msgstr ""
+
+msgid "Oyun klasörü"
+msgstr ""
+
+msgid "Oyun penceresinin açılış boyutu. Oyun tam ekran ayarındaysa pencere boyutu kullanılmaz."
+msgstr ""
+
+msgid "Oyun çökerken %s modu iş başındaydı. En olası neden bu mod."
+msgstr ""
+
+msgid "Oyun çöktü. Olası neden:"
+msgstr ""
+
+msgid "Oyun çözünürlüğü"
+msgstr ""
+
+msgid "Oyun öndeyken tarayıcı, başlatıcı ve güncelleyiciler askıya alınır. Ses çalanlar, müzik uygulamaları ve beyaz listedekilere dokunulmaz. Oyundan çıkınca hepsi çözülür."
+msgstr ""
+
+msgid "Oyuna kaydet"
+msgstr ""
+
+msgid "Oyuna kaydet *"
+msgstr ""
+
+msgid "Oyuncu adı"
+msgstr ""
+
+msgid "Oyunda Duraklat > Yerel Ağda Paylaş ile dünyayı aç, launcher onu otomatik bulur. Mod gerekmez, 1.8 ve sonrası tüm sürümlerde çalışır."
+msgstr ""
+
+msgid "Oyunda bu tuşa basınca HUD düzenleyici açılır: modülleri fareyle sürükle, tekerlekle büyüt/küçült, sağ tıkla otomatik konuma al. Konumlar kaydedilir. Sürükle-bırak, zırh, iksir ve tuş göstergesi 1.21.7-1.21.8'de çalışır. Metin modülleri diğer HybridEngine sürümlerinde sol üst sütunda görünür."
+msgstr ""
+
+msgid "Oyunda tek tuşla sunucu komutu gönderir (bu kategori). Tuş atanmamış satır çalışmaz. Hiç komut yoksa oyuna hiçbir şey yüklenmez."
+msgstr ""
+
+msgid "Oyunda ve sunucularda"
+msgstr ""
+
+msgid "Oyundaki grafik motoru:"
+msgstr ""
+
+msgid "Oyundan çıkmadan müzik: hazır radyolar, kendi müzik klasörün ya da Spotify ve YouTube."
+msgstr ""
+
+msgid "Oyunun belleği yetmedi. Bellek ayarını artır."
+msgstr ""
+
+msgid "Oyunun içinde"
+msgstr ""
+
+msgid "Oyunun kendi müziği"
+msgstr ""
+
+msgid "PNG yolu"
+msgstr ""
+
+msgid "PNG yolu (ya da sürükle-bırak)"
+msgstr ""
+
+msgid "PPL Fair-Play (Adil Oyun Kilidi)"
+msgstr ""
+
+msgid "PPL Guard isteğe bağlı bir tarayıcıdır, gerçek zamanlı koruma sağlamaz. Windows Defender'ı açık tut."
+msgstr ""
+
+msgid "PPL Guard isteğe bağlı bir tarayıcıdır, gerçek zamanlı koruma sağlamaz. macOS XProtect ve Gatekeeper açık kalsın."
+msgstr ""
+
+msgid "PPL Guard isteğe bağlı bir tarayıcıdır: kendi Minecraft kural setini ve işletim sisteminin antivirüs motorunu birlikte kullanır. Oyun motorundan ayrı bir süreçte çalışır ve tarama bitince kapanır."
+msgstr ""
+
+msgid "PPL Guard kuralları (YARA) uygulanıyor"
+msgstr ""
+
+msgid "PPL müziği çalarken %25'e kıs"
+msgstr ""
+
+msgid "PPL müziği çalarken sustur"
+msgstr ""
+
+msgid "PPL oyuncularına göster"
+msgstr ""
+
+msgid "PPL pelerinleri yalnızca HybridEngine modu yüklü oyuncularda görünür."
+msgstr ""
+
+msgid "Paket adı"
+msgstr ""
+
+msgid "Paket hazır."
+msgstr ""
+
+msgid "Paket kodu adres için çok uzun: kod panoya kopyalanır, formdaki Paket kodu alanına yapıştır."
+msgstr ""
+
+msgid "Paket manifesti alınıyor"
+msgstr ""
+
+msgid "Paket okunuyor"
+msgstr ""
+
+msgid "Paket ya da yapımcı ara"
+msgstr ""
+
+msgid "Pakete girecek (Modrinth'te doğrulandı)"
+msgstr ""
+
+msgid "Paketi oluştur"
+msgstr ""
+
+msgid "Panodan Yapıştır & Ekle"
+msgstr ""
+
+msgid "Paylaşılan dünya yok"
+msgstr ""
+
+msgid "Paylaşımı Durdur"
+msgstr ""
+
+msgid "Pelerin"
+msgstr ""
+
+msgid "Pelerin yok"
+msgstr ""
+
+msgid "Pelerinler imzalanamaz: PPL pelerinleri yalnızca HybridEngine modunda görünür."
+msgstr ""
+
+msgid "Performans"
+msgstr ""
+
+msgid "Photon Mavi"
+msgstr ""
+
+msgid "Photon Nabız"
+msgstr ""
+
+msgid "Photon Pulse donanımını yerel olarak okur. Hiçbir bilgi bir sunucuya gönderilmez."
+msgstr ""
+
+msgid "PhotonChat adresi"
+msgstr ""
+
+msgid "PhotonChat bağlandı:"
+msgstr ""
+
+msgid "PhotonChat bağlantısı"
+msgstr ""
+
+msgid "PhotonChat doğrulama"
+msgstr ""
+
+msgid "PhotonChat uygulamasında cihaz bağlantı isteğini onayla ve uygulamanın gösterdiği kodu buraya yaz. 3 yanlış denemede sunucu bu cihazı engeller."
+msgstr ""
+
+msgid "PhotonChat uygulamasındaki 5 haneli kodunu yaz. Sunucun köprüde kayıtlı değilse KOD@https://sunucu biçimini kullan. Uygulama açık olmalı."
+msgstr ""
+
+msgid "Pilde 30 FPS"
+msgstr ""
+
+msgid "Ping Göstergesi"
+msgstr ""
+
+msgid "Portu modemde elle yönlendirdim"
+msgstr ""
+
+msgid "Prism Launcher, CurseForge uygulaması, Modrinth App ve resmi launcher'daki kurulumlar. Seçtiğin kurulum yeni bir kategoriye kopyalanır, kaynağına dokunulmaz."
+msgstr ""
+
+msgid "Profil"
+msgstr ""
+
+msgid "PvP"
+msgstr ""
+
+msgid "Quilt"
+msgstr ""
+
+msgid "RAM"
+msgstr ""
+
+msgid "Radyo"
+msgstr ""
+
+msgid "Radyo / Vibe"
+msgstr ""
+
+msgid "Rapor klasörünü aç"
+msgstr ""
+
+msgid "Reddet"
+msgstr ""
+
+msgid "Rekabetçi sunucular için. Kurulum profili HybridEngine 1.21.7 ile gelir."
+msgstr ""
+
+msgid "Render ölçeği"
+msgstr ""
+
+msgid "Renk"
+msgstr ""
+
+msgid "Resmi launcher"
+msgstr ""
+
+msgid "Resmi yol: skin Mojang hesabına yüklenir ve her sunucuda, her launcher'da görünür."
+msgstr ""
+
+msgid "SMP"
+msgstr ""
+
+msgid "Saat"
+msgstr ""
+
+msgid "Sabit"
+msgstr ""
+
+msgid "Saf"
+msgstr ""
+
+msgid "Saf seçildi: oyun HybridEngine olmadan açılır. HybridEngine için Fabric seç."
+msgstr ""
+
+msgid "Sakin Gece"
+msgstr ""
+
+msgid "Saniye başına ortalama ve en kötü kare süresi. Düşük ve düz eğri akıcı oyun demektir, terakota tepeler takılmalardır."
+msgstr ""
+
+msgid "Sayfa Item not found diyorsa VirusTotal bu dosyayı hiç görmemiştir. Yükleme sayfası açılır ve dosya Gezgin'de seçili gelir, tarayıcıya sürükle."
+msgstr ""
+
+msgid "Sayfayı aç"
+msgstr ""
+
+msgid "Sağ alt"
+msgstr ""
+
+msgid "Sağ tık: ad değiştir, taşı, sil"
+msgstr ""
+
+msgid "Sağ üst"
+msgstr ""
+
+msgid "Sağa taşı"
+msgstr ""
+
+msgid "Seç"
+msgstr ""
+
+msgid "Seçili sürüm"
+msgstr ""
+
+msgid "Shader"
+msgstr ""
+
+msgid "Shader paketleri Iris (Fabric/Quilt) ya da OptiFine ister. Iris yoksa önce kur."
+msgstr ""
+
+msgid "Sil"
+msgstr ""
+
+msgid "Silgi (E)"
+msgstr ""
+
+msgid "Silindi"
+msgstr ""
+
+msgid "Silinecek kategori"
+msgstr ""
+
+msgid "Silinemedi: "
+msgstr ""
+
+msgid "Silinen dosya geri getirilemez. Emin değilsen Karantinaya Al seçeneğini kullan."
+msgstr ""
+
+msgid "Sistem"
+msgstr ""
+
+msgid "Sistem RAM'i 8 GB'tan az."
+msgstr ""
+
+msgid "Skin Microsoft hesabına yüklendi. Tüm sunucularda görünür."
+msgstr ""
+
+msgid "Skin aranıyor"
+msgstr ""
+
+msgid "Skin kaynağı"
+msgstr ""
+
+msgid "Skin ve pelerin stüdyosu: PNG yükle, kullanıcı adıyla ara, PPL pelerini seç ve 3B önizle."
+msgstr ""
+
+msgid "Skin ve pelerinin arkadaş sunucusuna gönderilir. HybridEngine modlu PPL oyuncuları seni her sunucuda bu görünümle görür. Mojang skini olan oyuncuların skini değiştirilmez."
+msgstr ""
+
+msgid "Skinler MineSkin'e 'unlisted' olarak gönderilir. Aynı skin bir kez dönüştürülüp önbelleğe alınır."
+msgstr ""
+
+msgid "SkinsRestorer olan sunucular (çoğu Aternos/cracked): HybridEngine modlu istemci imzalı skini otomatik uygular."
+msgstr ""
+
+msgid "SkinsRestorer sunucularında otomatik uygula"
+msgstr ""
+
+msgid "Snapshot"
+msgstr ""
+
+msgid "Sohbet veya menü açıkken tuşlar çalışmaz. Aynı komut saniyede en fazla bir kez gönderilir."
+msgstr ""
+
+msgid "Sohbet ya da bir menü açıkken kısayollar çalışmaz. Müzik launcher'da çaldığı için launcher'ı kapatırsan müzik de durur."
+msgstr ""
+
+msgid "Sol alt"
+msgstr ""
+
+msgid "Sol üst"
+msgstr ""
+
+msgid "Sola taşı"
+msgstr ""
+
+msgid "Son F9 Benchmark"
+msgstr ""
+
+msgid "Son kart: "
+msgstr ""
+
+msgid "Sonuç yok."
+msgstr ""
+
+msgid "Sorunlu mod dosyası:"
+msgstr ""
+
+msgid "Sorunlu modu devre dışı bırak"
+msgstr ""
+
+msgid "Spotify Web"
+msgstr ""
+
+msgid "Spotify ya da YouTube'u aç, buradan yönet"
+msgstr ""
+
+msgid "Stüdyo"
+msgstr ""
+
+msgid "Sunucu adresi"
+msgstr ""
+
+msgid "Sunucu sürümü"
+msgstr ""
+
+msgid "Sunucuda SkinsRestorer varsa mod girişte imzalı skini bir kez uygular, o sunucudaki herkes görür."
+msgstr ""
+
+msgid "Survival"
+msgstr ""
+
+msgid "Synthwave"
+msgstr ""
+
+msgid "Sürükle: döndür"
+msgstr ""
+
+msgid "Sürüm"
+msgstr ""
+
+msgid "Sürüm seçimi"
+msgstr ""
+
+msgid "Sürümü modlara göre seç"
+msgstr ""
+
+msgid "Sıfırla"
+msgstr ""
+
+msgid "Sınır"
+msgstr ""
+
+msgid "Tara"
+msgstr ""
+
+msgid "Tarama durduruldu"
+msgstr ""
+
+msgid "Tarama hedefi"
+msgstr ""
+
+msgid "Taranıyor"
+msgstr ""
+
+msgid "Taranıyor..."
+msgstr ""
+
+msgid "Taranıyor:"
+msgstr ""
+
+msgid "Tarayıcı açılamadı: "
+msgstr ""
+
+msgid "Tarayıcı başka bir cihazdaysa: microsoft.com/link sayfasına kısa kodu girersin."
+msgstr ""
+
+msgid "Tarayıcıda Microsoft giriş sayfası açıldı. Giriş yapınca launcher kendiliğinden devam eder."
+msgstr ""
+
+msgid "Tarayıcıda aç"
+msgstr ""
+
+msgid "Tarayıcıda açılan sayfaya bu kodu gir ve Microsoft hesabınla giriş yap:"
+msgstr ""
+
+msgid "Tarih"
+msgstr ""
+
+msgid "Taşı"
+msgstr ""
+
+msgid "Tehdit bulunamadı"
+msgstr ""
+
+msgid "Tek oyunculu ve uzun oturumlar için ayrı oyun ve mod klasörü."
+msgstr ""
+
+msgid "Tek tık: tarayıcıda Microsoft hesabınla giriş yaparsın, launcher şifreni hiç görmez. Oyun satın alınmış bir Microsoft hesabı gerekir."
+msgstr ""
+
+msgid "Tema: "
+msgstr ""
+
+msgid "Temamı seç"
+msgstr ""
+
+msgid "Tikliyken sayfa kayması ve tema renk geçişi kapanır, yalnızca kısa solma kalır."
+msgstr ""
+
+msgid "Toplam bellek okunamadı. Güvenli varsayılan:"
+msgstr ""
+
+msgid "Topluluk paketleri. Katalog yalnızca hafif bir liste tutar, modlar doğrudan Modrinth'ten iner ve SHA-512 + SHA-256 ile doğrulanır."
+msgstr ""
+
+msgid "Tuş"
+msgstr ""
+
+msgid "Tuş göstergesi"
+msgstr ""
+
+msgid "Tuşa basılı tutunca yakınlaşır. Oyunda fare tekerleği yakınlığı değiştirir, fare hassasiyeti yakınlığa göre düşer."
+msgstr ""
+
+msgid "Tüm kategoriler"
+msgstr ""
+
+msgid "Tüm modlar güncel."
+msgstr ""
+
+msgid "Tüm sürümler"
+msgstr ""
+
+msgid "Tümleşik ekran kartı: GPU belleği sistem RAM'iyle paylaşılır."
+msgstr ""
+
+msgid "Tümü"
+msgstr ""
+
+msgid "Tümünü güncelle"
+msgstr ""
+
+msgid "Tür"
+msgstr ""
+
+msgid "Ultra"
+msgstr ""
+
+msgid "Ultra benchmark modu (dünya çizimini atla)"
+msgstr ""
+
+msgid "Uyarlanır FPS hedefi"
+msgstr ""
+
+msgid "Uygula"
+msgstr ""
+
+msgid "Uygulama kimliği"
+msgstr ""
+
+msgid "Uyumlu"
+msgstr ""
+
+msgid "VRR sınırı (tazeleme - 3)"
+msgstr ""
+
+msgid "VSync kapalıyken ekrana gönderimi ekran yenileme hızıyla sınırlar. Açıkken kare üretimi devre dışı kalır."
+msgstr ""
+
+msgid "Varsayılan (1280x720)"
+msgstr ""
+
+msgid "Vazgeç"
+msgstr ""
+
+msgid "Veri paketleri"
+msgstr ""
+
+msgid "ViaFabricPlus kurulu değil (modpack doğrulanınca kurulur)"
+msgstr ""
+
+msgid "Video tarayıcında açılır, sonra buradan ve oyunun içinden yönetilir. Çalma listesi bağlantısı da olur."
+msgstr ""
+
+msgid "VirusTotal açılamadı: "
+msgstr ""
+
+msgid "VirusTotal raporu"
+msgstr ""
+
+msgid "VirusTotal sorusu"
+msgstr ""
+
+msgid "VirusTotal'a yükle"
+msgstr ""
+
+msgid "VirusTotal'da aç"
+msgstr ""
+
+msgid "Vulkan"
+msgstr ""
+
+msgid "Vulkan bu bilgisayarda kullanılamıyor, oyun OpenGL ile açılır. Ayrıntı: "
+msgstr ""
+
+msgid "Vulkan bu sürücüde açılışta çökmüştü. Otomatik mod OpenGL kullanıyor."
+msgstr ""
+
+msgid "Vulkan destekli ekran kartı bulunamadı"
+msgstr ""
+
+msgid "Vulkan hazır: "
+msgstr ""
+
+msgid "Vulkan kullanılamıyor (kod "
+msgstr ""
+
+msgid "Vulkan sürücüsü başlatılamadı"
+msgstr ""
+
+msgid "Vulkan uygun değil, OpenGL kullanılıyor: "
+msgstr ""
+
+msgid "Vulkan yok (sistemde Vulkan sürücüsü bulunamadı)"
+msgstr ""
+
+msgid "Vulkan yoklaması başarısız. Oyun açılmazsa Grafik Arka Ucu'nu OpenGL yap."
+msgstr ""
+
+msgid "Vulkan yoklaması henüz yapılmadı"
+msgstr ""
+
+msgid "Vulkan yoklaması sürüyor"
+msgstr ""
+
+msgid "Vulkan yoklaması çöktü ya da yanıt vermedi (sürücü sorunlu)"
+msgstr ""
+
+msgid "Vulkan yoklaması:"
+msgstr ""
+
+msgid "Vulkan çökme kaydını sıfırla"
+msgstr ""
+
+msgid "VulkanMod ile Vulkan: HybridEngine çizim özellikleri pasif, HUD ve motor çalışır."
+msgstr ""
+
+msgid "VulkanMod kurulsun mu?"
+msgstr ""
+
+msgid "Vurgu rengi"
+msgstr ""
+
+msgid "Vurgu rengi: "
+msgstr ""
+
+msgid "Windows Defender motorunu da kullan"
+msgstr ""
+
+msgid "Windows Defender taraması sürüyor"
+msgstr ""
+
+msgid "Windows: komutlar medya tuşlarıyla gider (Spotify, Chrome, Edge, Firefox). Şarkı adı Spotify penceresinden ya da açık YouTube sekmesinin başlığından okunur. Ses düğmeleri sistem sesini değiştirir."
+msgstr ""
+
+msgid "Yakut"
+msgstr ""
+
+msgid "Yakut Çapraz"
+msgstr ""
+
+msgid "Yakınlaştırma"
+msgstr ""
+
+msgid "Yakınlık"
+msgstr ""
+
+msgid "Yalnızca değişen modlar iner. Paketten çıkarılan modlar .ppl_old klasörüne taşınır, ayarların korunur."
+msgstr ""
+
+msgid "Yalnızca işaretli modüller oyunda çalışır. İşaretsiz modül oyuna hiç yüklenmez, FPS'e etkisi sıfırdır. Değişiklik bir sonraki OYNA'da geçerli olur."
+msgstr ""
+
+msgid "Yalnızca listeden kaldırılır. Modlar ve dünyalar diskte kalır, klasörü elle silebilirsin."
+msgstr ""
+
+msgid "Yalnızca tavan FPS testi içindir. Dünya ve varlık çizimini atlar. Tek oyunculu dünyada varlık, parçacık ve sunucu tick'leri de durur. Oyuncu hareket edebilir."
+msgstr ""
+
+msgid "Yapımcı:"
+msgstr ""
+
+msgid "Yaratıcı"
+msgstr ""
+
+msgid "Yarım kalan kurulum"
+msgstr ""
+
+msgid "Yazılım çizici bulundu (GPU sürücüsü yok ya da devre dışı)."
+msgstr ""
+
+msgid "Yedek geri yükleniyor"
+msgstr ""
+
+msgid "Yedek klasörünü aç"
+msgstr ""
+
+msgid "Yedekle"
+msgstr ""
+
+msgid "Yedekler"
+msgstr ""
+
+msgid "Yeni Davet Kodu"
+msgstr ""
+
+msgid "Yeni bir kategori açılır. Kendi ayarların ve diğer kategorilerin değişmez. HybridEngine OYNA'da otomatik eklenir."
+msgstr ""
+
+msgid "Yeni görünüm: Pro Client (Karbon)"
+msgstr ""
+
+msgid "Yeni kategori. Ayarlar etkin kategoriden kopyalanır, mod ve oyun klasörü ayrıdır."
+msgstr ""
+
+msgid "Yeni sürüm çıkınca launcher onu PPL derleme sunucusundan indirir, GitHub'daki SHA-256 parmak izleriyle doğrular ve bir sonraki açılışta kendini günceller. Oyun açıkken indirme yapılmaz."
+msgstr ""
+
+msgid "Yeniden adlandır"
+msgstr ""
+
+msgid "Yeniden bağlanıyor"
+msgstr ""
+
+msgid "Yeniden başlat ve güncelle"
+msgstr ""
+
+msgid "Yeniden dene"
+msgstr ""
+
+msgid "Yeniden giriş gerekli"
+msgstr ""
+
+msgid "Yeniden tara"
+msgstr ""
+
+msgid "Yenile"
+msgstr ""
+
+msgid "Yerel"
+msgstr ""
+
+msgid "Yerel Müzik"
+msgstr ""
+
+msgid "Yerel şifreli"
+msgstr ""
+
+msgid "Yerleşik Grafik Motoru"
+msgstr ""
+
+msgid "Yerleşik Vulkan (hibrit)"
+msgstr ""
+
+msgid "Yollar"
+msgstr ""
+
+msgid "Yolu kopyala"
+msgstr ""
+
+msgid "YouTube Music"
+msgstr ""
+
+msgid "YouTube bağlantısı"
+msgstr ""
+
+msgid "YouTube ve Spotify"
+msgstr ""
+
+msgid "Yön"
+msgstr ""
+
+msgid "Yükle"
+msgstr ""
+
+msgid "Yüklendi"
+msgstr ""
+
+msgid "Yüklendi: "
+msgstr ""
+
+msgid "Yükleyici"
+msgstr ""
+
+msgid "Yükleyici sürümü:"
+msgstr ""
+
+msgid "Yüksek"
+msgstr ""
+
+msgid "Yüksek değer uzak blok dokularını bulanıklaştırır. Otomatik: yük durumuna göre 0-1 arası."
+msgstr ""
+
+msgid "Yıldızları kapat"
+msgstr ""
+
+msgid "ZARARLI"
+msgstr ""
+
+msgid "Zirve FPS"
+msgstr ""
+
+msgid "Zoom tuşu"
+msgstr ""
+
+msgid "Zümrüt"
+msgstr ""
+
+msgid "Zümrüt Şerit"
+msgstr ""
+
+msgid "Zırh durumu"
+msgstr ""
+
+msgid "alfa"
+msgstr ""
+
+msgid "açılamadı"
+msgstr ""
+
+msgid "beta"
+msgstr ""
+
+msgid "bg.enabled=false: Oyun Modu etkisiz."
+msgstr ""
+
+msgid "chunk"
+msgstr ""
+
+msgid "console.curseforge.com adresinde ücretsiz hesap aç, API Keys bölümünden anahtarını kopyala ve buraya yapıştır. Modrinth sekmesi anahtarsız çalışır."
+msgstr ""
+
+msgid "dosya"
+msgstr ""
+
+msgid "dosya 256 MB sınırını aştığı ya da okunamadığı için atlandı"
+msgstr ""
+
+msgid "dosya bulundu (MP3, FLAC, WAV)"
+msgstr ""
+
+msgid "dosya internetten indirilmiş (macOS karantina işareti). Tehdit sayılmaz, kaynağını kontrol et."
+msgstr ""
+
+msgid "dosyada zayıf işaret var (ör. program çalıştırma). Tek başına tehdit sayılmaz."
+msgstr ""
+
+msgid "imzalı"
+msgstr ""
+
+msgid "indirilecek (yalnızca cdn.modrinth.com)"
+msgstr ""
+
+msgid "indirme"
+msgstr ""
+
+msgid "isteğe bağlı, tek satır"
+msgstr ""
+
+msgid "kullanılamadı"
+msgstr ""
+
+msgid "kural"
+msgstr ""
+
+msgid "macOS: OpenGL en fazla 4.1. Hi-Z ve kare üretimi kapalı kalır, render ölçeği ve CAS açık."
+msgstr ""
+
+msgid "macOS: Spotify ve Müzik uygulaması yönetilir. İlk komutta macOS izin isteyebilir."
+msgstr ""
+
+msgid "metin henüz çevrilmedi."
+msgstr ""
+
+msgid "mod"
+msgstr ""
+
+msgid "ort. FPS"
+msgstr ""
+
+msgid "otomatik"
+msgstr ""
+
+msgid "port"
+msgstr ""
+
+msgid "sistem sesi"
+msgstr ""
+
+msgid "snapshot"
+msgstr ""
+
+msgid "sunucu.adresi:25565"
+msgstr ""
+
+msgid "sürüm otomatik"
+msgstr ""
+
+msgid "sürüyor"
+msgstr ""
+
+msgid "tarandı"
+msgstr ""
+
+msgid "toplam bellek. Minecraft için önerilen:"
+msgstr ""
+
+msgid "tuş yok, çalışmaz"
+msgstr ""
+
+msgid "uygun"
+msgstr ""
+
+msgid "uygun değil"
+msgstr ""
+
+msgid "yapımcı ölçümü"
+msgstr ""
+
+msgid "yoklanıyor"
+msgstr ""
+
+msgid "zararlı"
+msgstr ""
+
+msgid "Çalan bir uygulama bulunamadı"
+msgstr ""
+
+msgid "Çalıyor"
+msgstr ""
+
+msgid "Çarpan"
+msgstr ""
+
+msgid "Çeviri dosyası: "
+msgstr ""
+
+msgid "Çeviriyi güncelle"
+msgstr ""
+
+msgid "Çevrimdışı"
+msgstr ""
+
+msgid "Çevrimdışı, son kopya gösteriliyor:"
+msgstr ""
+
+msgid "Çift GPU: yüksek performans"
+msgstr ""
+
+msgid "Çizici"
+msgstr ""
+
+msgid "Çökme Doktoru"
+msgstr ""
+
+msgid "Çökme doktorunun devre dışı bıraktığı modlar"
+msgstr ""
+
+msgid "Çökmenin nedeni tanınamadı. Çökme raporunu açıp bakabilirsin."
+msgstr ""
+
+msgid "Çöpe taşı"
+msgstr ""
+
+msgid "Önerilen bellek uygulandı"
+msgstr ""
+
+msgid "Önerilen belleği tüm kategorilere uygula"
+msgstr ""
+
+msgid "Önerilen kademe"
+msgstr ""
+
+msgid "Önerileri ekle (/hub, /spawn, /lobby)"
+msgstr ""
+
+msgid "Önizlemede göster"
+msgstr ""
+
+msgid "çekirdek"
+msgstr ""
+
+msgid "ör. C:\\Users\\Ad\\Music"
+msgstr ""
+
+msgid "örnek"
+msgstr ""
+
+msgid "örnek, tahmini değerler"
+msgstr ""
+
+msgid "İki imza tema. Seçim hemen uygulanır ve launcher.json'a kaydedilir. Oyun açıkken launcher çizim yapmaz."
+msgstr ""
+
+msgid "İksir süreleri"
+msgstr ""
+
+msgid "İleri"
+msgstr ""
+
+msgid "İmzalı doku hazır: "
+msgstr ""
+
+msgid "İmzalı doku oluştur (MineSkin)"
+msgstr ""
+
+msgid "İmzalı doku oluşturuluyor (MineSkin)"
+msgstr ""
+
+msgid "İnce kol (slim)"
+msgstr ""
+
+msgid "İndirildi ve doğrulandı. Launcher bir sonraki açılışta kendini günceller. İstersen şimdi yeniden başlat."
+msgstr ""
+
+msgid "İndirilenler klasörü"
+msgstr ""
+
+msgid "İndirme sayfasını aç"
+msgstr ""
+
+msgid "İnternet sağlayıcın CGNAT kullanıyor (ya da modem başka bir modemin arkasında). Bu bağlantıda dünya internete açılamaz. Sağlayıcından statik/genel IP isteyebilirsin."
+msgstr ""
+
+msgid "İnternette Paylaş"
+msgstr ""
+
+msgid "İptal"
+msgstr ""
+
+msgid "İstasyonlar reklamsız, dinleyici destekli yayınlardır (SomaFM, Nightride FM, I Love Radio). Dinlemek ücretsizdir ama müzik telifsiz değildir: YouTube'a yüklenecek videoya kaydedilirse telif uyarısı gelebilir."
+msgstr ""
+
+msgid "İstek Gönder"
+msgstr ""
+
+msgid "İstek gönderildi:"
+msgstr ""
+
+msgid "İstemci 1.21.7 kalır. 1.21.7 ve daha eski sunuculara bağlanır. Çeviri ağ iş parçacığında yapılır."
+msgstr ""
+
+msgid "İsteğe bağlı dosyaları da kur"
+msgstr ""
+
+msgid "İzleyici"
+msgstr ""
+
+msgid "İçe aktar"
+msgstr ""
+
+msgid "İçe aktar: .mrpack, CurseForge .zip ya da başka launcher'dan taşı"
+msgstr ""
+
+msgid "İçe aktarılan"
+msgstr ""
+
+msgid "İçe aktarılıyor"
+msgstr ""
+
+msgid "İşlemci"
+msgstr ""
+
+msgid "Şarkı değişince 4 saniye"
+msgstr ""
+
+msgid "Şifre"
+msgstr ""
+
+msgid "Şifre (tekrar)"
+msgstr ""
+
+msgid "Şifre en az 6 karakter olmalı"
+msgstr ""
+
+msgid "Şifre yalnızca bu bilgisayarda, PBKDF2 özeti olarak şifreli dosyada saklanır."
+msgstr ""
+
+msgid "Şifre yanlış"
+msgstr ""
+
+msgid "Şifreler aynı değil"
+msgstr ""
+
+msgid "Şifreli"
+msgstr ""
+
+msgid "Şifresiz"
+msgstr ""
+
+msgid "Şifresiz hesapla açılan dünyaya adresi bilen herkes istediği adla girebilir. Microsoft hesabıyla açılan dünyaya yalnızca Microsoft hesabı olanlar girebilir."
+msgstr ""
+
+msgid "Şifresiz/Mail/PhotonChat hesabı: online-mode sunuculara zaten giremez. Eklentisiz offline sunucularda diğer oyuncular skini göremez."
+msgstr ""
+
+msgid "Şifreyi gir:"
+msgstr ""
+
+msgid "Şimdi Değil"
+msgstr ""
+
+msgid "Şimdi denetle"
+msgstr ""
+
+msgid "Şimdilik kapat"
+msgstr ""
+
+msgid "Şu an çalan bir uygulama yok"
+msgstr ""
+
+msgid "Şu an çalıyor kutusu"
+msgstr ""
+
+msgid "ŞÜPHELİ"
+msgstr ""
+
+msgid "şüpheli"
+msgstr ""
