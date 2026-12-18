@@ -6,14 +6,14 @@
 #include <string>
 
 #include "platform.h"
+#include "versions.h"
 
 namespace hl {
 
 struct Config;
 
-// HybridEngine 4.0 adaptörlerinin desteklediği Minecraft sürümleri (mod tarafı: com.hybridengine.core.McAdapters).
-bool engine_supports(const std::string& mc);
-const char* engine_supported_text();  // "1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4"
+// HybridEngine katmanı (engine_tier, engine_supports, engine_full, engine_java_component): versions.h.
+const char* engine_supported_text();  // tam adaptörlü sürümler: "1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4"
 
 // Vulkan varsayılan çizici olan sürümler (26.4+): ham OpenGL çizim özellikleri yalnızca OpenGL seçiliyse çalışır.
 bool engine_vulkan_default(const std::string& mc);

@@ -278,9 +278,10 @@ bool install_runtime(const fs::path& mc, const std::string& component, Job& job,
 
 // Fabric/Quilt profil JSON'u: kimliği sabit profile_id yapılır, inheritsFrom vanilla sürümde kalır.
 bool install_loader(const fs::path& mc, const std::string& ver, const std::string& loader, Job& job, std::string& err) {
-    job.stage(std::string(loader == "quilt" ? "Quilt" : "Fabric") + " yukleyicisi: " + ver);
-    const std::string meta = loader == "quilt" ? "https://meta.quiltmc.org/v3/versions/loader/"
-                                               : "https://meta.fabricmc.net/v2/versions/loader/";
+    const std::string meta = loader_meta_url(loader, ver);
+    const bool lf = meta.find("legacyfabric") != std::string::npos;
+    const std::string name = loader == "quilt" ? "Quilt" : lf ? "Legacy Fabric" : "Fabric";
+    job.stage(name + " yukleyicisi: " + ver);
     Json lv;
     if (!get_json(meta + ver, lv, err)) return false;
     std::string loaderVer;
@@ -307,7 +308,7 @@ bool install_loader(const fs::path& mc, const std::string& ver, const std::strin
     std::vector<Item> items;
     for (const Json& lib : pj["libraries"].a) {
         const std::string rel = maven_path(lib["name"].str());
-        std::string base = lib["url"].str("https://maven.fabricmc.net/");
+        std::string base = lib["url"].str(loader_default_maven(loader, ver));
         if (!base.empty() && base.back() != '/') base += '/';
         if (rel.empty()) continue;
         if (!safe_rel_path(rel) || !url_allowed(base, false)) return err = "Gecersiz yukleyici kutuphanesi: " + base + rel, false;
@@ -325,7 +326,7 @@ bool install_loader(const fs::path& mc, const std::string& ver, const std::strin
         err = "Profil yazilamadi: " + id;
         return false;
     }
-    job.log(std::string(loader == "quilt" ? "Quilt " : "Fabric ") + loaderVer + " kuruldu (" + id + ")");
+    job.log(name + " " + loaderVer + " kuruldu (" + id + ")");
     return true;
 }
 
@@ -381,12 +382,66 @@ std::vector<const McVersion*> versions_filter(const std::vector<McVersion>& all,
     return out;
 }
 
+bool legacy_fabric_version(const std::string& mc) {
+    static const char* const k[] = {"1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.2", "1.7.10", "1.8",
+                                    "1.8.9", "1.9.4", "1.10.2", "1.11.2", "1.12.2", "1.13.2"};
+    for (const char* v : k)
+        if (mc == v) return true;
+    return false;
+}
+
 bool fabric_possible(const std::string& mc, const std::string& type) {
     if (type == "snapshot") return true;  // bazı snapshot'larda var; meta sunucusu söyler
-    return type == "release" && version_cmp(mc, kMinFabricMc) >= 0;
+    return type == "release" && (version_cmp(mc, kMinFabricMc) >= 0 || legacy_fabric_version(mc));
+}
+
+bool quilt_possible(const std::string& mc, const std::string& type) {
+    return (type == "snapshot" || type == "release") && version_cmp(mc, kMinFabricMc) >= 0;
+}
+
+namespace {
+bool uses_legacy_fabric(const std::string& loader, const std::string& mc) {
+    return normalize_loader(loader) == "fabric" && version_cmp(mc, kMinFabricMc) < 0 && legacy_fabric_version(mc);
+}
+} // namespace
+
+std::string loader_meta_url(const std::string& loader, const std::string& mc) {
+    if (normalize_loader(loader) == "quilt") return "https://meta.quiltmc.org/v3/versions/loader/";
+    if (uses_legacy_fabric(loader, mc)) return "https://meta.legacyfabric.net/v2/versions/loader/";
+    return "https://meta.fabricmc.net/v2/versions/loader/";
+}
+
+std::string loader_default_maven(const std::string& loader, const std::string& mc) {
+    if (uses_legacy_fabric(loader, mc)) return "https://maven.legacyfabric.net/";
+    return "https://maven.fabricmc.net/";
+}
+
+std::string modrinth_loaders(const std::string& loader, const std::string& mc) {
+    if (normalize_loader(loader) == "quilt") return "[\"quilt\",\"fabric\"]";
+    if (uses_legacy_fabric(loader, mc)) return "[\"legacy-fabric\"]";
+    return "[\"fabric\"]";
 }
 
 std::string normalize_loader(const std::string& l) { return l == "quilt" || l == "vanilla" ? l : "fabric"; }
+
+EngineTier engine_tier(const std::string& id) {
+    // Mod tarafındaki Adapters.forVersion ile aynı tutulmalı. Ön sürüm ekleri ("-rc1", "-pre2") yok sayılır.
+    const std::string mc = id.substr(0, id.find_first_of("-+ "));
+    if (mc.empty() || mc.find_first_not_of("0123456789.") != std::string::npos) return EngineTier::None;  // 25w14a, b1.7.3
+    if (mc == "1.21.4" || mc == "1.21.7" || mc == "1.21.8" || mc == "1.21.11" || mc == "26.4" || mc.rfind("26.4.", 0) == 0)
+        return EngineTier::Full;
+    if (version_cmp(mc, kMinFabricMc) >= 0 || legacy_fabric_version(mc)) return EngineTier::Lite;
+    return EngineTier::None;
+}
+
+bool engine_supports(const std::string& mc) { return engine_tier(mc) != EngineTier::None; }
+bool engine_full(const std::string& mc) { return engine_tier(mc) == EngineTier::Full; }
+
+std::string engine_java_component(const std::string& mc, const std::string& loader, const std::string& component) {
+    if (normalize_loader(loader) == "vanilla" || !engine_supports(mc)) return component;
+    const int have = adoptium_feature(component);
+    return have != 0 && have < 21 ? "java-runtime-delta" : component;
+}
 
 std::string native_classifier(const Json& lib, HostOs os) {
     const Json& n = lib["natives"];
@@ -424,7 +479,7 @@ bool version_install(const fs::path& mcDir, const std::string& mc, const std::st
         return false;
     }
     const std::string ld = normalize_loader(loader);
-    if (ld != "vanilla" && !fabric_possible(mc, v->type)) {
+    if (ld != "vanilla" && !(ld == "quilt" ? quilt_possible(mc, v->type) : fabric_possible(mc, v->type))) {
         err = std::string(ld == "quilt" ? "Quilt" : "Fabric") + " bu surumu desteklemiyor: " + mc + " (Saf secin)";
         return false;
     }
@@ -432,6 +487,9 @@ bool version_install(const fs::path& mcDir, const std::string& mc, const std::st
     if (!install_vanilla(mcDir, *v, job, vj, err, gameDir)) return false;
     // Mojang eski sürümlere de javaVersion ekledi (1.16.5 ve öncesi: jre-legacy = Java 8).
     if (!install_runtime(mcDir, vj["javaVersion"]["component"].str("java-runtime-delta"), job, err)) return false;
+    // v7.2: HybridEngine'li profil Java 21 ister (1.20.4 ve öncesi Mojang'a göre 8/16/17 kullanır).
+    const std::string heJava = engine_java_component(mc, ld, vj["javaVersion"]["component"].str("java-runtime-delta"));
+    if (heJava != vj["javaVersion"]["component"].str("java-runtime-delta") && !install_runtime(mcDir, heJava, job, err)) return false;
     const std::string id = profile_id(ld, mc);
     if (ld == "vanilla") {
         // İnce profil: her şey Mojang sürümünden miras; kendi klasörü (natives, mods) ve sabit kimliği olur.

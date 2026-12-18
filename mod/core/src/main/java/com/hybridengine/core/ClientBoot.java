@@ -16,7 +16,7 @@ public final class ClientBoot implements ClientModInitializer {
     public void onInitializeClient() {
         String a = Adapters.id();
         if (a == null) {
-            LOG.warn("HybridEngine {} bu Minecraft surumunu desteklemiyor: {} (desteklenen: 1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4)",
+            LOG.warn("HybridEngine {} bu Minecraft surumunu desteklemiyor: {} (Fabric 1.14+, Legacy Fabric 1.3.2-1.13.2)",
                     Version.MOD, Adapters.minecraft());
             return;
         }
@@ -30,6 +30,7 @@ public final class ClientBoot implements ClientModInitializer {
             case Adapters.V1_21_8 -> new String[] {"com.hybridengine.HybridEngineClient", "com.hybridengine.render.RenderScale"};
             case Adapters.V1_21_4 -> new String[] {"com.hybridengine.v1_21_4.Client"};
             case Adapters.V1_21_11 -> new String[] {"com.hybridengine.v1_21_11.Client"};
+            case Adapters.LITE -> new String[] {"com.hybridengine.lite.LiteClient"};
             default -> new String[] {"com.hybridengine.v26_4.Client"};
         };
         for (String cls : entries) {

@@ -63,6 +63,19 @@ int main() {
     miss = evaluate_mods(p);
     check(miss.empty() && p.mods[0].problem.empty() && p.mods[1].problem.empty(), "profil bağımlılıkları sağlar");
 
+    // v7.2: HybridEngine ("minecraft": "*") her sürüme uyar; olay API'si önerilir ama yoksa HybridEngine kapanmaz.
+    ModPlan he = plan_mods({mod("hybridengine", "*", {})}, {"1.16.5"}, "1.16.5", "fabric", false);
+    std::vector<std::string> heMiss = evaluate_mods(he);
+    check(he.mods[0].problem.empty() && heMiss.size() == 1 && heMiss[0] == "fabric-api", "HybridEngine 1.16.5: fabric-api istenir, mod acik");
+    ModPlan he189 = plan_mods({mod("hybridengine", "*", {})}, {"1.8.9"}, "1.8.9", "fabric", false);
+    heMiss = evaluate_mods(he189);
+    check(he189.mods[0].problem.empty() && heMiss.size() == 1 && heMiss[0] == "legacy-fabric-api", "HybridEngine 1.8.9: legacy-fabric-api");
+    he189.profileIds = {"legacy-fabric-api"};
+    check(evaluate_mods(he189).empty(), "API profilde varsa indirilmez");
+    check(engine_event_api("fabric", "1.13.2").empty() && engine_event_api("vanilla", "1.20.1").empty() &&
+              engine_event_api("quilt", "1.20.1") == "fabric-api",
+          "olay API'si: 1.13.2 Legacy yok, saf yok, Quilt fabric-api");
+
     ModPlan keep = plan_mods({mod("x", ">=1.21", {})}, {"26.4", "1.21.7"}, "", "fabric", true);
     check(keep.mc == "1.21.7", "seçili sürüm hepsine uyuyorsa korunur");
     ModPlan up = plan_mods({mod("y", ">=26.1", {})}, {"26.4", "26.1", "1.21.7"}, "", "fabric", true);

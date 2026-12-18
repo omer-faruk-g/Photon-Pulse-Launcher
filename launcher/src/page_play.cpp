@@ -42,20 +42,25 @@ void proto_combo(App& a) {
 }
 
 // Sürüm seçici: kurulum profili (HybridEngine 1.21.7) + Mojang listesindeki TÜM sürümler (v7.2: en eski alfadan en yeniye).
-// HybridEngine yalnız engine_supports() sürümlerinde; diğerleri HybridEngine'siz (Fabric/Quilt ya da saf) açılır.
+// v7.2: HybridEngine tam (1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4) ya da Lite (diğer Fabric 1.14+ ve Legacy Fabric
+// 1.3.2-1.13.2 sürümleri); Fabric'i olmayan sürümler saf (vanilla) açılır.
 void select_mc(App& a, const McVersion& v) {
     a.cfg.selMc = v.id;
     if (!fabric_possible(v.id, v.type)) a.cfg.selLoader = "vanilla";  // Fabric yok: saf Minecraft
+    else if (a.cfg.selLoader == "quilt" && !quilt_possible(v.id, v.type)) a.cfg.selLoader = "fabric";  // Legacy Fabric
+    else if (a.cfg.selLoader == "vanilla" && engine_supports(v.id) && !a.cfg.catLegacy) a.cfg.selLoader = "fabric";
     config_save(a.cfg);
     const bool he = !a.cfg.catLegacy && engine_supports(v.id) && a.cfg.selLoader != "vanilla";
-    a.add("Sürüm: " + v.id + " (" + a.cfg.selLoader + (he ? ", HybridEngine)" : ", HybridEngine'siz)"));
+    const char* tier = engine_full(v.id) ? ", HybridEngine)" : ", HybridEngine Lite)";
+    const char* ld = a.cfg.selLoader == "fabric" && version_cmp(v.id, kMinFabricMc) < 0 ? "Legacy Fabric" : a.cfg.selLoader.c_str();
+    a.add("Sürüm: " + v.id + " (" + ld + (he ? tier : ", HybridEngine'siz)"));
 }
 
 void version_combo(App& a) {
     const std::string homeLabel = std::string(kHomeMc) + (a.cfg.catLegacy ? " (HybridEngine)" : "");
     std::string cur = a.cfg.selMc.empty() ? homeLabel : a.cfg.selMc;
     if (!a.cfg.selMc.empty() && !a.cfg.catLegacy && engine_supports(a.cfg.selMc) && a.cfg.selLoader != "vanilla")
-        cur += "  (HybridEngine)";
+        cur += engine_full(a.cfg.selMc) ? "  (HybridEngine)" : "  (HybridEngine Lite)";
     ImGui::SetNextItemWidth(kCtrlW - 170);
     ImGui::SetNextWindowSizeConstraints(ImVec2(380, 0), ImVec2(560, 460));
     if (ImGui::BeginCombo("##surum", cur.c_str(), ImGuiComboFlags_HeightLargest)) {
@@ -87,7 +92,8 @@ void version_combo(App& a) {
                 if (v.type == "snapshot") label += std::string("   ") + T("snapshot");
                 else if (v.type == "old_beta") label += std::string("   ") + T("beta");
                 else if (v.type == "old_alpha") label += std::string("   ") + T("alfa");
-                if (engine_supports(v.id)) label += "   HybridEngine";
+                if (engine_full(v.id)) label += "   HybridEngine";
+                else if (engine_supports(v.id) && v.type == "release") label += "   HybridEngine Lite";
                 ImGui::PushID(i);
                 if (ImGui::Selectable(label.c_str(), a.cfg.selMc == v.id) && a.cfg.selMc != v.id) select_mc(a, v);
                 ImGui::PopID();
@@ -97,12 +103,16 @@ void version_combo(App& a) {
     ImGui::SameLine();
     const std::string type = a.mc_type(a.cfg.selMc);
     const bool fabricOk = !a.cfg.selMc.empty() && fabric_possible(a.cfg.selMc, type);
+    const bool quiltOk = !a.cfg.selMc.empty() && quilt_possible(a.cfg.selMc, type);
+    const bool legacyFabric = fabricOk && version_cmp(a.cfg.selMc, kMinFabricMc) < 0;
     ImGui::BeginDisabled(a.cfg.selMc.empty());
     int ld = a.cfg.selLoader == "quilt" ? 1 : a.cfg.selLoader == "vanilla" ? 2 : 0;
     const int before = ld;
     ImGui::BeginDisabled(!fabricOk);
-    ImGui::RadioButton(T("Fabric"), &ld, 0);
+    ImGui::RadioButton(legacyFabric ? T("Legacy Fabric") : T("Fabric"), &ld, 0);
+    ImGui::EndDisabled();
     ImGui::SameLine();
+    ImGui::BeginDisabled(!quiltOk);
     ImGui::RadioButton(T("Quilt"), &ld, 1);
     ImGui::EndDisabled();
     ImGui::SameLine();
@@ -117,12 +127,17 @@ void version_combo(App& a) {
         hint(T("Bu kategori kurulum profilini kullanır: HybridEngine 1.21.7'de modpack ile gelir. Diğer sürümler HybridEngine olmadan açılır."));
     } else if (noEngine) {
         ImGui::PushStyleColor(ImGuiCol_Text, kWarn);
-        ImGui::TextWrapped("%s", fabricOk ? T("Bu sürümde HybridEngine yok: oyun HybridEngine olmadan açılır (FPS özellikleri, HUD ve analiz kapalı).")
-                                          : T("Bu sürümde HybridEngine ve Fabric yok: saf (vanilla) Minecraft olarak açılır."));
+        ImGui::TextWrapped("%s", engine_supports(a.cfg.selMc) && fabricOk
+                                     ? T("Saf seçildi: oyun HybridEngine olmadan açılır. HybridEngine için Fabric seç.")
+                                     : T("Bu sürüm için Fabric ya da Legacy Fabric yok: saf (vanilla) Minecraft olarak açılır. Launcher'ın Java ayarları (G1, bellek) yine uygulanır."));
         ImGui::PopStyleColor();
-        hint(T("HybridEngine 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4 sürümlerinde çalışır. Oyun dosyaları ve gereken Java ilk OYNA'da indirilir."));
+        hint(T("HybridEngine tam sürüm: 1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4. HybridEngine Lite: diğer tüm 1.14+ sürümleri ve Legacy Fabric ile 1.3.2, 1.4.7, 1.5.2, 1.6.4, 1.7.2, 1.7.10, 1.8, 1.8.9, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2."));
+    } else if (!a.cfg.selMc.empty() && !engine_full(a.cfg.selMc)) {
+        hint(T("HybridEngine Lite: C++ motoru (işletim sistemi ayarları), FPS/CPS/ping HUD'u, kısa komutlar, Mod FPS Analizi ve kart tuşu. Render ölçeği, kare üretimi, Hi-Z ve oyuncu LOD yalnızca tam sürümlerde (1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4). Oyun Java 21 ile açılır."));
+        if (legacyFabric)
+            hint(T("1.14 öncesi sürümler Legacy Fabric ile açılır. HUD 1.6.4 - 1.12.2 arasında var, kısa komutlar ve ping bu sürümlerde yok."));
     } else {
-        hint(T("HybridEngine bu kategoride 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4 sürümlerinde çalışır. Yeni bir sürümün oyun dosyaları ve Java'sı ilk OYNA'da indirilir."));
+        hint(T("HybridEngine bu kategoride her sürümde çalışır: 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4'te tam, diğerlerinde Lite. Yeni bir sürümün oyun dosyaları ve Java'sı ilk OYNA'da indirilir."));
     }
     const std::string mc = a.cfg.selMc.empty() ? std::string(kHomeMc) : a.cfg.selMc;
     if (!a.cfg.catLegacy && !noEngine && engine_vulkan_default(mc))
