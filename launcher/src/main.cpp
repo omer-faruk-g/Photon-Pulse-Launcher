@@ -36,6 +36,7 @@ App* g_app = nullptr;
 void on_drop(GLFWwindow*, int count, const char** paths) {
     if (!g_app || count < 1) return;
     if (g_app->guard.visible) return guard_drop(*g_app, paths[0]);  // v6.3: Güvenlik sekmesi tarama hedefi
+    if (import_try_drop(*g_app, paths[0])) return;                  // v7.4: .mrpack / CurseForge .zip -> İçe aktar
     std::snprintf(g_app->skin.pathBuf, sizeof(g_app->skin.pathBuf), "%s", paths[0]);
     std::string err;
     g_app->skin.status = g_app->skin.load_png(paths[0], err) ? std::string("Yüklendi: ") + paths[0] : err;

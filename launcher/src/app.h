@@ -658,6 +658,12 @@ void guard_drop(App& a, const char* path);  // Güvenlik sayfası açıkken penc
 // v4.1 Katalog Pazarı
 void page_market(App& a);                                // page_market.cpp
 void packwiz_open(App& a, const std::string& catId);    // ui_packwiz.cpp: "Katalog için Paketle"
-void packwiz_popup(App& a);                              // kategori çubuğu her karede çağırır  // kapanışta: paylaşım eşlemesini sil, duyuruyu kaldır
+void packwiz_popup(App& a);                              // kategori çubuğu her karede çağırır
+// v7.4 içe aktarma (ui_import.cpp)
+void import_pick_file(App& a);                 // dosya seçici -> paket özeti
+bool import_try_drop(App& a, const char* path); // pencereye bırakılan .mrpack/.zip (değilse false)
+void import_open_migrate(App& a);              // başka launcher'lardan taşıma listesi
+void import_popup(App& a);                     // her kare (kategori çubuğu çağırır)
+void import_card(App& a);                      // Katalog Pazarı: İçe aktar kartı  // kapanışta: paylaşım eşlemesini sil, duyuruyu kaldır
 
 } // namespace hl

@@ -182,6 +182,14 @@ void category_bar(App& a) {
     if (fx::button("##katmrpack", ImVec2(34, 34), false, Icon::Download)) export_mrpack(a);
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", T(".mrpack Dışa Aktar: seçili kategoriyi Zalith ya da PojavLauncher (Android) için paketler"));
+    ImGui::SameLine();
+    if (fx::button("##katimport", ImVec2(34, 34), false, Icon::Folder)) ImGui::OpenPopup("##katimpmenu");
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("İçe aktar: .mrpack, CurseForge .zip ya da başka launcher'dan taşı"));
+    if (ImGui::BeginPopup("##katimpmenu")) {
+        if (ImGui::MenuItem(T("Modpack dosyası (.mrpack / .zip)"))) import_pick_file(a);
+        if (ImGui::MenuItem(T("Başka launcher'dan taşı (Prism, CurseForge, Modrinth App, resmi)"))) import_open_migrate(a);
+        ImGui::EndPopup();
+    }
     ImGui::PopStyleVar();
 
     static std::string ctxId;
@@ -209,6 +217,7 @@ void category_bar(App& a) {
     edit_popup(a);
     remove_popup(a);
     packwiz_popup(a);
+    import_popup(a);
     if (a.watch.running() > 0) ImGui::TextDisabled("%s", T("Oyun açıkken kategori değiştirilemez."));
 }
 

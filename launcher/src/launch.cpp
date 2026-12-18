@@ -268,6 +268,7 @@ bool config_load(Config& c, std::string& err) {
     c.selLoader  = normalize_loader(j["selLoader"].str("fabric"));
     c.autoVersion = !(j["autoVersion"].type == Json::Bool && !j["autoVersion"].b);
     c.msClientId = j["msClientId"].str();
+    c.cfApiKey = j["cfApiKey"].str();
     c.language   = j["language"].str("tr");
     const Json& vt = j["askVirusTotal"];
     c.askVirusTotal = !(vt.type == Json::Bool && !vt.b);  // yalnızca açık false kapatır
@@ -365,6 +366,7 @@ bool config_save(const Config& cur) {
     s += "  \"selLoader\": \"" + json_escape(c.selLoader) + "\",\n";
     s += std::string("  \"autoVersion\": ") + (c.autoVersion ? "true" : "false") + ",\n";
     s += "  \"msClientId\": \"" + json_escape(c.msClientId) + "\",\n";
+    s += "  \"cfApiKey\": \"" + json_escape(c.cfApiKey) + "\",\n";
     s += "  \"language\": \"" + json_escape(c.language) + "\",\n";
     s += std::string("  \"askVirusTotal\": ") + (c.askVirusTotal ? "true" : "false") + ",\n";
     s += "  \"accent\": \"" + json_escape(c.accent) + "\",\n";

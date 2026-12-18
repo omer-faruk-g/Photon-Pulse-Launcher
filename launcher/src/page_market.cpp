@@ -330,6 +330,7 @@ void page_market(App& a) {
     }
     if (!g_m.job.busy() && ImGui::GetTime() - g_m.fetchedAt > kRefreshSec) fetch_index(a);
     pending_card(a);
+    import_card(a);  // v7.4: .mrpack / CurseForge / Prism içe aktarma + başka launcher'dan taşıma
     filters(a);
     if (g_m.job.busy() && !g_m.loaded) ImGui::TextDisabled("%s", T("Katalog yükleniyor..."));
     if (!g_m.err.empty()) ImGui::TextColored(kWarn, "%s %s", T("Katalog alınamadı:"), g_m.err.c_str());

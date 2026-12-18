@@ -30,7 +30,8 @@ struct Config {
     std::string selLoader = "fabric";  // fabric | quilt | vanilla (v7.2: saf) | forge | neoforge (v7.4, HybridEngine'siz)
     std::string selLoaderVer;          // v7.4: Forge/NeoForge sürümü (boş: önerilen); kategoriyle saklanır
     bool        autoVersion = true;    // mod klasöründeki modlara göre sürümü otomatik seç
-    std::string msClientId;            // Microsoft girişi için Azure uygulama kimliği (boşsa Microsoft hesabı kapalı)
+    std::string msClientId;            // Microsoft girişi için Azure uygulama kimliği; v7.4: boşsa PPL'in gömülü kimliği
+    std::string cfApiKey;              // v7.4 CurseForge API anahtarı (isteğe bağlı; boşsa gömülü ya da herkese açık yol)
     std::string language = "tr";       // arayüz dili (Google çeviri önbelleği: <gameDir>/hybridengine/language/<dil>.bin)
     // v3.2 VirusTotal köprüsü: Modrinth'te doğrulanmamış mod için soru. "Hayır" yanıtı false olarak kaydedilir.
     bool        askVirusTotal = true;

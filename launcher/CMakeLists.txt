@@ -49,7 +49,7 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/perf_args.cpp src/modpack.c
   src/guard.cpp src/quarantine.cpp src/page_guard.cpp src/page_lan.cpp src/ui_hero.cpp src/ui_sidepanel.cpp src/gfx_profile.cpp src/page_profile.cpp
   src/updater.cpp src/page_update.cpp
   src/music_core.cpp src/music.cpp src/miniaudio_impl.c src/media.cpp src/music_link.cpp src/page_music.cpp
-  src/zipread.cpp src/loader_forge.cpp src/modpack_import.cpp)
+  src/zipread.cpp src/loader_forge.cpp src/modpack_import.cpp src/ui_import.cpp)
 # v5.0: Vulkan yoklaması native motorla aynı kod (loader dinamik yüklenir, Vulkan bağlantı bağımlılığı yok).
 set(GFX_NATIVE ../native/src/gfx/vk_loader.cpp ../native/src/gfx/vk_backend.cpp ../native/src/gfx/gl_backend.cpp
   ../native/src/gfx/backend_router.cpp)
@@ -74,7 +74,7 @@ target_compile_options(HybridLauncher PRIVATE -O2 -Wall -Wextra)
 target_link_libraries(HybridLauncher PRIVATE imgui)
 if(WIN32)
   target_link_options(HybridLauncher PRIVATE -static -s)
-  target_link_libraries(HybridLauncher PRIVATE shell32 winhttp crypt32 bcrypt ws2_32 iphlpapi advapi32)  # bekçi, HTTPS, DPAPI, RNG, LAN
+  target_link_libraries(HybridLauncher PRIVATE shell32 winhttp crypt32 bcrypt ws2_32 iphlpapi advapi32 comdlg32)  # bekçi, HTTPS, DPAPI, RNG, LAN
 elseif(APPLE)
   # v7.0 macOS: GLFW Cocoa arka ucu (Cocoa, IOKit, CoreFoundation glfw hedefinden gelir). libc++ sistemde.
   # Universal paket tools/build_launcher_macos.sh ile: her mimari ayrı derlenir, lipo ile birleşir, .app oluşur.
