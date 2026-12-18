@@ -15,6 +15,8 @@ import net.fabricmc.loader.api.FabricLoader;
  */
 public final class HudConfig {
     public final boolean fps, cps, ping, zoom;
+    /** v7.4 tuş göstergesi: CPS sayacının mixin'ine de ihtiyaç duyar (LMB/RMB tık sayısı). */
+    public final boolean keys;
     public final String zoomKeyName;
     /** GLFW tuş kodu; fare düğmesi -(düğme + 1). */
     public final int zoomKey;
@@ -27,6 +29,7 @@ public final class HudConfig {
         cps = "true".equalsIgnoreCase(p.getProperty("hud.cps", "false").trim());
         ping = "true".equalsIgnoreCase(p.getProperty("hud.ping", "false").trim());
         zoom = "true".equalsIgnoreCase(p.getProperty("hud.zoom", "false").trim());
+        keys = "true".equalsIgnoreCase(p.getProperty("hud.keys", "false").trim());
         String k = p.getProperty("hud.zoomKey", "C").trim().toUpperCase(Locale.ROOT);
         int code = keyCode(k);
         if (code == Integer.MIN_VALUE) {

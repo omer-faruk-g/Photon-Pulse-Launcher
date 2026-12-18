@@ -36,6 +36,11 @@ public final class PvpHud {
             HudElementRegistry.addLast(ResourceLocation.fromNamespaceAndPath("hybridengine", "pvp"), PvpHud::render);
     }
 
+    /** v7.4: ana bloğun altında bu sınıfın kullandığı satır sayısı (ExtraHud otomatik konumları için). */
+    public static int lineCount() {
+        return (cps ? 1 : 0) + (ping && !pingText.isEmpty() ? 1 : 0);
+    }
+
     private static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getDebugOverlay().showDebugScreen()) return;  // F3 sağ sütunuyla çakışmasın
@@ -45,12 +50,12 @@ public final class PvpHud {
             refresh(mc);
         }
         frames++;
-        int y = HybridEngineClient.hudNextY;
+        int y = HybridEngineClient.hudNextY, x = HybridEngineClient.hudX;
         if (cps) {
-            g.drawString(mc.font, cpsText, 4, y, COLOR, true);
+            g.drawString(mc.font, cpsText, x, y, COLOR, true);
             y += 10;
         }
-        if (ping && !pingText.isEmpty()) g.drawString(mc.font, pingText, 4, y, COLOR, true);
+        if (ping && !pingText.isEmpty()) g.drawString(mc.font, pingText, x, y, COLOR, true);
     }
 
     private static void refresh(Minecraft mc) {

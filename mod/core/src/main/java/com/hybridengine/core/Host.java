@@ -61,4 +61,19 @@ public interface Host {
 
     /** v5.0: FeatureGate kararı (izin verilen bitler). Render thread'inden ya da yoklama thread'inden çağrılabilir. */
     default void gfxApplied(int allowed) {}
+
+    /** v7.4 HUD: oyuncu konumu {x, y, z}; dünya yoksa ya da adaptör desteklemiyorsa null. */
+    default double[] position() {
+        return null;
+    }
+
+    /** v7.4 HUD: oyuncunun yaw açısı (derece); bilinmiyorsa NaN. */
+    default float yaw() {
+        return Float.NaN;
+    }
+
+    /** v7.4 HUD: dünyanın gün zamanı (tik, toplam); bilinmiyorsa -1. */
+    default long dayTime() {
+        return -1;
+    }
 }

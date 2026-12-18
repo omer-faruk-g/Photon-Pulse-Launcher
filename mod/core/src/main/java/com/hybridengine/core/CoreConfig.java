@@ -28,11 +28,14 @@ public final class CoreConfig {
     /** v7.1 yerleşik grafik motoru: auto | hybridvk | opengl (launcher "Yerleşik Grafik Motoru" seçimi). */
     public final String gfxEngine;
     public final Path dir;
+    /** v7.4 genişletilmiş HUD modülleri ve konumları. */
+    public final HudLayout hud;
 
     private static CoreConfig instance;
 
     private CoreConfig(Path dir, Properties p) {
         this.dir = dir;
+        hud = HudLayout.from(p);
         int n = parseInt(p.getProperty("quick.count", "0"), 0);
         for (int i = 1; i <= Math.min(n, 9); i++) {
             String k = p.getProperty("quick." + i + ".key", "").trim();

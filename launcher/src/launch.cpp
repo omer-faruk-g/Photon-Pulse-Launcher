@@ -329,6 +329,10 @@ bool config_load(Config& c, std::string& err) {
     c.hudCps  = flag("hudCps", false);
     c.hudPing = flag("hudPing", false);
     c.hudZoom = flag("hudZoom", false);
+    for (const Json& h : j["hudExtra"].a)
+        if (hud_extra_valid(h.str()) && std::find(c.hudExtra.begin(), c.hudExtra.end(), h.str()) == c.hudExtra.end()) c.hudExtra.push_back(h.str());
+    c.hudEditKey = j["hudEditKey"].str("RIGHT_SHIFT");
+    if (!valid_zoom_key(c.hudEditKey) && c.hudEditKey != "RIGHT_SHIFT") c.hudEditKey = "RIGHT_SHIFT";
     c.zoomKey = j["zoomKey"].str("C");
     for (auto& ch : c.zoomKey) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
     if (!valid_zoom_key(c.zoomKey)) c.zoomKey = "C";
@@ -409,6 +413,10 @@ bool config_save(const Config& cur) {
     s += std::string("  \"hudCps\": ") + b(c.hudCps) + ",\n";
     s += std::string("  \"hudPing\": ") + b(c.hudPing) + ",\n";
     s += std::string("  \"hudZoom\": ") + b(c.hudZoom) + ",\n";
+    s += "  \"hudExtra\": [";
+    for (std::size_t i = 0; i < c.hudExtra.size(); ++i) s += std::string(i ? ", " : "") + "\"" + json_escape(c.hudExtra[i]) + "\"";
+    s += "],\n";
+    s += "  \"hudEditKey\": \"" + json_escape(c.hudEditKey) + "\",\n";
     s += "  \"zoomKey\": \"" + json_escape(c.zoomKey) + "\",\n";
     char zf[32];
     std::snprintf(zf, sizeof(zf), "%.2f", c.zoomFactor);
@@ -434,6 +442,14 @@ bool valid_zoom_key(const std::string& k) {
                                   "TAB", "CAPS_LOCK", "GRAVE_ACCENT", "MOUSE3", "MOUSE4", "MOUSE5"};
     for (const char* n : named)
         if (k == n) return true;
+    return false;
+}
+
+const char* const kHudExtraIds[9] = {"coords", "dir", "clock", "day", "speed", "mem", "armor", "potions", "keys"};
+
+bool hud_extra_valid(const std::string& id) {
+    for (const char* k : kHudExtraIds)
+        if (id == k) return true;
     return false;
 }
 

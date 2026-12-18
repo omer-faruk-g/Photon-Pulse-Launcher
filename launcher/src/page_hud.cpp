@@ -2,6 +2,9 @@
 // Seçimler launcher.json'a kaydedilir; OYNA'da (yalnızca HybridEngine profili) hybridengine.properties'e hud.* olarak
 // yazılır. Mod bu anahtarları mixin aşamasında okur: kapalı modülün mixin'i hiç uygulanmaz, sınıfı yüklenmez.
 #include "app.h"
+
+#include <algorithm>
+#include <cstring>
 #include "quickplay.h"
 
 namespace hl {
@@ -25,6 +28,12 @@ void write_hud_props(App& a) {
     bool dirty = false;
     for (const auto& [k, v] : want)
         if (a.eng.get(k, "") != v) a.eng.set(k, v), dirty = true;
+    for (const char* id : kHudExtraIds) {  // v7.4 genişletilmiş HUD (konumları oyun içi düzenleyici yazar, burada dokunulmaz)
+        const bool on = std::find(a.cfg.hudExtra.begin(), a.cfg.hudExtra.end(), id) != a.cfg.hudExtra.end();
+        const std::string k = std::string("hud.") + id, v = on ? "true" : "false";
+        if (a.eng.get(k, "") != v) a.eng.set(k, v), dirty = true;
+    }
+    if (a.eng.get("hud.editKey", "") != a.cfg.hudEditKey) a.eng.set("hud.editKey", a.cfg.hudEditKey), dirty = true;
     for (const auto& [k, v] : music_props(a))  // v7.3 Müzik Merkezi: oyun içi kutu, kısayollar, köprü portu/anahtarı
         if (a.eng.get(k, "") != v) a.eng.set(k, v), dirty = true;
     for (const auto& [k, v] : quick_props(a.cfg.quick, a.cfg.analysis))  // v4.0 kısa komutlar + Mod FPS Analizi
@@ -38,6 +47,7 @@ void write_hud_props(App& a) {
     if (a.cfg.hudCps) on += " CPS";
     if (a.cfg.hudPing) on += " Ping";
     if (a.cfg.hudZoom) on += " Zoom(" + a.cfg.zoomKey + ")";
+    for (const auto& id : a.cfg.hudExtra) on += " " + id;
     a.add("HUD modülleri:" + (on.empty() ? std::string(" hepsi kapalı") : on));
 }
 
@@ -58,6 +68,38 @@ void hud_card(App& a) {
     changed |= ImGui::Checkbox(T("Mod FPS Analizi"), &a.cfg.analysis);  // v4.0: sonuç Ayarlar > Performans
     ImGui::SameLine(0, 28);
     changed |= ImGui::Checkbox(T("Grafik Motoru"), &a.cfg.hudBackend);  // v5.0: "Backend: Vulkan" satırı
+    {  // v7.4 genişletilmiş HUD: metin + grafik modülleri, oyun içinde sürükle-bırak
+        ImGui::Spacing();
+        ImGui::TextDisabled("%s", T("Ek modüller"));
+        const char* names[9] = {T("Koordinat"), T("Yön"), T("Saat"), T("Oyun günü"), T("Hız"), T("RAM"),
+                                T("Zırh durumu"), T("İksir süreleri"), T("Tuş göstergesi")};
+        for (int i = 0; i < 9; ++i) {
+            auto it = std::find(a.cfg.hudExtra.begin(), a.cfg.hudExtra.end(), kHudExtraIds[i]);
+            bool on = it != a.cfg.hudExtra.end();
+            if (i % 5) ImGui::SameLine(0, 28);
+            if (ImGui::Checkbox((std::string(names[i]) + "##hx" + std::to_string(i)).c_str(), &on)) {
+                if (on) a.cfg.hudExtra.push_back(kHudExtraIds[i]);
+                else a.cfg.hudExtra.erase(it);
+                changed = true;
+            }
+        }
+        row(T("Düzenleyici tuşu"));
+        static char ek[24] = {0};
+        static std::string ekShown;
+        if (ekShown != a.cfg.hudEditKey) std::snprintf(ek, sizeof(ek), "%s", a.cfg.hudEditKey.c_str()), ekShown = a.cfg.hudEditKey;
+        ImGui::SetNextItemWidth(140);
+        ImGui::InputText("##hudeditkey", ek, sizeof(ek), ImGuiInputTextFlags_CharsUppercase | ImGuiInputTextFlags_CharsNoBlank);
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            if (valid_zoom_key(ek) && std::strncmp(ek, "MOUSE", 5) != 0) {
+                a.cfg.hudEditKey = ek;
+                changed = true;
+            } else {
+                a.add(std::string("Geçersiz düzenleyici tuşu: ") + ek + " (A-Z, 0-9, F1-F12, RIGHT_SHIFT ...)");
+                ekShown.clear();
+            }
+        }
+        hint(T("Oyunda bu tuşa basınca HUD düzenleyici açılır: modülleri fareyle sürükle, tekerlekle büyüt/küçült, sağ tıkla otomatik konuma al. Konumlar kaydedilir. Sürükle-bırak, zırh, iksir ve tuş göstergesi 1.21.7-1.21.8'de çalışır. Metin modülleri diğer HybridEngine sürümlerinde sol üst sütunda görünür."));
+    }
     if (a.cfg.hudZoom) {
         row(T("Zoom tuşu"));
         static char key[24] = {0};

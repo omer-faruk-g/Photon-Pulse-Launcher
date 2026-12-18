@@ -36,6 +36,17 @@ text.literal	i	c	class_2585	<init>	(Ljava/lang/String;)
 draw	i	m	class_332	method_51433	(Lnet/minecraft/class_327;Ljava/lang/String;IIIZ)
 draw	i	m	class_327	method_1720	(Lnet/minecraft/class_4587;Ljava/lang/String;FFI)
 draw	i	m	class_327	method_1720	(Ljava/lang/String;FFI)
+# v7.4 HUD metin modulleri (koordinat, yon, oyun gunu); bulunamazsa o satir cizilmez
+ent.x	i	m	class_1297	method_23317	()
+ent.x	i	f	class_1297	field_5987	D
+ent.y	i	m	class_1297	method_23318	()
+ent.y	i	f	class_1297	field_6010	D
+ent.z	i	m	class_1297	method_23321	()
+ent.z	i	f	class_1297	field_6035	D
+ent.yaw	i	m	class_1297	method_36454	()
+ent.yaw	i	f	class_1297	field_6031	F
+mc.world	i	f	class_310	field_1687	Lnet/minecraft/class_638;
+world.time	i	m	class_1937	method_8532	()
 # 26.x (Mojang adlari; 26.4'un kendi adaptoru var, bu satirlar 26.1-26.3 ve 26.5+ icin)
 mc.get	o	sm	net.minecraft.client.Minecraft	getInstance	()
 mc.window	o	m	net.minecraft.client.Minecraft	getWindow	()
@@ -63,6 +74,13 @@ mc.debugHud	o	m	net.minecraft.client.Minecraft	getDebugOverlay	()
 dbg.shown	o	m	net.minecraft.client.gui.components.DebugScreenOverlay	showDebugScreen	()
 draw	o	m	net.minecraft.client.gui.GuiGraphicsExtractor	text	(Lnet/minecraft/client/gui/Font;Ljava/lang/String;IIIZ)
 id.of	o	sm	net.minecraft.resources.Identifier	fromNamespaceAndPath	(Ljava/lang/String;Ljava/lang/String;)
+ent.x	o	m	net.minecraft.world.entity.Entity	getX	()
+ent.y	o	m	net.minecraft.world.entity.Entity	getY	()
+ent.z	o	m	net.minecraft.world.entity.Entity	getZ	()
+ent.yaw	o	m	net.minecraft.world.entity.Entity	getYRot	()
+mc.world	o	f	net.minecraft.client.Minecraft	level	Lnet/minecraft/client/multiplayer/ClientLevel;
+world.time	o	m	net.minecraft.world.level.Level	getDayTime	()
+world.time	o	m	net.minecraft.world.level.Level	getOverworldClockTime	()
 # Legacy Fabric (tools/lite_names.py gen-legacy ile uretildi)
 mc.instance	l:1.3.1	sf	net.minecraft.client.Minecraft	P	Lnet/minecraft/client/Minecraft;
 mc.font	l:1.3.1	f	net.minecraft.client.Minecraft	p	Laou;

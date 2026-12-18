@@ -71,6 +71,9 @@ struct Config {
     std::string            modsDir;            // etkin kategorinin mod bırakma klasörü (boş: <mcDir>/photonpulse/mods)
     // v5.0 grafik arka ucu (gfx_select.h): auto | vulkan | opengl, tüm kategoriler için tek ayar.
     std::string graphicsBackend = "auto";
+    // v7.4 genişletilmiş HUD (tüm kategoriler için ortak): açık modüller ve oyun içi düzenleyici tuşu (sağ Shift).
+    std::vector<std::string> hudExtra;  // coords, dir, clock, day, speed, mem, armor, potions, keys
+    std::string hudEditKey = "RIGHT_SHIFT";
     bool        hudBackend = true;  // HUD'da "Backend: Vulkan / OpenGL" satırı
     bool        autoUpdate = true;  // v6.5 otomatik güncelleme (updater.h); launcher.json "autoUpdate": false kapatır
     bool        fairPlay = false;   // v6.3 PPL Fair-Play: LAN'a açılan dünyada adil oyun kilidi (varsayılan kapalı)
@@ -99,6 +102,9 @@ int suggested_xmx_mb(long long totalMb);
 
 // zoomKey için kabul edilen adlar (mod tarafı HudConfig.keyCode ile aynı).
 bool valid_zoom_key(const std::string& k);
+// v7.4: genişletilmiş HUD modül kimlikleri (mod/core HudLayout.TEXT + GRAPHIC ile aynı sıra).
+extern const char* const kHudExtraIds[9];
+bool hud_extra_valid(const std::string& id);
 
 // Oyunun açılacağı profil: sürüm JSON'u kimliği ve oyun klasörü.
 struct LaunchTarget {

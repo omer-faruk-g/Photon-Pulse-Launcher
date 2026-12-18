@@ -323,6 +323,29 @@ public final class LiteClient implements ClientModInitializer, Host {
         return l instanceof Integer i ? i : -1;
     }
 
+    @Override
+    public double[] position() {  // v7.4 HUD (tabloda yoksa satır çizilmez)
+        Object p = names.get("mc.player", mc());
+        if (p == null) return null;
+        Object x = names.value("ent.x", p), y = names.value("ent.y", p), z = names.value("ent.z", p);
+        if (!(x instanceof Double dx) || !(y instanceof Double dy) || !(z instanceof Double dz)) return null;
+        return new double[] {dx, dy, dz};
+    }
+
+    @Override
+    public float yaw() {
+        Object p = names.get("mc.player", mc());
+        Object v = p == null ? null : names.value("ent.yaw", p);
+        return v instanceof Float f ? f : Float.NaN;
+    }
+
+    @Override
+    public long dayTime() {
+        Object w = names.get("mc.world", mc());
+        Object v = w == null ? null : names.value("world.time", w);
+        return v instanceof Long l ? l : -1;
+    }
+
     /** Test: tabloyu dışarıdan vermek için. */
     void init(LiteNames n, boolean isLegacy, Object mc, HudLines lines) {
         names = n;

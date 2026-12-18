@@ -106,6 +106,7 @@ public final class CoreTest {
         fail += com.hybridengine.lite.LiteTest.run(CoreConfig.load(dir.resolve("lite-yok")));
 
         fail += MusicLinkTest.run();  // v7.3 Müzik Merkezi köprüsü
+        fail += HudLayoutTest.run();  // v7.4 genişletilmiş HUD
         System.out.println("core: " + (fail == 0 ? "tum testler gecti" : "BASARISIZ") + " (" + fail + " hata)");
         System.exit(fail == 0 ? 0 : 1);
     

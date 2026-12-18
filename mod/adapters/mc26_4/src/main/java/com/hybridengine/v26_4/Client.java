@@ -174,4 +174,22 @@ public final class Client implements ClientModInitializer, Host {
             return -1;
         }
     }
+
+    @Override
+    public double[] position() {  // v7.4 HUD
+        var pl = Minecraft.getInstance().player;
+        return pl == null ? null : new double[] {pl.getX(), pl.getY(), pl.getZ()};
+    }
+
+    @Override
+    public float yaw() {
+        var pl = Minecraft.getInstance().player;
+        return pl == null ? Float.NaN : pl.getYRot();
+    }
+
+    @Override
+    public long dayTime() {
+        var lv = Minecraft.getInstance().level;
+        return lv == null ? -1 : lv.getOverworldClockTime();  // 26.x: gün zamanı dünya saatlerinde (world clocks)
+    }
 }

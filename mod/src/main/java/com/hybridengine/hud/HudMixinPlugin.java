@@ -34,7 +34,7 @@ public final class HudMixinPlugin implements IMixinConfigPlugin {
         if (!com.hybridengine.core.Adapters.is(com.hybridengine.core.Adapters.V1_21_8)) return false;
         HudConfig c = HudConfig.get();
         boolean on = switch (mixinClassName.substring(mixinClassName.lastIndexOf('.') + 1)) {
-            case "CpsMouseMixin" -> c.cps;
+            case "CpsMouseMixin" -> c.cps || c.keys;
             case "PingPongMixin" -> c.ping;
             case "ZoomMouseMixin", "ZoomFovMixin" -> c.zoom;
             default -> false;

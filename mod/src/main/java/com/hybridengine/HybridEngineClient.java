@@ -77,6 +77,8 @@ public final class HybridEngineClient implements ClientModInitializer {
     private static boolean hudFpsOn = true;
     /** v3.3: HybridEngine satırlarının altındaki ilk boş satır (PvpHud CPS/Ping satırlarını buradan çizer). */
     public static int hudNextY = 4;
+    /** v7.4: ana bloğun sol kenarı (düzenleyicide taşınabilir; varsayılan 4). */
+    public static int hudX = 4;
     private static boolean hudBackendOn;
     // Kare istatistikleri (native 2 s'lik pencere). Dizi bir kez ayrılır; okuma seqlock, tahsissiz.
     private static final float[] stats = new float[NativeBridge.STAT_COUNT];
@@ -136,6 +138,11 @@ public final class HybridEngineClient implements ClientModInitializer {
         hudFpsOn = hud.fps;
         hudBackendOn = com.hybridengine.core.CoreConfig.get().hudBackend;  // v5.0 "Backend: OpenGL" satırı
         if (hud.any()) PvpHud.init(hud);
+        try {  // v7.4 genişletilmiş HUD + sürükle-bırak düzenleyici (sağ Shift)
+            com.hybridengine.hud.ExtraHud.init(com.hybridengine.core.CoreConfig.get().hud, dir.resolve("hybridengine.properties"));
+        } catch (Throwable t) {
+            LOG.error("Genisletilmis HUD baslatilamadi", t);
+        }
         if (Boolean.getBoolean("hybridengine.selftest.hud")) SelfTestHud.start(hud);  // SelfTestHud.ON (sınıf yüklenmesin)
         PplAccounts.init();  // ana menü hesap butonu (yalnızca PPL ile açıldıysa)
         try {  // v7.3 Müzik Merkezi: launcher köprüsü (music.port yoksa hiçbir şey kaydedilmez)
@@ -622,22 +629,24 @@ public final class HybridEngineClient implements ClientModInitializer {
         if (f3 && !mc.options.hideGui) return;  // F1 açıkken F3 ekranı çizilmez: sade satır görünür kalır
         // 1.21.6+: renk ARGB olmalı, alfa 0 olursa metin görünmez. Motor yüklenemediyse hata metni yine görünür.
         // v3.3: FPS Sayacı kapalıysa sade satır çizilmez (Ultra Benchmark'ta sayaç her zaman görünür).
-        int y = 4;
+        int x = com.hybridengine.hud.ExtraHud.mainX(g.guiWidth()), y0 = com.hybridengine.hud.ExtraHud.mainY(g.guiHeight());
+        int y = y0;
+        hudX = x;
         if (hudFpsOn || !live || RenderScale.skyOnly) {
-            g.drawString(mc.font, hudText, 4, 4, 0xFF55FF55, true);
-            y = 14;
+            g.drawString(mc.font, hudText, x, y0, 0xFF55FF55, true);
+            y = y0 + 10;
         }
         if (hudBackendOn && com.hybridengine.core.FeatureGate.ready()) {  // metin bir kez kurulur, karede tahsis yok
-            g.drawString(mc.font, com.hybridengine.core.FeatureGate.hudLine(), 4, y, 0xFFAAAAAA, true);
+            g.drawString(mc.font, com.hybridengine.core.FeatureGate.hudLine(), x, y, 0xFFAAAAAA, true);
             y += 10;
         }
         if (live && hudDetailed) {
-            g.drawString(mc.font, hudStats, 4, y, 0xFF55FF55, true);
-            g.drawString(mc.font, hudLine2, 4, y + 10, 0xFF55FF55, true);
-            g.drawString(mc.font, hudBase, 4, y + 20, 0xFFAAAAAA, true);
+            g.drawString(mc.font, hudStats, x, y, 0xFF55FF55, true);
+            g.drawString(mc.font, hudLine2, x, y + 10, 0xFF55FF55, true);
+            g.drawString(mc.font, hudBase, x, y + 20, 0xFFAAAAAA, true);
             y += 30;
             if (FrameGen.enabled || PresentCap.active()) {
-                g.drawString(mc.font, hudLine3, 4, y, 0xFF55FFFF, true);
+                g.drawString(mc.font, hudLine3, x, y, 0xFF55FFFF, true);
                 y += 10;
             }
         }

@@ -128,6 +128,18 @@ public final class LiteNames {
         }
     }
 
+    /** v7.4: anahtar alan da olabilir, argümansız yöntem de (sürüme göre): değeri döndürür; yoksa null. */
+    public Object value(String key, Object target) {
+        Member m = member(key);
+        try {
+            if (m instanceof Field f) return f.get(target);
+            if (m instanceof Method mm) return mm.invoke(target);
+        } catch (Throwable t) {
+            return null;
+        }
+        return null;
+    }
+
     /** Yöntemi çağırır ya da kurucuyla nesne üretir; anahtar yoksa ya da hata olursa null. */
     public Object call(String key, Object target, Object... args) {
         Member m = member(key);
