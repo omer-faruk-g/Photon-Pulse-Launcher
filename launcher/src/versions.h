@@ -29,10 +29,36 @@ bool mc_is_release(const McVersion& v);
 // Seçicide gösterilecek sürümler: kararlılar her zaman, snapshot ve beta/alfa isteğe bağlı; arama metni kimlikte geçmeli.
 std::vector<const McVersion*> versions_filter(const std::vector<McVersion>& all, bool snapshots, bool old,
                                               const std::string& query, bool oldestFirst);
-// Fabric/Quilt bu sürüm için var olabilir mi (ön kestirim; kesin karar meta sunucusunda). Beta/alfa ve 1.14 öncesi: hayır.
+// Fabric/Quilt bu sürüm için var olabilir mi (ön kestirim; kesin karar meta sunucusunda). Beta/alfa: hayır.
+// v7.2: 1.14 öncesinde yalnızca Legacy Fabric'in sürümleri (legacy_fabric_version): "fabric" yükleyicisi onlarda
+// Legacy Fabric kurar (meta.legacyfabric.net). Quilt 1.14 öncesinde yok.
 bool fabric_possible(const std::string& mc, const std::string& type);
+bool quilt_possible(const std::string& mc, const std::string& type);
+// Legacy Fabric'in (ve HybridEngine Lite'ın) desteklediği 1.14 öncesi sürümler: 1.3.2 1.4.7 1.5.2 1.6.4 1.7.2 1.7.10
+// 1.8 1.8.9 1.9.4 1.10.2 1.11.2 1.12.2 1.13.2.
+bool legacy_fabric_version(const std::string& mc);
+// Fabric yükleyicisinin meta adresi (sonunda /): 1.14+ meta.fabricmc.net, Legacy Fabric sürümleri meta.legacyfabric.net,
+// Quilt meta.quiltmc.org. Kütüphanelerde url yoksa kullanılacak Maven: loader_default_maven.
+std::string loader_meta_url(const std::string& loader, const std::string& mc);
+std::string loader_default_maven(const std::string& loader, const std::string& mc);
+// Modrinth "loaders" filtresi (bağımlılık indirme): fabric -> ["fabric"], Legacy Fabric -> ["legacy-fabric"],
+// quilt -> ["quilt","fabric"].
+std::string modrinth_loaders(const std::string& loader, const std::string& mc);
 // launcher.json / kategori değeri: "quilt" | "vanilla" | (diğer her şey) "fabric".
 std::string normalize_loader(const std::string& loader);
+
+// --------------------
+// v7.2: HybridEngine katmanı (mod tarafı: com.hybridengine.core.Adapters ile aynı kural).
+//   Full: kendi adaptörü olan sürümler (1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4): tüm çizim özellikleri.
+//   Lite: diğer Fabric sürümleri (1.14+, 26.x) ve Legacy Fabric sürümleri (1.3.2-1.13.2): motor, HUD, kısa komut, analiz.
+//   None: Fabric/Legacy Fabric olmayan sürümler (1.0-1.2.5, ara sürümler, beta/alfa, haftalık snapshot'lar).
+enum class EngineTier { None, Lite, Full };
+EngineTier engine_tier(const std::string& mc);
+bool engine_supports(const std::string& mc);  // tier != None
+bool engine_full(const std::string& mc);      // tier == Full
+// HybridEngine'li profilin en düşük Java'sı 21'dir (mod Java 21 ile derlenir). Sürümün istediği bileşen daha eskiyse
+// (1.16.5 ve öncesi jre-legacy = 8, 1.17 alpha = 16, 1.18-1.20.4 gamma = 17) java-runtime-delta (21) döner.
+std::string engine_java_component(const std::string& mc, const std::string& loader, const std::string& component);
 
 // Launcher'ın kurduğu profilin kimliği ve klasör adı: "ppl-fabric-1.21.10", "ppl-vanilla-1.8.9" (sabit).
 std::string profile_id(const std::string& loader, const std::string& mc);

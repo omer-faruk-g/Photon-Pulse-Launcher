@@ -82,7 +82,20 @@ int main() {
 
     // ---- Fabric mümkün mü / yükleyici ----
     check(fabric_possible("1.14", "release") && fabric_possible("1.20.1", "release") && fabric_possible("26.4", "release"), "Fabric 1.14+");
-    check(!fabric_possible("1.12.2", "release") && !fabric_possible("1.8.9", "release"), "1.14 öncesi Fabric yok");
+    // v7.2: 1.14 öncesinde Legacy Fabric sürümleri
+    check(fabric_possible("1.12.2", "release") && fabric_possible("1.8.9", "release") && fabric_possible("1.3.2", "release") &&
+              !fabric_possible("1.12.1", "release") && !fabric_possible("1.2.5", "release") && !fabric_possible("1.0", "release"),
+          "1.14 öncesi: yalnızca Legacy Fabric sürümleri");
+    check(!quilt_possible("1.8.9", "release") && quilt_possible("1.14", "release") && quilt_possible("1.21.5", "release"), "Quilt 1.14+");
+    check(loader_meta_url("fabric", "1.8.9") == "https://meta.legacyfabric.net/v2/versions/loader/" &&
+              loader_meta_url("fabric", "1.16.5") == "https://meta.fabricmc.net/v2/versions/loader/" &&
+              loader_meta_url("quilt", "1.20.1") == "https://meta.quiltmc.org/v3/versions/loader/" &&
+              loader_default_maven("fabric", "1.12.2") == "https://maven.legacyfabric.net/" &&
+              loader_default_maven("fabric", "1.21.5") == "https://maven.fabricmc.net/",
+          "Legacy Fabric meta ve Maven adresleri");
+    check(modrinth_loaders("fabric", "1.8.9") == "[\"legacy-fabric\"]" && modrinth_loaders("fabric", "1.20.1") == "[\"fabric\"]" &&
+              modrinth_loaders("quilt", "1.20.1") == "[\"quilt\",\"fabric\"]",
+          "Modrinth yukleyici filtresi");
     check(!fabric_possible("b1.7.3", "old_beta") && !fabric_possible("rd-132211", "old_alpha"), "beta/alfa Fabric yok");
     check(normalize_loader("vanilla") == "vanilla" && normalize_loader("quilt") == "quilt" && normalize_loader("forge") == "fabric",
           "yükleyici normalleştirme");

@@ -11,6 +11,7 @@
 #include "json.h"
 #include "net.h"
 #include "secure.h"
+#include "versions.h"
 #include "sha256.h"
 #include "sha512.h"
 #include "stb_image.h"  // yalnızca zlib çözücü (uygulama skin.cpp'de)
@@ -285,7 +286,7 @@ std::string modrinth_slug(const std::string& id) {
 }
 
 bool download_dep(const std::string& id, const ModPlan& plan, const fs::path& userDir, Job& job, std::string& err) {
-    const std::string loaders = plan.loader == "quilt" ? "[\"quilt\",\"fabric\"]" : "[\"fabric\"]";
+    const std::string loaders = modrinth_loaders(plan.loader, plan.mc);
     const std::string url = "https://api.modrinth.com/v2/project/" + url_encode(modrinth_slug(id)) +
                             "/version?loaders=" + url_encode(loaders) + "&game_versions=" +
                             url_encode("[\"" + plan.mc + "\"]");
@@ -455,7 +456,21 @@ std::vector<std::string> evaluate_mods(ModPlan& plan) {
     std::vector<std::string> out;
     for (const auto& id : missing)
         if (!have.count(id)) out.push_back(id);
+    // v7.2: HybridEngine'in olay API'si (fabric.mod.json'da "recommends": yoksa mod yine açılır, yalnızca HUD/tick
+    // kapalı kalır). Yüklü değilse indirilmek üzere istenir; indirilemezse HybridEngine devre dışı bırakılmaz.
+    const std::string api = engine_event_api(plan.loader, plan.mc);
+    const bool he = std::any_of(plan.mods.begin(), plan.mods.end(),
+                                [](const ModInfo& m) { return m.problem.empty() && m.id == "hybridengine"; });
+    if (he && !api.empty() && !have.count(api) && std::find(out.begin(), out.end(), api) == out.end()) out.push_back(api);
     return out;
+}
+
+std::string engine_event_api(const std::string& loader, const std::string& mc) {
+    if (normalize_loader(loader) == "vanilla" || mc.empty()) return {};
+    if (version_cmp(mc, kMinFabricMc) >= 0) return "fabric-api";
+    // Legacy Fabric API'nin HUD olayı (rendering-api-v1) 1.6.4 - 1.12.2 arasında var.
+    if (legacy_fabric_version(mc) && version_cmp(mc, "1.6.4") >= 0 && version_cmp(mc, "1.12.2") <= 0) return "legacy-fabric-api";
+    return {};
 }
 
 ModPlan plan_mods(std::vector<ModInfo> mods, const std::vector<std::string>& candidates, const std::string& preferMc,

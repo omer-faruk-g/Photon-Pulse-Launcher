@@ -21,8 +21,16 @@ public final class CoreTest {
         check(Adapters.forVersion("1.21.11").equals(Adapters.V1_21_11), "1.21.11");
         check(Adapters.forVersion("26.4").equals(Adapters.V26_4) && Adapters.forVersion("26.4.1").equals(Adapters.V26_4)
                 && Adapters.forVersion("26.4.1-rc-1").equals(Adapters.V26_4), "26.4.x");
-        check(Adapters.forVersion("1.21.5").isEmpty() && Adapters.forVersion("1.21.10").isEmpty() && Adapters.forVersion("26.40").isEmpty()
-                && Adapters.forVersion("26.3").isEmpty(), "desteklenmeyen surumler");
+        // v7.2: tam adaptörü olmayan her Fabric (1.14+) ve Legacy Fabric sürümü Lite ile
+        check(Adapters.forVersion("1.21.5").equals(Adapters.LITE) && Adapters.forVersion("1.21.10").equals(Adapters.LITE)
+                && Adapters.forVersion("26.3").equals(Adapters.LITE) && Adapters.forVersion("1.14").equals(Adapters.LITE)
+                && Adapters.forVersion("1.16.5").equals(Adapters.LITE) && Adapters.forVersion("1.20.1-rc.1").equals(Adapters.LITE)
+                && Adapters.forVersion("1.8.9").equals(Adapters.LITE) && Adapters.forVersion("1.12.2").equals(Adapters.LITE), "Lite surumleri");
+        check(Adapters.forVersion("1.13").isEmpty() && Adapters.forVersion("1.2.5").isEmpty() && Adapters.forVersion("b1.7.3").isEmpty()
+                && Adapters.forVersion("").isEmpty() && Adapters.forVersion("1.12.1").isEmpty(), "desteklenmeyen surumler (Fabric/Legacy Fabric yok)");
+        check(Adapters.liteNamespace("1.16.5").equals("i") && Adapters.liteNamespace("1.21.11").equals("i")
+                && Adapters.liteNamespace("26.1").equals("o") && Adapters.liteNamespace("1.8.9").equals("l:1.8.9")
+                && Adapters.liteNamespace("1.13.2").equals("l:1.13.2"), "Lite ad alanlari");
 
         // v7.0 macOS Universal dylib eşlemesi (Apple Silicon "aarch64", Intel "x86_64"); Android ve Windows değişmedi.
         check("/natives/macos/libhybridengine.dylib".equals(com.hybridengine.NativeBridge.nativeResourceFor("Mac OS X", "aarch64", false))
@@ -92,6 +100,8 @@ public final class CoreTest {
                 && DisplayHz.parse("5000") == 0, "ekran Hz: gecersiz -> 0 (GLFW degeri)");
 
         fail += MusicLinkTest.run();  // v7.3 Müzik Merkezi köprüsü
+        fail += com.hybridengine.lite.LiteTest.run(CoreConfig.load(dir.resolve("lite-yok")));
+
         System.out.println("core: " + (fail == 0 ? "tum testler gecti" : "BASARISIZ") + " (" + fail + " hata)");
         System.exit(fail == 0 ? 0 : 1);
     

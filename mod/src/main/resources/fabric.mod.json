@@ -3,7 +3,7 @@
 	"id": "hybridengine",
 	"version": "${version}",
 	"name": "Hybrid Engine",
-	"description": "Photon Pulse Launcher motoru: Java -> JNI -> C++ -> LuaJIT. Tek evrensel jar: 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4 adaptorleri.",
+	"description": "Photon Pulse Launcher motoru: Java -> JNI -> C++ -> LuaJIT. Tek evrensel jar: tam adaptorler 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4; diger tum Fabric (1.14+) ve Legacy Fabric (1.3.2-1.13.2) surumlerinde HybridEngine Lite.",
 	"license": "AGPL-3.0-only",
 	"icon": "assets/hybridengine/icon.png",
 	"environment": "client",
@@ -14,8 +14,10 @@
 	},
 	"depends": {
 		"fabricloader": ">=0.16.10",
-		"minecraft": ["1.21.4", ">=1.21.7- <1.21.9-", "1.21.11", ">=26.4- <26.5-"],
-		"java": ">=21",
+		"minecraft": "*",
+		"java": ">=21"
+	},
+	"recommends": {
 		"fabric-api": "*"
 	}
 }

@@ -60,6 +60,9 @@ ModPlan plan_mods(std::vector<ModInfo> mods, const std::vector<std::string>& can
 
 // Seçili mc/loader/profileIds için problem alanlarını yeniden hesaplar. Dönüş: indirilebilecek eksik bağımlılık id'leri.
 std::vector<std::string> evaluate_mods(ModPlan& plan);
+// v7.2: HybridEngine'in bu yükleyici/sürümde kullandığı olay API'sinin mod id'si: "fabric-api" (1.14+),
+// "legacy-fabric-api" (Legacy Fabric 1.6.4 - 1.12.2) ya da "" (saf ya da API'siz Legacy sürümü).
+std::string engine_event_api(const std::string& loader, const std::string& mc);
 
 // Eksik bağımlılıkları Modrinth'ten kullanıcı mod klasörüne indirir (en çok 3 tur; indirilenler de taranır).
 bool resolve_deps(const fs::path& userDir, ModPlan& plan, Job& job, std::string& err);

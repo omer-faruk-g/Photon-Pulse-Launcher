@@ -30,11 +30,6 @@ bool same_file(const fs::path& a, const fs::path& b) {
 
 } // namespace
 
-bool engine_supports(const std::string& mc) {
-    // Mod tarafındaki adaptör listesiyle aynı tutulmalı (mod/core McAdapters).
-    return mc == "1.21.4" || mc == "1.21.7" || mc == "1.21.8" || mc == "1.21.11" || mc == "26.4";
-}
-
 const char* engine_supported_text() { return "1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4"; }
 
 bool engine_vulkan_default(const std::string& mc) { return version_cmp(mc, "26.4") >= 0; }

@@ -16,6 +16,7 @@
 #include "props.h"
 #include "secure.h"
 #include "versions.h"
+#include "engine_inst.h"
 
 namespace hl {
 namespace {
@@ -528,7 +529,11 @@ bool build_command(const Config& c, const LaunchTarget& t, const Auth& auth, std
     };
 
     argv.clear();
-    argv.push_back(find_java(c, t, j["javaVersion"]["component"].str("java-runtime-delta")));
+    // v7.2: HybridEngine (Lite dahil) Java 21 ister; Mojang'ın eski sürümler için istediği 8/16/17 yerine 21 kullanılır.
+    std::string javaComp = j["javaVersion"]["component"].str("java-runtime-delta");
+    if (!t.home && !c.catLegacy) javaComp = engine_java_component(c.selMc, c.selLoader, javaComp);
+    const bool java21 = javaComp == "java-runtime-delta" || j["javaVersion"]["majorVersion"].num(21) >= 21;
+    argv.push_back(find_java(c, t, javaComp));
     argv.push_back("-Xmx" + std::to_string(c.xmxMb) + "M");
     argv.push_back("-Xms512M");
     argv.push_back("-Dhybridengine.launcher=1");  // mod, kendi launcher'ımızdan açıldığını bilir
@@ -552,7 +557,7 @@ bool build_command(const Config& c, const LaunchTarget& t, const Auth& auth, std
     // G1 ayarları sürüm JSON'unun JVM argümanlarından sonra: aynı bayrak tekrar gelirse sonuncusu geçerli.
     // G1NewSizePercent deneysel bayraktır, UnlockExperimentalVMOptions ondan önce gelmeli.
     // v7.1: isteğe bağlı Generational ZGC (Java 21+; duraklamalar ~1 ms, biraz daha fazla RAM/CPU kullanır).
-    if (c.zgc && j["javaVersion"]["majorVersion"].num(21) >= 21) {
+    if (c.zgc && java21) {
         for (const char* f : {"-XX:+UseZGC", "-XX:+ZGenerational", "-XX:+AlwaysPreTouch"}) argv.push_back(f);
     } else {
         for (const char* f : {"-XX:+UseG1GC", "-XX:MaxGCPauseMillis=10", "-XX:+UnlockExperimentalVMOptions",

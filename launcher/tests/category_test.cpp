@@ -99,9 +99,25 @@ int main() {
     check(read_text(root / "g1" / "options.txt", opt) && opt == "fov:1\n", "var olan options.txt korunur");
 
     // ---- HybridEngine jar eşitleme ----
-    check(engine_supports("1.21.4") && engine_supports("1.21.8") && engine_supports("26.4") && !engine_supports("1.21.5") &&
-              !engine_supports("1.21.9"),
-          "desteklenen surumler");
+    check(engine_full("1.21.4") && engine_full("1.21.8") && engine_full("26.4") && engine_full("1.21.11") && !engine_full("1.21.5") &&
+              !engine_full("1.21.9"),
+          "tam adaptorlu surumler");
+    // v7.2: diğer her Fabric (1.14+) ve Legacy Fabric sürümü HybridEngine Lite
+    check(engine_tier("1.21.5") == EngineTier::Lite && engine_tier("1.16.5") == EngineTier::Lite && engine_tier("1.14") == EngineTier::Lite &&
+              engine_tier("26.1") == EngineTier::Lite && engine_tier("1.20.1-rc1") == EngineTier::Lite &&
+              engine_tier("1.8.9") == EngineTier::Lite && engine_tier("1.12.2") == EngineTier::Lite && engine_tier("1.3.2") == EngineTier::Lite,
+          "Lite surumleri");
+    check(engine_tier("1.12.1") == EngineTier::None && engine_tier("1.2.5") == EngineTier::None && engine_tier("b1.7.3") == EngineTier::None &&
+              engine_tier("25w14a") == EngineTier::None && engine_tier("") == EngineTier::None && !engine_supports("1.0"),
+          "HybridEngine'siz surumler (Fabric/Legacy Fabric yok)");
+    check(engine_java_component("1.16.5", "fabric", "jre-legacy") == "java-runtime-delta" &&
+              engine_java_component("1.8.9", "fabric", "jre-legacy") == "java-runtime-delta" &&
+              engine_java_component("1.18.2", "quilt", "java-runtime-gamma") == "java-runtime-delta" &&
+              engine_java_component("1.16.5", "vanilla", "jre-legacy") == "jre-legacy" &&
+              engine_java_component("1.12.1", "fabric", "jre-legacy") == "jre-legacy" &&
+              engine_java_component("26.1", "fabric", "java-runtime-epsilon") == "java-runtime-epsilon" &&
+              engine_java_component("1.21.5", "fabric", "java-runtime-delta") == "java-runtime-delta",
+          "HybridEngine profili Java 21 (yukseltir, asla dusurmez)");
     check(engine_vulkan_default("26.4") && engine_vulkan_default("26.5") && !engine_vulkan_default("1.21.11"), "Vulkan varsayilan surumler");
     Config e = c;
     e.catLegacy = false;
