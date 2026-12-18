@@ -2,6 +2,8 @@
 #include "launch.h"
 #include "perf_args.h"
 
+#include <algorithm>
+#include <initializer_list>
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
@@ -298,6 +300,21 @@ bool config_load(Config& c, std::string& err) {
     c.perfAdaptive = flag("perfAdaptiveCap", false)  /* 7.1.2: eski "perfAdaptive" yok sayılır, varsayılan kapalı */, c.perfBattery = flag("perfBattery", true), c.perfVrr = flag("perfVrr", false);
     c.autoUpdate = !(j["autoUpdate"].type == Json::Bool && !j["autoUpdate"].b);  // v6.5: yalnızca açık false kapatır
     c.fairPlay = j["fairPlay"].type == Json::Bool && j["fairPlay"].b;  // yalnızca açık true açar
+    {  // v7.3 Müzik Merkezi: bilinmeyen değerler varsayılana döner
+        const Json& mv = j["musicVolume"];
+        if (mv.type == Json::Num) c.musicVolume = std::max(0, std::min(100, static_cast<int>(mv.n)));
+        c.musicStation = j["musicStation"].str();
+        c.musicFolder = j["musicFolder"].str();
+        auto pick = [&](const char* k, std::initializer_list<const char*> ok, std::string& dst) {
+            const std::string v = j[k].str();
+            for (const char* o : ok)
+                if (v == o) dst = v;
+        };
+        pick("musicGameMusic", {"mute", "duck", "keep"}, c.musicGameMusic);
+        pick("musicHud", {"off", "toast", "pinned"}, c.musicHud);
+        pick("musicHudCorner", {"tl", "tr", "bl", "br"}, c.musicHudCorner);
+        c.musicKeys = flag("musicKeys", true);
+    }
     for (const Json& g : j["gfxDisabled"].a)
         if (!g.str().empty() && g.str().find_first_of("/\\") == std::string::npos) c.gfxDisabled.push_back(g.str());
     for (const Json& h : j["approvedMods"].a) {
@@ -366,6 +383,13 @@ bool config_save(const Config& cur) {
         s += std::string("  \"") + k + "\": " + (v ? "true" : "false") + ",\n";
     s += std::string("  \"autoUpdate\": ") + (c.autoUpdate ? "true" : "false") + ",\n";
     s += std::string("  \"fairPlay\": ") + (c.fairPlay ? "true" : "false") + ",\n";
+    s += "  \"musicVolume\": " + std::to_string(c.musicVolume) + ",\n";
+    s += "  \"musicStation\": \"" + json_escape(c.musicStation) + "\",\n";
+    s += "  \"musicFolder\": \"" + json_escape(c.musicFolder) + "\",\n";
+    s += "  \"musicGameMusic\": \"" + json_escape(c.musicGameMusic) + "\",\n";
+    s += "  \"musicHud\": \"" + json_escape(c.musicHud) + "\",\n";
+    s += "  \"musicHudCorner\": \"" + json_escape(c.musicHudCorner) + "\",\n";
+    s += std::string("  \"musicKeys\": ") + (c.musicKeys ? "true" : "false") + ",\n";
     s += "  \"gfxDisabled\": [";
     for (std::size_t i = 0; i < c.gfxDisabled.size(); ++i)
         s += std::string(i ? ", " : "") + "\"" + json_escape(c.gfxDisabled[i]) + "\"";

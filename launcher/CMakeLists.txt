@@ -47,7 +47,8 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/perf_args.cpp src/modpack.c
   src/catalog.cpp src/catalog_install.cpp src/catalog_pack.cpp src/page_market.cpp src/ui_packwiz.cpp
   src/gfx_select.cpp src/gfx_probe.cpp src/gfx_apply.cpp src/secure.cpp
   src/guard.cpp src/quarantine.cpp src/page_guard.cpp src/page_lan.cpp src/ui_hero.cpp src/ui_sidepanel.cpp src/gfx_profile.cpp src/page_profile.cpp
-  src/updater.cpp src/page_update.cpp)
+  src/updater.cpp src/page_update.cpp
+  src/music_core.cpp src/music.cpp src/miniaudio_impl.c)
 # v5.0: Vulkan yoklaması native motorla aynı kod (loader dinamik yüklenir, Vulkan bağlantı bağımlılığı yok).
 set(GFX_NATIVE ../native/src/gfx/vk_loader.cpp ../native/src/gfx/vk_backend.cpp ../native/src/gfx/gl_backend.cpp
   ../native/src/gfx/backend_router.cpp)
@@ -65,7 +66,9 @@ add_custom_target(i18n_gen COMMAND ${I18N_GEN} BYPRODUCTS ${I18N_INC} VERBATIM)
 
 add_executable(HybridLauncher WIN32 ${SRC})
 add_dependencies(HybridLauncher i18n_gen)
-target_include_directories(HybridLauncher PRIVATE src "${TP}/stb" "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_include_directories(HybridLauncher PRIVATE src "${TP}/stb" "${TP}/miniaudio" "${CMAKE_CURRENT_BINARY_DIR}/gen")
+# v7.3 miniaudio: üçüncü taraf C kodu, uyarıları launcher'ın -Wall çıktısını kirletmesin.
+set_source_files_properties(src/miniaudio_impl.c PROPERTIES COMPILE_OPTIONS "-w")
 target_compile_options(HybridLauncher PRIVATE -O2 -Wall -Wextra)
 target_link_libraries(HybridLauncher PRIVATE imgui)
 if(WIN32)
@@ -75,10 +78,12 @@ elseif(APPLE)
   # v7.0 macOS: GLFW Cocoa arka ucu (Cocoa, IOKit, CoreFoundation glfw hedefinden gelir). libc++ sistemde.
   # Universal paket tools/build_launcher_macos.sh ile: her mimari ayrı derlenir, lipo ile birleşir, .app oluşur.
   target_link_options(HybridLauncher PRIVATE -Wl,-dead_strip)
-  target_link_libraries(HybridLauncher PRIVATE ${CMAKE_DL_LIBS} "-framework OpenGL")
+  target_link_libraries(HybridLauncher PRIVATE ${CMAKE_DL_LIBS} "-framework OpenGL" "-framework CoreAudio" "-framework AudioToolbox")  # v7.3 müzik
 else()
   target_link_options(HybridLauncher PRIVATE -static-libstdc++ -static-libgcc -s)
   target_link_libraries(HybridLauncher PRIVATE ${CMAKE_DL_LIBS})  # v5.0 Vulkan loader (dlopen)
+  find_package(Threads REQUIRED)
+  target_link_libraries(HybridLauncher PRIVATE Threads::Threads m)  # v7.3 müzik thread'leri, miniaudio
 endif()
 
 # Birim testi (pencere/GL yok): ViaFabricPlus settings.json düzenlemesi.
@@ -344,12 +349,27 @@ else()
   target_link_libraries(versions_test PRIVATE dl Threads::Threads)
 endif()
 
+# Birim testi (gerçek ses kartı yok, "null" aygıt): v7.3 Müzik Merkezi — istasyon listesi, ICY ayırıcı, bayt kuyruğu,
+# ses eğrisi; ayrıca yerel bir HTTP akışı (tools/music_test_server.py) ve MP3 dosyası verilirse uçtan uca çalma.
+add_executable(music_test tests/music_test.cpp src/music_core.cpp src/music.cpp src/miniaudio_impl.c src/json.cpp src/net.cpp
+  src/platform.cpp src/sha256.cpp)
+target_include_directories(music_test PRIVATE src "${TP}/miniaudio")
+target_compile_options(music_test PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-O2 -Wall -Wextra>)
+if(WIN32)
+  target_link_libraries(music_test PRIVATE shell32 winhttp)
+elseif(APPLE)
+  target_link_libraries(music_test PRIVATE dl Threads::Threads "-framework CoreAudio" "-framework AudioToolbox")
+else()
+  find_package(Threads REQUIRED)
+  target_link_libraries(music_test PRIVATE dl Threads::Threads m)
+endif()
+
 # v6.2: secure.cpp (yol/adres/komut denetimleri, günlük maskesi) her test hedefinde.
 foreach(t modscan_test crashdoc_test)  # modscan bağımlılık indirmesi artık SHA-512 de doğrular
   target_sources(${t} PRIVATE src/sha512.cpp)
 endforeach()
 foreach(t viaproto_test crypto_test modscan_test vtscan_test modstore_test crashdoc_test social_test hub_e2e skinlib_test
           datadir_test ui_test theme_test category_test benchcard_test gfx_select_test mrpack_test catalog_test security_test
-          guard_test updater_test macos_test versions_test)
+          guard_test updater_test macos_test versions_test music_test)
   target_sources(${t} PRIVATE src/secure.cpp)
 endforeach()

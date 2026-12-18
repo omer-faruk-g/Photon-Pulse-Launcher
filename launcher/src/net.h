@@ -2,6 +2,7 @@
 // Yalnızca launcher'da ve yalnızca kullanıcı bir işlem başlattığında (buton, OYNA öncesi) kullanılır; oyun sürecine girmez.
 #pragma once
 #include <atomic>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -44,6 +45,16 @@ bool net_url_ok(const std::string& fromUrl, const std::string& url, const NetPol
 // cancel true olursa yarıda bırakır. pol: alan adı sabitleme ve boyut sınırı (ör. yalnızca cdn.modrinth.com).
 bool http_download(const std::string& url, const fs::path& dst, const std::string& sha1, std::string& err,
                    const std::atomic<bool>* cancel = nullptr, const NetPolicy* pol = nullptr);
+
+// v7.3 akış (radyo): gövde parça parça on_data'ya verilir, toplam süre/boyut sınırı yoktur (20 sn veri gelmezse kopar).
+// on_header ilk veri parçasından önce son yanıtın her başlığı için bir kez çağrılır (ad küçük harf, değer kırpılmış).
+// on_data false dönerse ya da cancel true olursa akış kapanır. Dönüş: HTTP durum kodu (0 = bağlantı hatası, err dolu).
+struct StreamHandler {
+    std::function<void(const std::string& name, const std::string& value)> on_header;
+    std::function<bool(const char* p, std::size_t n)>                       on_data;
+};
+int http_stream(const std::string& url, const std::vector<std::string>& headers, const StreamHandler& h, std::string& err,
+                const std::atomic<bool>* cancel = nullptr);
 
 std::string url_encode(const std::string& s);  // RFC 3986 unreserved dışındakiler %XX
 bool        net_available(std::string& err);    // Linux'ta libcurl yüklenebildi mi (Windows'ta her zaman true)
