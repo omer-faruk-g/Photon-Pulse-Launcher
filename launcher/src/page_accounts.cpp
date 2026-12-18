@@ -11,6 +11,7 @@ int  g_type = 0;
 char g_name[32], g_pass[64], g_pass2[64], g_email[128], g_client[64], g_pcAddr[256], g_pcCode[33], g_unlock[64];
 std::string g_err, g_info, g_delete;
 std::shared_ptr<MsDeviceCode> g_ms;  // Microsoft girişi sürerken gösterilen kod
+bool g_msBrowser = false;  // v7.4 tek tık girişi sürüyor
 int    g_pcStep = 0;                 // 0 adres, 1 doğrulama kodu, 2 hesap oluştur
 PcLink g_pc;
 
@@ -169,9 +170,46 @@ void form_local(App& a, AccType t) {
     ImGui::EndDisabled();
 }
 
+// Microsoft hesabı eklendi ya da yenilendi (aynı hesap: belirteçler güncellenir).
+void ms_account_done(App& a, const Account& acc) {
+    for (Account& x : a.accs.list)
+        if (x.type == AccType::Microsoft && x.uuid == acc.uuid) {
+            const std::string id = x.id;
+            x = acc;
+            x.id = id;
+            a.accs.active = id;
+            a.save_accounts();
+            a.sync_active_name();
+            a.add(Ts("Microsoft oturumu yenilendi: ") + x.name);
+            return;
+        }
+    add_account(a, acc);
+}
+
+void ms_device_flow(App& a, const std::string& cid) {
+    g_err.clear();
+    auto dc = std::make_shared<MsDeviceCode>();
+    auto err = std::make_shared<std::string>();
+    a.job.start(T("Microsoft girişi"), [cid, dc, err](Job&) { return ms_device_start(cid, *dc, *err); },
+                [&a, cid, dc, err](bool ok) {
+                    if (!ok) return void(g_err = *err);
+                    g_ms = dc;
+                    if (!open_url(dc->verifyUrl)) a.add(Ts("Tarayıcı açılamadı: ") + dc->verifyUrl);
+                    auto acc = std::make_shared<Account>();
+                    a.job.start(T("Microsoft girişi"), [cid, dc, acc, err](Job& j) { return ms_device_finish(cid, *dc, *acc, j, *err); },
+                                [&a, acc, err](bool ok2) {
+                                    g_ms.reset();
+                                    if (!ok2) return void(g_err = *err);
+                                    ms_account_done(a, *acc);
+                                });
+                });
+}
+
 void form_microsoft(App& a) {
-    if (a.cfg.msClientId.empty()) {
-        muted_wrapped(T("Microsoft girişi için bir Azure uygulama kimliği (client ID) gerekir. Azure Portal'da bir uygulama kaydet, Public client flows ayarını aç ve kimliği buraya yaz."));
+    const std::string cid = ms_client_id(a.cfg.msClientId);
+    if (cid.empty()) {
+        // Gömülü PPL kimliği olmayan derleme (kaynaktan kendin derlediysen): kendi Azure kimliğini yazabilirsin.
+        muted_wrapped(T("Bu derlemede PPL'in Microsoft uygulama kimliği yok. Resmi PPL derlemelerinde Microsoft girişi tek tıktır. Kaynaktan derlediysen kendi Azure uygulama kimliğini (client ID) yazabilirsin."));
         row(T("Uygulama kimliği"));
         ImGui::SetNextItemWidth(kCtrlW - 110);
         ImGui::InputText("##msid", g_client, sizeof(g_client), ImGuiInputTextFlags_CharsNoBlank);
@@ -199,37 +237,28 @@ void form_microsoft(App& a) {
         ImGui::TextDisabled("%s", g_ms->verifyUrl.c_str());
         return;
     }
-    muted_wrapped(T("Cihaz kodu ile giriş: launcher şifreni görmez. Oyun satın alınmış bir Microsoft hesabı gerekir."));
+    if (a.job.busy() && g_msBrowser) {
+        muted_wrapped(T("Tarayıcıda Microsoft giriş sayfası açıldı. Giriş yapınca launcher kendiliğinden devam eder."));
+        if (ImGui::Button(T("Vazgeç##msweb"), ImVec2(150, 0))) a.job.cancel = true;
+        return;
+    }
+    muted_wrapped(T("Tek tık: tarayıcıda Microsoft hesabınla giriş yaparsın, launcher şifreni hiç görmez. Oyun satın alınmış bir Microsoft hesabı gerekir."));
     if (accent_button(T("Microsoft ile giriş yap"), ImVec2(240, 0)) && !a.job.busy()) {
         g_err.clear();
-        auto dc = std::make_shared<MsDeviceCode>();
+        g_msBrowser = true;
+        auto acc = std::make_shared<Account>();
         auto err = std::make_shared<std::string>();
-        const std::string cid = a.cfg.msClientId;
-        a.job.start(T("Microsoft girişi"), [cid, dc, err](Job&) { return ms_device_start(cid, *dc, *err); },
-                    [&a, cid, dc, err](bool ok) {
+        a.job.start(T("Microsoft girişi"), [cid, acc, err](Job& j) { return ms_browser_login(cid, *acc, j, *err); },
+                    [&a, acc, err](bool ok) {
+                        g_msBrowser = false;
                         if (!ok) return void(g_err = *err);
-                        g_ms = dc;
-                        if (!open_url(dc->verifyUrl)) a.add(Ts("Tarayıcı açılamadı: ") + dc->verifyUrl);
-                        auto acc = std::make_shared<Account>();
-                        a.job.start(T("Microsoft girişi"), [cid, dc, acc, err](Job& j) { return ms_device_finish(cid, *dc, *acc, j, *err); },
-                                    [&a, acc, err](bool ok2) {
-                                        g_ms.reset();
-                                        if (!ok2) return void(g_err = *err);
-                                        for (Account& x : a.accs.list)  // aynı Microsoft hesabı: belirteçleri güncelle
-                                            if (x.type == AccType::Microsoft && x.uuid == acc->uuid) {
-                                                const std::string id = x.id;
-                                                x = *acc;
-                                                x.id = id;
-                                                a.accs.active = id;
-                                                a.save_accounts();
-                                                a.sync_active_name();
-                                                a.add(Ts("Microsoft oturumu yenilendi: ") + x.name);
-                                                return;
-                                            }
-                                        add_account(a, *acc);
-                                    });
+                        ms_account_done(a, *acc);
                     });
     }
+    ImGui::SameLine();
+    if (ImGui::Button(T("Kod ile giriş##msdev"), ImVec2(170, 0)) && !a.job.busy()) ms_device_flow(a, cid);
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", T("Tarayıcı başka bir cihazdaysa: microsoft.com/link sayfasına kısa kodu girersin."));
 }
 
 void form_photonchat(App& a) {

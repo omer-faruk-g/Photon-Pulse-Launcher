@@ -493,7 +493,7 @@ struct App {
                   [c = cfg, ids = version_ids(), r, acc, aerr](Job& j) {
                       if (acc->type == AccType::Microsoft) {
                           j.stage("Microsoft oturumu denetleniyor");
-                          if (!ms_refresh_if_needed(c.msClientId, *acc, *aerr)) return r->err = *aerr, false;
+                          if (!ms_refresh_if_needed(ms_client_id(c.msClientId), *acc, *aerr)) return r->err = *aerr, false;
                       }
                       return prepare_mods(c, ids, true, *r, j);
                   },
@@ -504,7 +504,7 @@ struct App {
                       }
                       if (!ok) return add("Başlatılamadı: " + r->err);
                       apply_prep(*r);
-                      launch(r->target, account_auth(*acc, cfg.msClientId));
+                      launch(r->target, account_auth(*acc, ms_client_id(cfg.msClientId)));
                   });
     }
 

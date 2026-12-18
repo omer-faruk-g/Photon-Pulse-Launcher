@@ -175,7 +175,7 @@ void msa_upload(App& a) {
     auto sig = std::make_shared<SignedTexture>();
     auto err = std::make_shared<std::string>();
     a.job.start(T("Microsoft hesabına yükleniyor"),
-                [png, slim = a.skin.slim, cid = a.cfg.msClientId, acc, sig, err](Job& j) {
+                [png, slim = a.skin.slim, cid = ms_client_id(a.cfg.msClientId), acc, sig, err](Job& j) {
                     j.stage("Microsoft oturumu denetleniyor");
                     if (!ms_refresh_if_needed(cid, *acc, *err)) return false;
                     j.stage("Skin yükleniyor");
@@ -202,7 +202,7 @@ void msa_capes(App& a, const std::string* setId) {
     const bool set = setId != nullptr;
     const std::string id = set ? *setId : "";
     a.job.start(T("Mojang pelerinleri"),
-                [cid = a.cfg.msClientId, acc, capes, err, set, id](Job&) {
+                [cid = ms_client_id(a.cfg.msClientId), acc, capes, err, set, id](Job&) {
                     if (!ms_refresh_if_needed(cid, *acc, *err)) return false;
                     if (set && !msa_set_cape(*acc, id, *err)) return false;
                     std::string url;

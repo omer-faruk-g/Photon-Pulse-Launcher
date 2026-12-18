@@ -50,7 +50,7 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/perf_args.cpp src/modpack.c
   src/updater.cpp src/page_update.cpp
   src/music_core.cpp src/music.cpp src/miniaudio_impl.c src/media.cpp src/music_link.cpp src/page_music.cpp
   src/zipread.cpp src/loader_forge.cpp src/modpack_import.cpp src/ui_import.cpp
-  src/packstore.cpp src/page_packs.cpp)
+  src/packstore.cpp src/page_packs.cpp src/ms_loopback.cpp)
 # v5.0: Vulkan yoklaması native motorla aynı kod (loader dinamik yüklenir, Vulkan bağlantı bağımlılığı yok).
 set(GFX_NATIVE ../native/src/gfx/vk_loader.cpp ../native/src/gfx/vk_backend.cpp ../native/src/gfx/gl_backend.cpp
   ../native/src/gfx/backend_router.cpp)
@@ -67,6 +67,20 @@ execute_process(COMMAND ${I18N_GEN})
 add_custom_target(i18n_gen COMMAND ${I18N_GEN} BYPRODUCTS ${I18N_INC} VERBATIM)
 
 add_executable(HybridLauncher WIN32 ${SRC})
+# v7.4: PPL'in kendi uygulama kimlikleri derlemeye gömülür (gizli değildir: istemci kimlikleri her launcher'da açıktır).
+# CI depo değişkenlerinden verir: -DPPL_MS_CLIENT_ID=... -DPPL_CF_API_KEY=... -DPPL_DISCORD_APP_ID=...
+# Boşsa: Microsoft girişi kullanıcının kendi kimliğini ister, CurseForge anahtar ister, Discord durumu kapalıdır.
+set(PPL_MS_CLIENT_ID "$ENV{PPL_MS_CLIENT_ID}" CACHE STRING "Microsoft (Azure) uygulama kimliği")
+set(PPL_CF_API_KEY "$ENV{PPL_CF_API_KEY}" CACHE STRING "CurseForge API anahtarı")
+set(PPL_DISCORD_APP_ID "$ENV{PPL_DISCORD_APP_ID}" CACHE STRING "Discord uygulama kimliği")
+foreach(v PPL_MS_CLIENT_ID PPL_CF_API_KEY PPL_DISCORD_APP_ID)
+  if(${v})
+    if(NOT ${v} MATCHES "^[A-Za-z0-9$._-]+$")
+      message(FATAL_ERROR "${v} gecersiz karakter iceriyor")
+    endif()
+    target_compile_definitions(HybridLauncher PRIVATE ${v}="${${v}}")
+  endif()
+endforeach()
 add_dependencies(HybridLauncher i18n_gen)
 target_include_directories(HybridLauncher PRIVATE src "${TP}/stb" "${TP}/miniaudio" "${CMAKE_CURRENT_BINARY_DIR}/gen")
 # v7.3 miniaudio: üçüncü taraf C kodu, uyarıları launcher'ın -Wall çıktısını kirletmesin.

@@ -92,6 +92,22 @@ bool ms_device_finish(const std::string& clientId, const MsDeviceCode& dc, Accou
 // Minecraft belirteci bitmek üzereyse yeniler (refresh token ile). Gerek yoksa true.
 bool ms_refresh_if_needed(const std::string& clientId, Account& a, std::string& err);
 
+// ---- v7.4 tek tık Microsoft girişi: tarayıcı + http://localhost:<port> geri dönüşü + PKCE (RFC 7636) ----
+// Etkin uygulama kimliği: launcher.json msClientId (kullanıcı kendi kimliğini yazdıysa), yoksa derlemeye gömülü PPL
+// kimliği (-DPPL_MS_CLIENT_ID=...; CI'da depo sırrından). İkisi de yoksa "".
+std::string ms_client_id(const std::string& cfgId);
+std::string base64url(const std::uint8_t* d, std::size_t n);
+std::string pkce_verifier();                               // 64 karakter
+std::string pkce_challenge(const std::string& verifier);   // base64url(SHA-256)
+std::string ms_authorize_url(const std::string& clientId, const std::string& redirect, const std::string& challenge,
+                             const std::string& state);
+// Tarayıcının yerel sunucuya getirdiği istek satırından kodu alır; state tutmazsa reddeder.
+bool ms_parse_redirect(const std::string& requestLine, const std::string& state, std::string& code, std::string& err);
+bool ms_code_finish(const std::string& clientId, const std::string& code, const std::string& redirect, const std::string& verifier,
+                    Account& a, std::string& err);
+// ms_loopback.cpp: dinleyiciyi açar, tarayıcıyı açar, en çok 5 dk bekler (Job iptal edilebilir), hesabı doldurur.
+bool ms_browser_login(const std::string& clientId, Account& a, Job& job, std::string& err);
+
 // ---- PhotonChat cihaz bağlantısı ----
 constexpr const char* kPhotonBridge = "https://photon-chat.onrender.com";
 struct PcLink {

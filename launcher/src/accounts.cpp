@@ -1,6 +1,9 @@
 // accounts.cpp — bkz. accounts.h
 #include "accounts.h"
 
+#include <cctype>
+#include <map>
+
 #include <chrono>
 #include <ctime>
 #include <thread>
@@ -381,6 +384,101 @@ bool ms_device_finish(const std::string& clientId, const MsDeviceCode& dc, Accou
                                             : "Microsoft: " + j["error_description"].str(r.err);
         return false;
     }
+}
+
+// ---- v7.4 Microsoft tek tık girişi (tarayıcı + yerel geri dönüş adresi, PKCE) ----
+std::string ms_client_id(const std::string& cfgId) {
+    if (!cfgId.empty()) return cfgId;
+#ifdef PPL_MS_CLIENT_ID
+    return PPL_MS_CLIENT_ID;
+#else
+    return "";
+#endif
+}
+
+std::string base64url(const std::uint8_t* d, std::size_t n) {
+    static const char* t = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    std::string o;
+    for (std::size_t i = 0; i < n; i += 3) {
+        const std::uint32_t v = static_cast<std::uint32_t>(d[i]) << 16 | (i + 1 < n ? static_cast<std::uint32_t>(d[i + 1]) << 8 : 0) |
+                                (i + 2 < n ? d[i + 2] : 0);
+        o += t[v >> 18 & 63];
+        o += t[v >> 12 & 63];
+        if (i + 1 < n) o += t[v >> 6 & 63];
+        if (i + 2 < n) o += t[v & 63];
+    }
+    return o;  // dolgu yok (RFC 7636)
+}
+
+std::string pkce_verifier() {
+    std::uint8_t b[48] = {0};
+    if (!random_bytes(b, sizeof(b))) return "";
+    return base64url(b, sizeof(b));  // 64 karakter, [A-Za-z0-9-_]
+}
+
+std::string pkce_challenge(const std::string& verifier) {
+    Sha256 h;
+    h.update(verifier.data(), verifier.size());
+    std::uint8_t d[32];
+    h.digest(d);
+    return base64url(d, 32);
+}
+
+std::string ms_authorize_url(const std::string& clientId, const std::string& redirect, const std::string& challenge,
+                             const std::string& state) {
+    return std::string(kMsBase) + "authorize?client_id=" + url_encode(clientId) + "&response_type=code&redirect_uri=" +
+           url_encode(redirect) + "&response_mode=query&scope=" + url_encode(kMsScope) + "&code_challenge=" + url_encode(challenge) +
+           "&code_challenge_method=S256&state=" + url_encode(state) + "&prompt=select_account";
+}
+
+namespace {
+std::string url_decode(const std::string& s) {
+    std::string o;
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        if (s[i] == '+') o += ' ';
+        else if (s[i] == '%' && i + 2 < s.size() && std::isxdigit(static_cast<unsigned char>(s[i + 1])) &&
+                 std::isxdigit(static_cast<unsigned char>(s[i + 2])))
+            o += static_cast<char>(std::stoi(s.substr(i + 1, 2), nullptr, 16)), i += 2;
+        else o += s[i];
+    }
+    return o;
+}
+} // namespace
+
+bool ms_parse_redirect(const std::string& head, const std::string& state, std::string& code, std::string& err) {
+    // "GET /?code=...&state=... HTTP/1.1"
+    if (head.rfind("GET /", 0) != 0) return err = "beklenmeyen istek", false;
+    const std::size_t q = head.find('?'), sp = head.find(' ', 4);
+    if (q == std::string::npos || sp == std::string::npos || q > sp) return err = "yanıtta kod yok", false;
+    std::map<std::string, std::string> kv;
+    std::size_t s = q + 1;
+    while (s < sp) {
+        std::size_t e = head.find('&', s);
+        if (e == std::string::npos || e > sp) e = sp;
+        const std::string part = head.substr(s, e - s);
+        const std::size_t eq = part.find('=');
+        if (eq != std::string::npos) kv[part.substr(0, eq)] = url_decode(part.substr(eq + 1));
+        s = e + 1;
+    }
+    if (kv.count("error")) return err = kv["error_description"].empty() ? kv["error"] : kv["error_description"], false;
+    if (kv["state"] != state || state.empty()) return err = "güvenlik denetimi tutmadı (state)", false;  // CSRF
+    code = kv["code"];
+    if (code.empty() || code.size() > 4096) return err = "yanıtta kod yok", false;
+    return true;
+}
+
+bool ms_code_finish(const std::string& clientId, const std::string& code, const std::string& redirect, const std::string& verifier,
+                    Account& a, std::string& err) {
+    Json j;
+    HttpResult r;
+    if (!ms_token("grant_type=authorization_code&client_id=" + url_encode(clientId) + "&code=" + url_encode(code) +
+                      "&redirect_uri=" + url_encode(redirect) + "&code_verifier=" + url_encode(verifier) + "&scope=" + url_encode(kMsScope),
+                  j, r, err))
+        return false;
+    if (!r.ok()) return err = "Microsoft: " + j["error_description"].str(j["error"].str(r.err)), false;
+    a.msRefresh = j["refresh_token"].str();
+    a.type = AccType::Microsoft;
+    return xbox_chain(j["access_token"].str(), a, err);
 }
 
 bool ms_refresh_if_needed(const std::string& clientId, Account& a, std::string& err) {

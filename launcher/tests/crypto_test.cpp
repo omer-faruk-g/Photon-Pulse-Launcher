@@ -115,6 +115,29 @@ int main() {
         check(!hl::i18n_sources().empty(), "i18n source table");
     }
 
+    // v7.4 tek tık Microsoft girişi: PKCE (RFC 7636), yetki adresi, geri dönüş isteği ayrıştırma (state/CSRF).
+    {
+        check(hl::pkce_challenge("dBjftJeZ4CVP-mJ92K9JMfbOrnp0Q1x4z8fnFb8WqAE") == "ilQCYrIRHBWDCP5hbBZMx7MToLKWBpfwR4yvli1CpAY",
+              "PKCE S256 challenge (base64url, padding yok)");
+        const std::string v1 = hl::pkce_verifier(), v2 = hl::pkce_verifier();
+        check(v1.size() == 64 && v1 != v2 && v1.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_") == std::string::npos,
+              "PKCE verifier 64 karakter, rastgele, URL güvenli");
+        const std::string u = hl::ms_authorize_url("00000000-0000-0000-0000-000000000001", "http://localhost:51234", "CH", "ST");
+        check(u.rfind("https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize?", 0) == 0 &&
+                  u.find("redirect_uri=http%3A%2F%2Flocalhost%3A51234") != std::string::npos && u.find("code_challenge_method=S256") != std::string::npos &&
+                  u.find("scope=XboxLive.signin%20offline_access") != std::string::npos,
+              "Microsoft yetki adresi");
+        std::string code, e;
+        check(hl::ms_parse_redirect("GET /?code=M.C5_BAY.2%2Bx&state=abc HTTP/1.1", "abc", code, e) && code == "M.C5_BAY.2+x",
+              "geri dönüş: kod çözülür");
+        check(!hl::ms_parse_redirect("GET /?code=X&state=evil HTTP/1.1", "abc", code, e), "geri dönüş: state tutmazsa reddedilir (CSRF)");
+        check(!hl::ms_parse_redirect("GET /?error=access_denied&error_description=User%20cancelled&state=abc HTTP/1.1", "abc", code, e) &&
+                  e == "User cancelled",
+              "geri dönüş: Microsoft hatası iletilir");
+        check(!hl::ms_parse_redirect("POST / HTTP/1.1", "abc", code, e), "geri dönüş: GET dışı reddedilir");
+        check(hl::ms_client_id("kendi-id") == "kendi-id", "launcher.json msClientId önceliklidir");
+    }
+
     std::printf("%s\n", fails ? "crypto: HATA" : "crypto: tum testler gecti");
     return fails ? 1 : 0;
 }
