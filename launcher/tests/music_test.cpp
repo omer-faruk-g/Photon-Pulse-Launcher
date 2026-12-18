@@ -13,9 +13,13 @@
 #endif
 
 #include "music.h"
+#include "media.h"
 #include "music_core.h"
+#include "music_link.h"
+#include <fstream>
 
 using namespace hl::music;
+namespace fs = std::filesystem;
 
 static int g_fail = 0, g_ok = 0;
 #define CHECK(c)                                                         \
@@ -152,6 +156,70 @@ static void test_fifo() {
     CHECK(g.read(x, 8) == 0);
 }
 
+static void test_ui_helpers() {
+    CHECK(step_index(-1, 3, 1) == 0 && step_index(-1, 3, -1) == 2 && step_index(2, 3, 1) == 0 && step_index(0, 3, -1) == 2);
+    CHECK(step_index(0, 0, 1) == -1 && step_index(5, 3, 1) == 0);
+    CHECK(youtube_url_ok("https://www.youtube.com/watch?v=abc") && youtube_url_ok("https://youtu.be/abc")
+          && youtube_url_ok("https://music.youtube.com/playlist?list=x"));
+    CHECK(!youtube_url_ok("http://www.youtube.com/watch?v=abc") && !youtube_url_ok("https://www.youtube.com.evil.example/")
+          && !youtube_url_ok("https://evil.example/https://youtu.be/") && !youtube_url_ok("https://youtu.be/a\"b"));
+    const fs::path d = fs::temp_directory_path() / "ppl_music_scan";
+    std::error_code ec;
+    fs::remove_all(d, ec);
+    fs::create_directories(d / "alt" / "alt2" / "alt3" / "alt4", ec);
+    for (const char* f : {"b.mp3", "a.FLAC", "c.txt", "alt/d.wav", "alt/alt2/e.mp3", "alt/alt2/alt3/f.mp3"})
+        std::ofstream(d / f) << "x";
+    const auto files = scan_folder(d);
+    CHECK(files.size() == 4);  // alt klasörler 2 düzeye kadar (alt/alt2/x) + uzantı süzgeci
+    CHECK(files.size() == 4 && files[0].filename() == "a.FLAC" && files[1].filename() == "b.mp3");
+    CHECK(scan_folder(d / "yok").empty());
+    fs::remove_all(d, ec);
+}
+
+static void test_link() {
+    std::string v, a;
+    const std::string key = "0123456789abcdef0123456789abcdef";
+    CHECK(link_parse("PPLM1 " + key + " HELLO", key, v, a) && v == "HELLO");
+    CHECK(link_parse("PPLM1 " + key + " CMD next", key, v, a) && v == "CMD" && a == "next");
+    CHECK(!link_parse("PPLM1 " + key + " CMD rm -rf", key, v, a));
+    CHECK(!link_parse("PPLM1 ffffffffffffffffffffffffffffffff CMD next", key, v, a));
+    CHECK(!link_parse("PPLM1 " + key + " CMD next", "", v, a));
+    CHECK(!link_parse("PPLM1 " + key + " CMD " + std::string(600, 'x'), key, v, a));
+    const std::string np = link_np(7, "playing", "Radyo", "Tycho\tX", "Awake\n", 150, "duck");
+    CHECK(np == "PPLM1 NP 7\tplaying\tRadyo\tTycho X\tAwake \t100\tduck");
+    std::string longTr;
+    for (int i = 0; i < 80; ++i) longTr += "\xC3\xBC";  // "ü" x80 = 160 bayt
+    const std::string f = link_field(longTr);
+    CHECK(f.size() == 120 && (static_cast<unsigned char>(f.back()) & 0xC0) == 0x80);
+    // Gerçek soket: launcher tarafı açılır, sahte oyun HELLO + komut gönderir, NP geri gelir.
+    GameLink g;
+    CHECK(g.open() && g.port() > 0 && g.key().size() == 32);
+    CHECK(!g.peer_alive());
+}
+
+static void test_media() {
+    using namespace hl::media;
+    Info i;
+    CHECK(parse_window_title("spotify.exe", "Daft Punk - One More Time", i) && i.app == "Spotify" && i.artist == "Daft Punk"
+          && i.title == "One More Time" && i.playing);
+    Info p;
+    CHECK(parse_window_title("spotify.exe", "Spotify Premium", p) && p.found && !p.playing && !p.hasMeta);
+    Info y;
+    CHECK(parse_window_title("chrome.exe", "(3) lofi hip hop radio - beats to relax - YouTube - Google Chrome", y) && y.app == "YouTube"
+          && y.title == "beats to relax" && y.artist == "lofi hip hop radio");
+    Info m;
+    CHECK(parse_window_title("firefox.exe", "Nightcall - YouTube Music \xE2\x80\x94 Mozilla Firefox", m) && m.app == "YouTube Music"
+          && m.title == "Nightcall");
+    Info n;
+    CHECK(!parse_window_title("chrome.exe", "Gmail - Google Chrome", n) && !parse_window_title("notepad.exe", "A - B", n));
+    CHECK(!parse_window_title("chrome.exe", "Yeni sekme - YouTube Kids - Google Chrome", n));
+    Info l;
+    CHECK(parse_playerctl("Playing\tspotify\tTycho\tAwake\n", l) && l.playing && l.app == "Spotify" && l.title == "Awake");
+    CHECK(!parse_playerctl("", l) && !parse_playerctl("No players found", l));
+    Info o;
+    CHECK(parse_osascript("paused\tM83\tWait\n", "Spotify", o) && !o.playing && o.artist == "M83");
+}
+
 static void test_misc() {
     CHECK(reconnect_delay_ms(0) == 1000 && reconnect_delay_ms(1) == 2000 && reconnect_delay_ms(4) == 16000);
     CHECK(reconnect_delay_ms(5) == 30000 && reconnect_delay_ms(99) == 30000);
@@ -225,6 +293,28 @@ static void test_stream(const char* url) {
     std::printf("  duz http reddi: %s\n", r.snapshot().error.c_str());
 }
 
+// Uçtan uca köprü: launcher tarafı (GameLink) açılır, port/anahtar yazdırılır; Java MusicLinkTest bağlanır,
+// NP alır ve "next" gönderir. 10 sn içinde komut gelmezse başarısız.
+static int link_serve() {
+    GameLink g;
+    if (!g.open()) return 2;
+    std::printf("%d %s\n", g.port(), g.key().c_str());
+    std::fflush(stdout);
+    const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (std::chrono::steady_clock::now() < end) {
+        for (const auto& c : g.poll()) {
+            if (c == "hello") g.send(link_np(1, "playing", "Radyo", "PPL Test", "Ilk Sarki", 60, "duck"));
+            else if (c == "next") {
+                std::printf("komut alindi: next\n");
+                return 0;
+            }
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    std::printf("komut gelmedi\n");
+    return 1;
+}
+
 static void soak(const char* url) {
 #ifndef _WIN32
     rusage a{}, b{};
@@ -248,7 +338,11 @@ static void soak(const char* url) {
 }
 
 int main(int argc, char** argv) {
+    if (argc > 1 && std::strcmp(argv[1], "link-serve") == 0) return link_serve();
     test_stations();
+    test_ui_helpers();
+    test_link();
+    test_media();
     test_icy_title();
     test_demux();
     test_fifo();

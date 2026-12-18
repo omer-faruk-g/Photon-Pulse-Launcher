@@ -31,11 +31,14 @@ const Section kSections[] = {
     {"LAN ve Fair-Play", Icon::Lan, page_lan, true},
     {"Performans", Icon::Performance, page_perf, true},
     {"Güvenlik (PPLG)", Icon::Guard, page_guard, false},
+    {"Müzik", Icon::Music, page_music, false},  // v7.3 Müzik Merkezi
     {"Ayarlar", Icon::Settings, page_settings_root, false},
 };
 constexpr int kSectionCount = static_cast<int>(sizeof(kSections) / sizeof(kSections[0]));
 constexpr int kSettings = kSectionCount - 1;
 constexpr float kNavW = 76.f;
+constexpr int   kMusic = kSectionCount - 2;
+constexpr float kBarH = 64.f;  // v7.3 mini oynatıcı barı
 
 const char* section_name(int i) {
     switch (i) {  // T("...") düz metin olmalı (tools/gen_i18n.cmake toplar)
@@ -46,6 +49,7 @@ const char* section_name(int i) {
     case 4: return T("LAN ve Fair-Play");
     case 5: return T("Performans");
     case 6: return T("Güvenlik (PPLG)");
+    case 7: return T("Müzik");
     default: return T("Ayarlar");
     }
 }
@@ -201,10 +205,14 @@ int         shell_section_count() { return kSectionCount; }
 const char* shell_section_key(int i) { return i >= 0 && i < kSectionCount ? kSections[i].name : ""; }
 
 void shell_select_shot(Shell& s, int shotTab) {
-    static const int kSec[] = {0, 3, kSettings, 5, 1, kSettings, 4, 2, 6};
-    static const int kSub[] = {0, 0, 0, 0, 0, 1, 0, 0, 0};
-    const int t = shotTab < 0 ? 0 : shotTab > 8 ? 8 : shotTab;
+    static const int kSec[] = {0, 3, kSettings, 5, 1, kSettings, 4, 2, 6, kMusic};
+    static const int kSub[] = {0, 0, 0, 0, 0, 1, 0, 0, 0, 0};
+    const int t = shotTab < 0 ? 0 : shotTab > 9 ? 9 : shotTab;
     s.section = kSec[t], s.sub = kSub[t];
+}
+
+void shell_open_music() {
+    if (g_shell) go(*g_shell, kMusic);
 }
 
 void shell_pulse() {
@@ -243,12 +251,13 @@ void shell_draw(App& a, Shell& s, bool instant) {
     ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 0.0f + ease);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(32, 24));
     ImGui::SetCursorPosX(ImGui::GetCursorPosX() + dx);
-    ImGui::BeginChild("##icerik", ImVec2(ImGui::GetContentRegionAvail().x - dx, 0), ImGuiChildFlags_AlwaysUseWindowPadding);
+    ImGui::BeginChild("##icerik", ImVec2(ImGui::GetContentRegionAvail().x - dx, -kBarH), ImGuiChildFlags_AlwaysUseWindowPadding);
     ImGui::PopStyleVar();
     ImGui::SetCursorPosY(ImGui::GetCursorPosY() + dy);
     kSections[s.section].page(a);
     ImGui::EndChild();
     ImGui::PopStyleVar();
+    music_bar(a);  // v7.3: her sayfanın altında sabit mini oynatıcı
     ImGui::EndGroup();
     welcome_draw(a);  // ilk açılış karşılama sihirbazı (tam pencere)
     unlock_popup(a);  // OYNA: kilitli hesap şifresi (hangi sayfada olursa olsun)

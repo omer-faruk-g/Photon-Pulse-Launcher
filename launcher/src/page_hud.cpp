@@ -25,6 +25,8 @@ void write_hud_props(App& a) {
     bool dirty = false;
     for (const auto& [k, v] : want)
         if (a.eng.get(k, "") != v) a.eng.set(k, v), dirty = true;
+    for (const auto& [k, v] : music_props(a))  // v7.3 Müzik Merkezi: oyun içi kutu, kısayollar, köprü portu/anahtarı
+        if (a.eng.get(k, "") != v) a.eng.set(k, v), dirty = true;
     for (const auto& [k, v] : quick_props(a.cfg.quick, a.cfg.analysis))  // v4.0 kısa komutlar + Mod FPS Analizi
         if (a.eng.get(k, "") != v) a.eng.set(k, v), dirty = true;
     if (const Category* c = category_active(a.cfg); c && a.eng.get("ppl.category", "") != c->name)  // benchmark kartı

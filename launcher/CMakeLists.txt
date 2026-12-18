@@ -48,7 +48,7 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/perf_args.cpp src/modpack.c
   src/gfx_select.cpp src/gfx_probe.cpp src/gfx_apply.cpp src/secure.cpp
   src/guard.cpp src/quarantine.cpp src/page_guard.cpp src/page_lan.cpp src/ui_hero.cpp src/ui_sidepanel.cpp src/gfx_profile.cpp src/page_profile.cpp
   src/updater.cpp src/page_update.cpp
-  src/music_core.cpp src/music.cpp src/miniaudio_impl.c)
+  src/music_core.cpp src/music.cpp src/miniaudio_impl.c src/media.cpp src/music_link.cpp src/page_music.cpp)
 # v5.0: Vulkan yoklaması native motorla aynı kod (loader dinamik yüklenir, Vulkan bağlantı bağımlılığı yok).
 set(GFX_NATIVE ../native/src/gfx/vk_loader.cpp ../native/src/gfx/vk_backend.cpp ../native/src/gfx/gl_backend.cpp
   ../native/src/gfx/backend_router.cpp)
@@ -352,11 +352,11 @@ endif()
 # Birim testi (gerçek ses kartı yok, "null" aygıt): v7.3 Müzik Merkezi — istasyon listesi, ICY ayırıcı, bayt kuyruğu,
 # ses eğrisi; ayrıca yerel bir HTTP akışı (tools/music_test_server.py) ve MP3 dosyası verilirse uçtan uca çalma.
 add_executable(music_test tests/music_test.cpp src/music_core.cpp src/music.cpp src/miniaudio_impl.c src/json.cpp src/net.cpp
-  src/platform.cpp src/sha256.cpp)
+  src/platform.cpp src/sha256.cpp src/media.cpp src/music_link.cpp src/sockutil.cpp src/vault.cpp)
 target_include_directories(music_test PRIVATE src "${TP}/miniaudio")
 target_compile_options(music_test PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-O2 -Wall -Wextra>)
 if(WIN32)
-  target_link_libraries(music_test PRIVATE shell32 winhttp)
+  target_link_libraries(music_test PRIVATE shell32 winhttp crypt32 bcrypt ws2_32 iphlpapi advapi32)
 elseif(APPLE)
   target_link_libraries(music_test PRIVATE dl Threads::Threads "-framework CoreAudio" "-framework AudioToolbox")
 else()

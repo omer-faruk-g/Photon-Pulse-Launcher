@@ -280,6 +280,46 @@ void draw_icon(ImDrawList* dl, Icon icon, ImVec2 center, float size, ImU32 col, 
         g.line(12, 8.4f, 12, 12);
         g.poly({ImVec2(6, 15.6f), ImVec2(6, 12), ImVec2(18, 12), ImVec2(18, 15.6f)}, false);
         break;
+    case Icon::Music:  // iki nota başı, iki sap, üstte eğik bağ
+        g.dot(7, 17.6f, 2.9f);
+        g.dot(17, 15.6f, 2.9f);
+        g.line(9.6f, 17.4f, 9.6f, 5.6f);
+        g.line(19.6f, 15.4f, 19.6f, 3.6f);
+        g.poly({ImVec2(9.6f, 5.6f), ImVec2(19.6f, 3.6f), ImVec2(19.6f, 6.8f), ImVec2(9.6f, 8.8f)}, true);
+        break;
+    case Icon::Pause:
+        g.dl->AddRectFilled(g.p(6.5f, 4.8f), g.p(10.2f, 19.2f), col, 1.2f * g.k);
+        g.dl->AddRectFilled(g.p(13.8f, 4.8f), g.p(17.5f, 19.2f), col, 1.2f * g.k);
+        break;
+    case Icon::Stop: g.dl->AddRectFilled(g.p(6, 6), g.p(18, 18), col, 2.f * g.k); break;
+    case Icon::Next:
+        g.dl->AddTriangleFilled(g.p(5, 5.2f), g.p(15.6f, 12), g.p(5, 18.8f), col);
+        g.dl->AddRectFilled(g.p(16.4f, 5.2f), g.p(19.2f, 18.8f), col, 0.8f * g.k);
+        break;
+    case Icon::Prev:
+        g.dl->AddTriangleFilled(g.p(19, 5.2f), g.p(19, 18.8f), g.p(8.4f, 12), col);
+        g.dl->AddRectFilled(g.p(4.8f, 5.2f), g.p(7.6f, 18.8f), col, 0.8f * g.k);
+        break;
+    case Icon::Volume:
+    case Icon::Mute:
+        g.poly({ImVec2(3.6f, 9.2f), ImVec2(7.6f, 9.2f), ImVec2(12.4f, 4.8f), ImVec2(12.4f, 19.2f), ImVec2(7.6f, 14.8f),
+                ImVec2(3.6f, 14.8f)},
+               true);
+        if (icon == Icon::Volume) {
+            g.arc(12.4f, 12, 4.2f, -kPi * 0.28f, kPi * 0.28f);
+            g.arc(12.4f, 12, 7.8f, -kPi * 0.30f, kPi * 0.30f);
+        } else {
+            g.line(15.4f, 9.2f, 20.6f, 14.8f);
+            g.line(20.6f, 9.2f, 15.4f, 14.8f);
+        }
+        break;
+    case Icon::Radio:
+        g.dot(12, 12, 2.2f);
+        g.arc(12, 12, 5.4f, -kPi * 0.25f, kPi * 0.25f);
+        g.arc(12, 12, 5.4f, kPi * 0.75f, kPi * 1.25f);
+        g.arc(12, 12, 9.2f, -kPi * 0.25f, kPi * 0.25f);
+        g.arc(12, 12, 9.2f, kPi * 0.75f, kPi * 1.25f);
+        break;
     case Icon::Count: break;
     }
 }

@@ -91,6 +91,7 @@ public final class CoreTest {
         check(DisplayHz.parse(null) == 0 && DisplayHz.parse("") == 0 && DisplayHz.parse("10") == 0 && DisplayHz.parse("x") == 0
                 && DisplayHz.parse("5000") == 0, "ekran Hz: gecersiz -> 0 (GLFW degeri)");
 
+        fail += MusicLinkTest.run();  // v7.3 Müzik Merkezi köprüsü
         System.out.println("core: " + (fail == 0 ? "tum testler gecti" : "BASARISIZ") + " (" + fail + " hata)");
         System.exit(fail == 0 ? 0 : 1);
     

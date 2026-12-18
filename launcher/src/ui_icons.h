@@ -45,6 +45,15 @@ enum class Icon {
     Guard,     // PPL Guard: kalkan + büyüteç
     FairPlay,  // PPL Fair-Play: kalkan + terazi çizgisi
     Lan,       // LAN: üç düğümlü ağ
+    // v7.3 Müzik Merkezi
+    Music,     // çift sekizlik nota
+    Pause,     // iki dikey çubuk
+    Next,      // üçgen + çubuk (sonraki)
+    Prev,      // çubuk + üçgen (önceki)
+    Volume,    // hoparlör + iki dalga
+    Mute,      // hoparlör + çarpı
+    Radio,     // yayın kulesi: nokta + iki yay çifti
+    Stop,      // dolu kare
     Count
 };
 

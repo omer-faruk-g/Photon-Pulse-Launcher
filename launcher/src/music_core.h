@@ -9,6 +9,8 @@
 #include <string>
 #include <vector>
 
+#include "platform.h"
+
 namespace hl::music {
 
 // Hazır radyo istasyonu. url her zaman https:// ve MP3 akışıdır (AAC çözülemez).
@@ -77,5 +79,12 @@ int reconnect_delay_ms(int attempt);
 float volume_gain(int percent);
 // Yerel müzik klasöründe çalınabilen uzantı mı (mp3, flac, wav; büyük/küçük harf fark etmez).
 bool playable_ext(const std::string& filename);
+
+// Kaynak sırasıyla sonraki/önceki indeks (n öğe, döngüsel). n == 0 ise -1.
+int step_index(int cur, int n, int dir);
+// Bir klasördeki çalınabilir dosyalar, ada göre sıralı (alt klasörler 2 düzeye kadar, en çok 2000 dosya).
+std::vector<fs::path> scan_folder(const fs::path& dir);
+// Yalnızca YouTube / YouTube Music adresleri tarayıcıda açılır.
+bool youtube_url_ok(const std::string& url);
 
 } // namespace hl::music

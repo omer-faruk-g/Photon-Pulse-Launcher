@@ -206,7 +206,7 @@ struct Player::Impl {
                 dc.pUserData = s.get();
                 dc.performanceProfile = ma_performance_profile_conservative;  // büyük periyot: daha az uyanma
                 if (ma_device_init(&ctx, &dc, &dev) != MA_SUCCESS || ma_device_start(&dev) != MA_SUCCESS) {
-                    s->set(State::Error, "ses aygiti baslatilamadi");
+                    s->set(State::Error, "ses cikisi bulunamadi (hoparlor ya da kulaklik bagli mi?)");
                     break;
                 }
                 devOk = true;

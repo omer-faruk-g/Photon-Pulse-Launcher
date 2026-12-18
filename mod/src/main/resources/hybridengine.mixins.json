@@ -39,6 +39,7 @@
 		"MappableRingBufferMixin",
 		"MinecraftClearMixin",
 		"MinecraftUserAccessor",
+		"OptionsMusicMixin",
 		"ParticleEngineMixin",
 		"PlayerMixin",
 		"PlayerRendererMixin",
