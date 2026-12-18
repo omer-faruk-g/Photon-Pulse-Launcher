@@ -99,6 +99,10 @@ public final class CoreTest {
         check(DisplayHz.parse(null) == 0 && DisplayHz.parse("") == 0 && DisplayHz.parse("10") == 0 && DisplayHz.parse("x") == 0
                 && DisplayHz.parse("5000") == 0, "ekran Hz: gecersiz -> 0 (GLFW degeri)");
 
+        check(Log.format("a {} b {}", new Object[] {1, "x"}, 2).equals("a 1 b x")
+                && Log.format("{} {}", new Object[] {7}, 1).equals("7 {}") && Log.format("yok", null, 0).equals("yok"),
+                "Log yer tutuculari (v7.2)");
+        Log.get("HybridEngine/Test").info("Log calisiyor {}", 1);
         fail += com.hybridengine.lite.LiteTest.run(CoreConfig.load(dir.resolve("lite-yok")));
 
         System.out.println("core: " + (fail == 0 ? "tum testler gecti" : "BASARISIZ") + " (" + fail + " hata)");

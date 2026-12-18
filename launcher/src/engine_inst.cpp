@@ -53,9 +53,9 @@ fs::path engine_jar_find(const Config& c) {
     return best;
 }
 
-EngineSync engine_sync(const Config& c, const fs::path& modsDir) {
+EngineSync engine_sync(const Config& c, const fs::path& modsDir, bool profile) {
     EngineSync r;
-    if (c.catLegacy) return r;  // kurulum profilinde jar'ı modpack kilidi yönetir
+    if (c.catLegacy && !profile) return r;  // kurulum profilinde jar'ı modpack kilidi yönetir
     const fs::path src = engine_jar_find(c);
     if (src.empty()) {
         r.err = "HybridEngine jar'ı bulunamadı: " + U(engine_dir(c)) + " (tools/build_mod.ps1 derleyip buraya kopyalar)";

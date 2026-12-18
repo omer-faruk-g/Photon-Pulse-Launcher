@@ -48,9 +48,9 @@ void select_mc(App& a, const McVersion& v) {
     a.cfg.selMc = v.id;
     if (!fabric_possible(v.id, v.type)) a.cfg.selLoader = "vanilla";  // Fabric yok: saf Minecraft
     else if (a.cfg.selLoader == "quilt" && !quilt_possible(v.id, v.type)) a.cfg.selLoader = "fabric";  // Legacy Fabric
-    else if (a.cfg.selLoader == "vanilla" && engine_supports(v.id) && !a.cfg.catLegacy) a.cfg.selLoader = "fabric";
+    else if (a.cfg.selLoader == "vanilla" && engine_supports(v.id)) a.cfg.selLoader = "fabric";
     config_save(a.cfg);
-    const bool he = !a.cfg.catLegacy && engine_supports(v.id) && a.cfg.selLoader != "vanilla";
+    const bool he = engine_supports(v.id) && a.cfg.selLoader != "vanilla";
     const char* tier = engine_full(v.id) ? ", HybridEngine)" : ", HybridEngine Lite)";
     const char* ld = a.cfg.selLoader == "fabric" && version_cmp(v.id, kMinFabricMc) < 0 ? "Legacy Fabric" : a.cfg.selLoader.c_str();
     a.add("Sürüm: " + v.id + " (" + ld + (he ? tier : ", HybridEngine'siz)"));
@@ -59,7 +59,7 @@ void select_mc(App& a, const McVersion& v) {
 void version_combo(App& a) {
     const std::string homeLabel = std::string(kHomeMc) + (a.cfg.catLegacy ? " (HybridEngine)" : "");
     std::string cur = a.cfg.selMc.empty() ? homeLabel : a.cfg.selMc;
-    if (!a.cfg.selMc.empty() && !a.cfg.catLegacy && engine_supports(a.cfg.selMc) && a.cfg.selLoader != "vanilla")
+    if (!a.cfg.selMc.empty() && engine_supports(a.cfg.selMc) && a.cfg.selLoader != "vanilla")
         cur += engine_full(a.cfg.selMc) ? "  (HybridEngine)" : "  (HybridEngine Lite)";
     ImGui::SetNextItemWidth(kCtrlW - 170);
     ImGui::SetNextWindowSizeConstraints(ImVec2(380, 0), ImVec2(560, 460));
@@ -123,15 +123,15 @@ void version_combo(App& a) {
     }
     ImGui::EndDisabled();
     const bool noEngine = !a.cfg.selMc.empty() && (!engine_supports(a.cfg.selMc) || a.cfg.selLoader == "vanilla");
-    if (a.cfg.catLegacy) {
-        hint(T("Bu kategori kurulum profilini kullanır: HybridEngine 1.21.7'de modpack ile gelir. Diğer sürümler HybridEngine olmadan açılır."));
+    if (a.cfg.catLegacy && a.cfg.selMc.empty()) {
+        hint(T("Bu kategori kurulum profilini kullanır: HybridEngine 1.21.7'de modpack ile gelir. Diğer sürümler kendi profillerine HybridEngine (tam ya da Lite) alır."));
     } else if (noEngine) {
         ImGui::PushStyleColor(ImGuiCol_Text, kWarn);
         ImGui::TextWrapped("%s", engine_supports(a.cfg.selMc) && fabricOk
                                      ? T("Saf seçildi: oyun HybridEngine olmadan açılır. HybridEngine için Fabric seç.")
                                      : T("Bu sürüm için Fabric ya da Legacy Fabric yok: saf (vanilla) Minecraft olarak açılır. Launcher'ın Java ayarları (G1, bellek) yine uygulanır."));
         ImGui::PopStyleColor();
-        hint(T("HybridEngine tam sürüm: 1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4. HybridEngine Lite: diğer tüm 1.14+ sürümleri ve Legacy Fabric ile 1.3.2, 1.4.7, 1.5.2, 1.6.4, 1.7.2, 1.7.10, 1.8, 1.8.9, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2."));
+        hint(T("HybridEngine tam sürüm: 1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4. HybridEngine Lite: diğer tüm 1.14+ sürümleri ve Legacy Fabric ile 1.3.1 - 1.8.9 arasındaki 31 sürüm, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2."));
     } else if (!a.cfg.selMc.empty() && !engine_full(a.cfg.selMc)) {
         hint(T("HybridEngine Lite: C++ motoru (işletim sistemi ayarları), FPS/CPS/ping HUD'u, kısa komutlar, Mod FPS Analizi ve kart tuşu. Render ölçeği, kare üretimi, Hi-Z ve oyuncu LOD yalnızca tam sürümlerde (1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4). Oyun Java 21 ile açılır."));
         if (legacyFabric)
@@ -140,7 +140,7 @@ void version_combo(App& a) {
         hint(T("HybridEngine bu kategoride her sürümde çalışır: 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4'te tam, diğerlerinde Lite. Yeni bir sürümün oyun dosyaları ve Java'sı ilk OYNA'da indirilir."));
     }
     const std::string mc = a.cfg.selMc.empty() ? std::string(kHomeMc) : a.cfg.selMc;
-    if (!a.cfg.catLegacy && !noEngine && engine_vulkan_default(mc))
+    if (!noEngine && engine_vulkan_default(mc))
         hint(T("26.4 ve sonrası varsayılan olarak Vulkan ile çizer. HybridEngine çiziciyi kendisi algılar: render ölçeği Vulkan ve OpenGL'de çalışır, kare üretimi ve Hi-Z şimdilik yalnızca 1.21.7-1.21.8 OpenGL'de. Seçim: Ayarlar > Performans > Grafik Arka Ucu."));
     gfx_play_status(a);  // v5.0
 }

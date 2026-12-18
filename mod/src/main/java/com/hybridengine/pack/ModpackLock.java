@@ -18,8 +18,7 @@ import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.entrypoint.PreLaunchEntrypoint;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.hybridengine.core.Log;
 
 /**
  * Kilitli modpack denetimi (TLauncher'dan doğrudan açılışlar için; asıl garanti HybridLauncher'ın başlatma öncesi
@@ -28,7 +27,7 @@ import org.slf4j.LoggerFactory;
  * etkili olur (yüklü jar Windows'ta kilitliyse hiç yazılamaz). Yalnızca açılışta çalışır.
  */
 public final class ModpackLock implements PreLaunchEntrypoint {
-    private static final Logger LOG = LoggerFactory.getLogger("HybridEngine");
+    private static final Log LOG = Log.get("HybridEngine");
 
     private static volatile String status = "modpack yok";
     private static volatile boolean needsRestart;

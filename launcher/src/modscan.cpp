@@ -285,6 +285,29 @@ std::string modrinth_slug(const std::string& id) {
     return it == alias.end() ? id : it->second;
 }
 
+
+bool same_file(const fs::path& a, const fs::path& b) {
+    std::error_code ec, ec2;
+    if (!fs::is_regular_file(b, ec) || fs::file_size(a, ec) != fs::file_size(b, ec2) || ec || ec2) return false;
+    return sha1_file(a) == sha1_file(b);
+}
+
+std::vector<std::string> read_lines(const fs::path& p) {
+    std::string text;
+    std::vector<std::string> out;
+    if (!read_text(p, text)) return out;
+    std::size_t s = 0;
+    for (std::size_t e; (e = text.find('\n', s)) != std::string::npos || s < text.size(); s = e + 1) {
+        if (e == std::string::npos) e = text.size();
+        std::string l = text.substr(s, e - s);
+        if (!l.empty() && l.back() == '\r') l.pop_back();
+        if (!l.empty()) out.push_back(l);
+    }
+    return out;
+}
+
+} // namespace
+
 bool download_dep(const std::string& id, const ModPlan& plan, const fs::path& userDir, Job& job, std::string& err) {
     const std::string loaders = modrinth_loaders(plan.loader, plan.mc);
     const std::string url = "https://api.modrinth.com/v2/project/" + url_encode(modrinth_slug(id)) +
@@ -328,28 +351,6 @@ bool download_dep(const std::string& id, const ModPlan& plan, const fs::path& us
     job.log("Bağımlılık indirildi: " + name + " (" + id + ", Modrinth)");
     return true;
 }
-
-bool same_file(const fs::path& a, const fs::path& b) {
-    std::error_code ec, ec2;
-    if (!fs::is_regular_file(b, ec) || fs::file_size(a, ec) != fs::file_size(b, ec2) || ec || ec2) return false;
-    return sha1_file(a) == sha1_file(b);
-}
-
-std::vector<std::string> read_lines(const fs::path& p) {
-    std::string text;
-    std::vector<std::string> out;
-    if (!read_text(p, text)) return out;
-    std::size_t s = 0;
-    for (std::size_t e; (e = text.find('\n', s)) != std::string::npos || s < text.size(); s = e + 1) {
-        if (e == std::string::npos) e = text.size();
-        std::string l = text.substr(s, e - s);
-        if (!l.empty() && l.back() == '\r') l.pop_back();
-        if (!l.empty()) out.push_back(l);
-    }
-    return out;
-}
-
-} // namespace
 
 fs::path user_mods_dir(const fs::path& mcDir) {
     const fs::path d = mcDir / "photonpulse" / "mods";

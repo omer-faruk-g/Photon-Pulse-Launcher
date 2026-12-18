@@ -7,8 +7,7 @@ import java.lang.reflect.Proxy;
 import java.util.UUID;
 
 import com.hybridengine.core.Adapters;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.hybridengine.core.Log;
 import com.hybridengine.core.EngineCore;
 import com.hybridengine.core.Features;
 import com.hybridengine.core.Host;
@@ -29,7 +28,7 @@ import net.fabricmc.loader.api.MappingResolver;
  */
 public final class LiteClient implements ClientModInitializer, Host {
     static final int WHITE = 0xFFFFFFFF;
-    private static final Logger LOG = LoggerFactory.getLogger("HybridEngine");
+    private static final Log LOG = Log.get("HybridEngine");
 
     private LiteNames names;
     private boolean legacy;
@@ -57,7 +56,8 @@ public final class LiteClient implements ClientModInitializer, Host {
         boolean hudEvent = register("net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback", "EVENT",
                 "net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback", true)
                 || register("net.legacyfabric.fabric.api.client.rendering.v1.HudRenderCallback", "EVENT",
-                        "net.legacyfabric.fabric.api.client.rendering.v1.HudRenderCallback", true);
+                        "net.legacyfabric.fabric.api.client.rendering.v1.HudRenderCallback", true)
+                || registerHudElement();
         LOG.info("HybridEngine Lite | Minecraft {} | adlar {} ({}) | tick {} | HUD {}", Adapters.minecraft(), ns,
                 names.any() ? "tabloda" : "tabloda yok: yalnizca motor + analiz", tickEvent ? "olay" : "HUD'dan",
                 hudEvent ? "acik" : "yok (bu surumde HUD olayi yok)");
@@ -109,6 +109,41 @@ public final class LiteClient implements ClientModInitializer, Host {
             Object p = Proxy.newProxyInstance(l, new Class<?>[] {type}, h);
             publicRegister(event).invoke(event, p);
             return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 26.x: HudRenderCallback kaldırıldı; Fabric API HudElementRegistry.addLast(Identifier, HudElement). */
+    private boolean registerHudElement() {
+        try {
+            ClassLoader l = LiteClient.class.getClassLoader();
+            Class<?> reg = Class.forName("net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry", true, l);
+            Class<?> type = Class.forName("net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement", false, l);
+            Object id = names.call("id.of", null, "hybridengine", "lite_hud");
+            if (id == null) return false;
+            InvocationHandler h = (proxy, m, args) -> {
+                if (m.getDeclaringClass() == Object.class) {
+                    return switch (m.getName()) {
+                        case "equals" -> proxy == args[0];
+                        case "hashCode" -> System.identityHashCode(proxy);
+                        default -> "HybridEngineLite@HudElement";
+                    };
+                }
+                try {
+                    frame(args);
+                } catch (Throwable t) {
+                    LOG.debug("HybridEngine Lite dinleyici hatasi", t);
+                }
+                return null;
+            };
+            Object p = Proxy.newProxyInstance(l, new Class<?>[] {type}, h);
+            for (Method m : reg.getMethods())
+                if (m.getName().equals("addLast") && m.getParameterCount() == 2 && m.getParameterTypes()[0].isInstance(id)) {
+                    m.invoke(null, id, p);
+                    return true;
+                }
+            return false;
         } catch (Throwable t) {
             return false;
         }
@@ -201,7 +236,10 @@ public final class LiteClient implements ClientModInitializer, Host {
 
     @Override
     public boolean screenOpen() {
-        return names.get("mc.screen", mc()) != null;
+        Object mc = mc();
+        if (names.get("mc.screen", mc) != null) return true;
+        Object gui = names.has("gui.screen") ? names.get("mc.gui", mc) : null;  // 26.2+: ekran Gui'de
+        return gui != null && names.call("gui.screen", gui) != null;
     }
 
     @Override
@@ -232,6 +270,8 @@ public final class LiteClient implements ClientModInitializer, Host {
     @Override
     public void notify(String message) {
         Object hudObj = names.get("mc.hud", mc());
+        Object inner = hudObj != null && names.has("gui.hud") ? names.get("gui.hud", hudObj) : null;
+        if (inner != null) hudObj = inner;  // 26.2+: eylem çubuğu Gui.hud'da
         Object text = names.call("text.literal", null, message);
         if (hudObj != null && text != null && names.has("hud.overlay")) {
             names.call("hud.overlay", hudObj, text, false);

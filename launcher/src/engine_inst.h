@@ -28,7 +28,9 @@ struct EngineSync {
     std::string err;
 };
 // Legacy olmayan kategoride engine jar'ını mod klasörüne eşitler; eski hybridengine*.jar kopyalarını siler.
-EngineSync engine_sync(const Config& c, const fs::path& modsDir);
+// v7.2: profile=true ile kategori türüne bakılmaz: legacy (PvP) kategoride kurulum profili DIŞINDAKİ bir sürümün kendi
+// profil mods klasörüne (versions/ppl-fabric-<sürüm>/mods) jar konur; kurulum profiline modpack kilidi bakar, dokunulmaz.
+EngineSync engine_sync(const Config& c, const fs::path& modsDir, bool profile = false);
 
 // Ortak görünüm dosyaları (skin.png, skin_model.txt, look.properties, capes/) kurulum klasöründen kategori
 // klasörüne kopyalanır (mod bunları kendi oyun klasöründen okur). Yalnızca değişenler yazılır.

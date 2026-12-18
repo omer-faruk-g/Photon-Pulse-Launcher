@@ -34,8 +34,8 @@ std::vector<const McVersion*> versions_filter(const std::vector<McVersion>& all,
 // Legacy Fabric kurar (meta.legacyfabric.net). Quilt 1.14 öncesinde yok.
 bool fabric_possible(const std::string& mc, const std::string& type);
 bool quilt_possible(const std::string& mc, const std::string& type);
-// Legacy Fabric'in (ve HybridEngine Lite'ın) desteklediği 1.14 öncesi sürümler: 1.3.2 1.4.7 1.5.2 1.6.4 1.7.2 1.7.10
-// 1.8 1.8.9 1.9.4 1.10.2 1.11.2 1.12.2 1.13.2.
+// Legacy Fabric'in (ve HybridEngine Lite'ın) desteklediği 1.14 öncesi sürümler (meta.legacyfabric.net kararlı listesi,
+// 36 sürüm): 1.3.1 - 1.8.9 arasının çoğu, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2.
 bool legacy_fabric_version(const std::string& mc);
 // Fabric yükleyicisinin meta adresi (sonunda /): 1.14+ meta.fabricmc.net, Legacy Fabric sürümleri meta.legacyfabric.net,
 // Quilt meta.quiltmc.org. Kütüphanelerde url yoksa kullanılacak Maven: loader_default_maven.

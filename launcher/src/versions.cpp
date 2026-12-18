@@ -2,6 +2,9 @@
 #include "versions.h"
 
 #include <algorithm>
+#include <set>
+
+#include <algorithm>
 #include <cctype>
 #include <cstdlib>
 #include <mutex>
@@ -59,7 +62,13 @@ struct Item {
 };
 
 // Paralel indirme (8 iş parçacığı, yalnızca bu kurulum süresince). İlk hata tümünü durdurur.
-bool fetch_all(const std::vector<Item>& items, Job& job, std::string& err) {
+bool fetch_all(std::vector<Item> items, Job& job, std::string& err) {
+    // v7.2: aynı hedef birden çok kez gelebilir (1.14-1.18 sürüm JSON'unda LWJGL iki kez, aynı ses birden çok adla):
+    // iki iş parçacığı aynı .part dosyasına yazıp birbirinin taşımasını bozmasın diye hedef başına bir indirme.
+    std::set<fs::path> seen;
+    items.erase(std::remove_if(items.begin(), items.end(), [&](const Item& it) { return !seen.insert(it.dst).second; }),
+                items.end());
+    job.total = static_cast<int>(items.size());
     std::atomic<std::size_t> next{0};
     std::mutex m;
     std::string firstErr;
@@ -307,7 +316,9 @@ bool install_loader(const fs::path& mc, const std::string& ver, const std::strin
     }
     std::vector<Item> items;
     for (const Json& lib : pj["libraries"].a) {
-        const std::string rel = maven_path(lib["name"].str());
+        // v7.2: Legacy Fabric LWJGL yerel paketi (lwjgl-platform) yalnız sınıflandırıcılı jar olarak var.
+        const std::string cls = native_classifier(lib, host_os());
+        const std::string rel = maven_path(lib["name"].str() + (cls.empty() ? "" : ":" + cls));
         std::string base = lib["url"].str(loader_default_maven(loader, ver));
         if (!base.empty() && base.back() != '/') base += '/';
         if (rel.empty()) continue;
@@ -383,8 +394,7 @@ std::vector<const McVersion*> versions_filter(const std::vector<McVersion>& all,
 }
 
 bool legacy_fabric_version(const std::string& mc) {
-    static const char* const k[] = {"1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.2", "1.7.10", "1.8",
-                                    "1.8.9", "1.9.4", "1.10.2", "1.11.2", "1.12.2", "1.13.2"};
+    static const char* const k[] = {"1.3.1", "1.3.2", "1.4.2", "1.4.4", "1.4.5", "1.4.6", "1.4.7", "1.5.1", "1.5.2", "1.6.1", "1.6.2", "1.6.4", "1.7.2", "1.7.3", "1.7.4", "1.7.5", "1.7.6", "1.7.7", "1.7.8", "1.7.9", "1.7.10", "1.8", "1.8.1", "1.8.2", "1.8.3", "1.8.4", "1.8.5", "1.8.6", "1.8.7", "1.8.8", "1.8.9", "1.9.4", "1.10.2", "1.11.2", "1.12.2", "1.13.2"};
     for (const char* v : k)
         if (mc == v) return true;
     return false;

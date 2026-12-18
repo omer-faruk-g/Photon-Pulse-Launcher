@@ -177,6 +177,13 @@ bool rules_allow(const Json& rules) {
     return allow;
 }
 
+std::string lib_key(const std::string& name) {
+    const std::size_t a = name.find(':'), b = a == std::string::npos ? a : name.find(':', a + 1);
+    if (b == std::string::npos) return name;
+    const std::size_t c = name.find(':', b + 1);
+    return name.substr(0, b) + (c == std::string::npos ? std::string() : name.substr(c));
+}
+
 // "grup:ad:sürüm[:sınıflandırıcı]" -> grup/yolu/ad/sürüm/ad-sürüm[-sınıflandırıcı].jar
 std::string maven_path(const std::string& name) {
     std::string parts[4];
@@ -442,12 +449,13 @@ bool build_command(const Config& c, const LaunchTarget& t, const Auth& auth, std
     // Classpath: kurallara uyan kütüphaneler (tekrarsız) + sürüm jar'ı.
     const char sep = is_windows() ? ';' : ':';
     std::string cp;
-    std::set<std::string> seen;
+    std::set<std::string> seen, keys;
     int missing = 0;
     std::error_code ec;
-    for (const Json& lib : j["libraries"].a) {
+    for (const Json& lib : j["libraries"].a) {  // önce yükleyici profili, sonra vanilla (load_profile sırası)
         if (!rules_allow(lib["rules"])) continue;
         const std::string name = lib["name"].str();
+        if (!keys.insert(lib_key(name)).second) continue;  // v7.2: yükleyicinin LWJGL'i vanilla'nınkinin yerine
         if (native_lib_skipped(name, host_os(), host_arch())) continue;
         // v7.2: yalnız yerel arşivi olan eski kütüphane (lwjgl-platform...) sınıf yoluna girmez; natives/ klasörüne açılır.
         if (lib.has("natives") && lib["downloads"]["artifact"].type != Json::Obj && !lib.has("artifact")) continue;
@@ -507,7 +515,7 @@ bool build_command(const Config& c, const LaunchTarget& t, const Auth& auth, std
     argv.clear();
     // v7.2: HybridEngine (Lite dahil) Java 21 ister; Mojang'ın eski sürümler için istediği 8/16/17 yerine 21 kullanılır.
     std::string javaComp = j["javaVersion"]["component"].str("java-runtime-delta");
-    if (!t.home && !c.catLegacy) javaComp = engine_java_component(c.selMc, c.selLoader, javaComp);
+    if (!t.home) javaComp = engine_java_component(c.selMc, c.selLoader, javaComp);  // her kategoride (legacy dahil)
     const bool java21 = javaComp == "java-runtime-delta" || j["javaVersion"]["majorVersion"].num(21) >= 21;
     argv.push_back(find_java(c, t, javaComp));
     argv.push_back("-Xmx" + std::to_string(c.xmxMb) + "M");

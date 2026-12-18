@@ -1,5 +1,7 @@
 package com.hybridengine.render;
 
+import com.hybridengine.core.Log;
+
 import java.util.List;
 import java.util.Set;
 
@@ -9,7 +11,6 @@ import com.hybridengine.core.RenderProps;
 import net.fabricmc.loader.api.FabricLoader;
 
 import org.objectweb.asm.tree.ClassNode;
-import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
@@ -41,7 +42,7 @@ public final class Scale26MixinPlugin implements IMixinConfigPlugin {
         FabricLoader l = FabricLoader.getInstance();
         if (RenderProps.load(l.getGameDir()).percent() >= RenderProps.MAX_SCALE) return null;
         if (l.isModLoaded("iris")) {
-            LoggerFactory.getLogger("HybridEngine").warn("Render olcegi: Iris yuklu, 26.4'te uygulanmadi");
+            Log.get("HybridEngine").warn("Render olcegi: Iris yuklu, 26.4'te uygulanmadi");
             return null;
         }
         return List.of("RenderTargetAccessor", "GameRendererScaleMixin");

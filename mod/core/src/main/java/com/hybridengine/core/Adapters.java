@@ -15,8 +15,7 @@ public final class Adapters {
     /** v7.2: HybridEngine Lite (yansıma ile, Minecraft'a derleme bağı yok): tam adaptörü olmayan diğer sürümler. */
     public static final String LITE = "lite";
     /** Legacy Fabric'in desteklediği (ve Lite ad tablosunda olan) 1.14 öncesi sürümler. */
-    static final java.util.Set<String> LEGACY = java.util.Set.of("1.3.2", "1.4.7", "1.5.2", "1.6.4", "1.7.2", "1.7.10",
-            "1.8", "1.8.9", "1.9.4", "1.10.2", "1.11.2", "1.12.2", "1.13.2");
+    static final java.util.Set<String> LEGACY = java.util.Set.of("1.3.1", "1.3.2", "1.4.2", "1.4.4", "1.4.5", "1.4.6", "1.4.7", "1.5.1", "1.5.2", "1.6.1", "1.6.2", "1.6.4", "1.7.2", "1.7.3", "1.7.4", "1.7.5", "1.7.6", "1.7.7", "1.7.8", "1.7.9", "1.7.10", "1.8", "1.8.1", "1.8.2", "1.8.3", "1.8.4", "1.8.5", "1.8.6", "1.8.7", "1.8.8", "1.8.9", "1.9.4", "1.10.2", "1.11.2", "1.12.2", "1.13.2");
     private static String id;
     private static String mc;
 

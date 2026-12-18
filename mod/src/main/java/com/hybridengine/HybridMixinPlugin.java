@@ -1,5 +1,7 @@
 package com.hybridengine;
 
+import com.hybridengine.core.Log;
+
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,7 +16,6 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
-import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
@@ -46,20 +47,20 @@ public final class HybridMixinPlugin implements IMixinConfigPlugin {
             boolean ok = FabricLoader.getInstance().getModContainer("sodium")
                     .map(c -> c.getMetadata().getVersion().getFriendlyString().startsWith("0.7."))
                     .orElse(false);
-            if (!ok) LoggerFactory.getLogger("HybridEngine").info("Sodium 0.7.x yok: {} uygulanmadi", mixinClassName);
+            if (!ok) Log.get("HybridEngine").info("Sodium 0.7.x yok: {} uygulanmadi", mixinClassName);
             return ok;
         }
         if (mixinClassName.startsWith(PKG + "sodiumextra.")) return FabricLoader.getInstance().isModLoaded("sodium-extra");
         if (mixinClassName.equals(PKG + "LeavesBlockMixin")) {
             FabricLoader l = FabricLoader.getInstance();
             if (l.isModLoaded("moreculling") || l.isModLoaded("cullleaves")) {
-                LoggerFactory.getLogger("HybridEngine").info("Yaprak eleme: MoreCulling/Cull Leaves yuklu, HybridEngine mixin'i kapali");
+                Log.get("HybridEngine").info("Yaprak eleme: MoreCulling/Cull Leaves yuklu, HybridEngine mixin'i kapali");
                 return false;
             }
             // Kapalıysa hiç uygulanmaz: Sodium'un kendi skipRendering'i (yalnızca hızlı yaprakta eleme) aynen çalışır.
             if (!leafCullEnabled(l.getGameDir().resolve("hybridengine").resolve("hybridengine.properties"))) return false;
             if (l.isModLoaded("sodium")) {
-                LoggerFactory.getLogger("HybridEngine").info("Yaprak eleme: Sodium'un LeavesBlock.skipRendering'i yerine"
+                Log.get("HybridEngine").info("Yaprak eleme: Sodium'un LeavesBlock.skipRendering'i yerine"
                         + " HybridEngine'inki kullaniliyor (her yaprak kalitesinde ic yuzey elenir). Sodium'un"
                         + " 'Method overwrite conflict' uyarisi bu yuzden beklenir.");
             }
@@ -116,6 +117,6 @@ public final class HybridMixinPlugin implements IMixinConfigPlugin {
                 n++;
             }
         }
-        LoggerFactory.getLogger("HybridEngine").info("Sodium cit yonlendirme: {} cagri (beklenen 3)", n);
+        Log.get("HybridEngine").info("Sodium cit yonlendirme: {} cagri (beklenen 3)", n);
     }
 }
