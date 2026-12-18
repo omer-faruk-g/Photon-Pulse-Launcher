@@ -291,7 +291,8 @@ jobs:
           1. PhotonPulseLauncher-*.app.zip dosyasina cift tikla, cikan PhotonPulseLauncher.app'i Uygulamalar'a surukle.
           2. Ilk acilista macOS "Apple dogrulayamadi" der (uygulama ucretli Apple hesabiyla notarize edilmedi).
              Sistem Ayarlari > Gizlilik ve Guvenlik > en altta "Yine de Ac" ye bas, sonra "Ac".
-             (Ya da Finder'da uygulamaya sag tikla > Ac.) Bu yalnizca ilk acilista gerekir.
+             (Ya da Terminal: xattr -dr com.apple.quarantine /Applications/PhotonPulseLauncher.app)
+             Bu yalnizca ilk acilista gerekir.
           3. Dogrulama: Terminal'de  shasum -a 256 PhotonPulseLauncher-*.app.zip hybridengine-*.jar
              ve sonuclari SHA256SUMS.txt ile karsilastir.
 
@@ -299,7 +300,8 @@ jobs:
           1. Double-click PhotonPulseLauncher-*.app.zip and drag PhotonPulseLauncher.app into Applications.
           2. On first launch macOS says it cannot verify the developer (the app is not notarized with a paid Apple account).
              System Settings > Privacy & Security > scroll down > "Open Anyway", then "Open".
-             (Or right-click the app in Finder > Open.) Only needed once.
+             (Or in Terminal: xattr -dr com.apple.quarantine /Applications/PhotonPulseLauncher.app)
+             Only needed once.
           3. Verify: in Terminal run  shasum -a 256 PhotonPulseLauncher-*.app.zip hybridengine-*.jar
              and compare with SHA256SUMS.txt.
 

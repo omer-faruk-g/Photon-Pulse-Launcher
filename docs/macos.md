@@ -19,13 +19,25 @@ read-only), Minecraft in `~/Library/Application Support/minecraft`, PPL files in
 
 The app is ad-hoc signed, not notarized (notarization needs a paid Apple Developer account). On first launch macOS
 says it cannot verify the developer. Open **System Settings > Privacy & Security**, scroll down and press
-**Open Anyway**, then **Open**. Right-click > Open in Finder works too. Check the download first:
+**Open Anyway**, then **Open** (macOS 15 removed the right-click > Open shortcut, so use the settings page).
+Check the download first:
 
 ```
-shasum -a 256 PhotonPulseLauncher-7.1.2-macos-universal.app.zip hybridengine-7.1.2.jar
+shasum -a 256 PhotonPulseLauncher-7.4.0-macos-universal.app.zip hybridengine-7.4.0.jar
+gh attestation verify PhotonPulseLauncher-7.4.0-macos-universal.app.zip --repo omer-faruk-g/Photon-Pulse-Launcher
 ```
 
-and compare with `SHA256SUMS.txt` from the same zip.
+compare the first with `SHA256SUMS.txt` from the same zip. The second (7.4.0+, needs the GitHub CLI) proves the
+file was built by this repository's workflow from a public commit.
+
+If you prefer the Terminal, after checking the hash you can clear the download flag instead of using
+Open Anyway (only for this app, Gatekeeper stays on for everything else):
+
+```
+xattr -dr com.apple.quarantine /Applications/PhotonPulseLauncher.app
+```
+
+Self-updates downloaded by the launcher itself do not get the flag, so this is needed only once.
 
 ## Limits
 

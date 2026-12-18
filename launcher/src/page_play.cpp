@@ -118,24 +118,26 @@ void version_combo(App& a) {
     for (int i = 0; i < 5; ++i)
         if (a.cfg.selLoader == kLd[i]) ld = i;
     const int before = ld;
-    ImGui::BeginDisabled(!fabricOk);
-    ImGui::RadioButton(legacyFabric ? T("Legacy Fabric") : T("Fabric"), &ld, 0);
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!quiltOk);
-    ImGui::RadioButton(T("Quilt"), &ld, 1);
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::RadioButton(T("Saf"), &ld, 2);
-    // v7.4: Forge / NeoForge (yalnızca kendi klasörü olan kategorilerde; HybridEngine'siz).
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!forgeOk);
-    ImGui::RadioButton(T("Forge"), &ld, 3);
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!neoOk);
-    ImGui::RadioButton(T("NeoForge"), &ld, 4);
-    ImGui::EndDisabled();
+    // 7.4: beş seçenek dar pencerede taşmasın: sığmayan seçenek alt satıra iner.
+    const float right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x;
+    float startX = 0;
+    auto radio = [&](const char* label, int v, bool enabled, bool first) {
+        if (first) {
+            startX = ImGui::GetCursorPosX();
+        } else {
+            const float w = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(label).x;
+            if (ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + w <= right) ImGui::SameLine();
+            else ImGui::SetCursorPosX(startX);  // alt satırda da aynı sütundan başla
+        }
+        ImGui::BeginDisabled(!enabled);
+        ImGui::RadioButton(label, &ld, v);
+        ImGui::EndDisabled();
+    };
+    radio(legacyFabric ? T("Legacy Fabric") : T("Fabric"), 0, fabricOk, true);
+    radio(T("Quilt"), 1, quiltOk, false);
+    radio(T("Saf"), 2, true, false);
+    radio(T("Forge"), 3, forgeOk, false);  // v7.4: Forge / NeoForge (HybridEngine'siz)
+    radio(T("NeoForge"), 4, neoOk, false);
     if (ld != before) {
         a.cfg.selLoader = kLd[ld];
         if (loader_is_forge(a.cfg.selLoader)) a.cfg.autoVersion = false, a.cfg.selLoaderVer.clear();  // sürüm Fabric modlarına göre seçilemez

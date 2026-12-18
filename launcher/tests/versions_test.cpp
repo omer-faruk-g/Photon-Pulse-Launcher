@@ -97,7 +97,7 @@ int main() {
               modrinth_loaders("quilt", "1.20.1") == "[\"quilt\",\"fabric\"]",
           "Modrinth yukleyici filtresi");
     check(!fabric_possible("b1.7.3", "old_beta") && !fabric_possible("rd-132211", "old_alpha"), "beta/alfa Fabric yok");
-    check(normalize_loader("vanilla") == "vanilla" && normalize_loader("quilt") == "quilt" && normalize_loader("forge") == "fabric",
+    check(normalize_loader("vanilla") == "vanilla" && normalize_loader("quilt") == "quilt" && normalize_loader("forge") == "forge" && normalize_loader("neoforge") == "neoforge" && normalize_loader("banana") == "fabric",
           "yükleyici normalleştirme");
     check(profile_id("vanilla", "1.8.9") == "ppl-vanilla-1.8.9" && profile_id("fabric", "1.20.1") == "ppl-fabric-1.20.1" &&
               profile_id("x", "1.20.1") == "ppl-fabric-1.20.1",

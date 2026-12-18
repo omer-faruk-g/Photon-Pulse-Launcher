@@ -82,11 +82,12 @@ bool prepare_mods(const Config& c, std::vector<std::string> candidates, bool app
         j.stage("Sürüm listesi alınıyor");
         std::vector<McVersion> vs;
         std::string e;
-        if (versions_fetch(vs, e))
+        if (versions_fetch(vs, e)) {
             for (const auto& v : vs)
                 if (mc_is_release(v)) candidates.push_back(v.id);  // modlara göre seçimde yalnız kararlı sürümler
-        else
+        } else {  // 7.4: süslü parantez yoktu, "else" iç if'e bağlanıyordu (her snapshot için yanlış günlük satırı)
             j.log("Sürüm listesi alınamadı, seçili sürüm kullanılıyor: " + e);
+        }
     }
     candidates.push_back(kHomeMc);  // liste kurulum profilini içermez; yeniden eskiye sıralı yerine konur
     std::stable_sort(candidates.begin(), candidates.end(),
