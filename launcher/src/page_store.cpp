@@ -174,7 +174,11 @@ void store_poll(App& a) {
 
 void store_install_slug(App& a, const std::string& slug) { install(a, slug, slug); }
 
+bool store_tabs(App& a);     // page_packs.cpp (v7.4)
+void packs_section(App& a);  // page_packs.cpp (v7.4)
+
 void store_section(App& a) {
+    if (!store_tabs(a)) return packs_section(a);  // v7.4: kaynak paketi / shader / veri paketi / CurseForge
     StoreUi& s = a.store;
     const Target t = store_target(a);
     const std::string sub = Ts("Hedef: Minecraft ") + t.mc + " (" + t.loader + "). " +

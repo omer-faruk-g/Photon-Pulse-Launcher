@@ -49,7 +49,8 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/perf_args.cpp src/modpack.c
   src/guard.cpp src/quarantine.cpp src/page_guard.cpp src/page_lan.cpp src/ui_hero.cpp src/ui_sidepanel.cpp src/gfx_profile.cpp src/page_profile.cpp
   src/updater.cpp src/page_update.cpp
   src/music_core.cpp src/music.cpp src/miniaudio_impl.c src/media.cpp src/music_link.cpp src/page_music.cpp
-  src/zipread.cpp src/loader_forge.cpp src/modpack_import.cpp src/ui_import.cpp)
+  src/zipread.cpp src/loader_forge.cpp src/modpack_import.cpp src/ui_import.cpp
+  src/packstore.cpp src/page_packs.cpp)
 # v5.0: Vulkan yoklaması native motorla aynı kod (loader dinamik yüklenir, Vulkan bağlantı bağımlılığı yok).
 set(GFX_NATIVE ../native/src/gfx/vk_loader.cpp ../native/src/gfx/vk_backend.cpp ../native/src/gfx/gl_backend.cpp
   ../native/src/gfx/backend_router.cpp)
@@ -376,7 +377,7 @@ foreach(t viaproto_test crypto_test modscan_test vtscan_test modstore_test crash
 endforeach()
 
 # Birim testi (ağ yok): v7.4 modpack içe aktarma (.mrpack, CurseForge, Prism, instance taşıma) + Forge/NeoForge seçicileri.
-add_executable(import_test tests/import_test.cpp src/modpack_import.cpp src/zipread.cpp src/loader_forge.cpp src/mrpack.cpp
+add_executable(import_test tests/import_test.cpp src/modpack_import.cpp src/packstore.cpp src/zipread.cpp src/loader_forge.cpp src/mrpack.cpp
   src/versions.cpp src/launch.cpp src/perf_args.cpp src/category.cpp src/props.cpp src/sha256.cpp src/sha512.cpp src/secure.cpp
   src/json.cpp src/net.cpp src/platform.cpp)
 target_include_directories(import_test PRIVATE src "${TP}/stb")

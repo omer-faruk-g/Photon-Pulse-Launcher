@@ -13,6 +13,7 @@
 #include "loader_forge.h"
 #include "modpack_import.h"
 #include "mrpack.h"
+#include "packstore.h"
 #include "sha256.h"
 #include "sha512.h"
 #include "zipread.h"
@@ -279,6 +280,44 @@ int main() {
               !fs::exists(root / "mig" / "game" / "saves"),
           "instance taşıma: modlar + ayarlar kopyalandı, dünyalar istenmedi");
     check(import_find_sources(root / "yok", HostOs::Linux, env_none).empty(), "kaynak yoksa boş liste");
+
+    // ---- v7.4 mağaza: kaynak paketi / shader / veri paketi + CurseForge ----
+    {
+        const std::string u = pack_search_url(PackKind::Shader, "bsl", "1.21.4", 0);
+        check(u.find("project_type%3Ashader") != std::string::npos && u.find("versions%3A1.21.4") != std::string::npos, "Modrinth shader araması");
+        check(pack_loaders_json(PackKind::ResourcePack, "") == "[\"minecraft\"]" && pack_loaders_json(PackKind::DataPack, "") == "[\"datapack\"]",
+              "paket türü yükleyicileri");
+        const std::string vers = R"([{"version_type":"beta","game_versions":["1.21.4"],"files":[{"primary":true,"url":"https://cdn.modrinth.com/b.zip","filename":"b.zip","hashes":{"sha1":"1111111111111111111111111111111111111111","sha512":")" + std::string(128, 'a') + R"("},"size":3}]},
+            {"version_type":"release","game_versions":["1.21.4"],"files":[{"primary":true,"url":"https://cdn.modrinth.com/r.zip","filename":"r.zip","hashes":{"sha1":"2222222222222222222222222222222222222222","sha512":")" + std::string(128, 'b') + R"("},"size":4}]}])";
+        PackFileRef f;
+        std::string e;
+        check(pack_pick_version(PackKind::ResourcePack, vers, "1.21.4", f, e) && f.name == "r.zip" && pack_safe_modrinth(PackKind::ResourcePack, f, e),
+              "Modrinth: kararlı sürüm seçilir, zip kabul");
+        f.name = "r.jar";
+        check(!pack_safe_modrinth(PackKind::ResourcePack, f, e), "kaynak paketinde .jar reddedilir");
+        f.name = "../r.zip";
+        check(!pack_safe_modrinth(PackKind::ResourcePack, f, e), "yol aşımı reddedilir");
+        check(pack_dest_dir(PackKind::DataPack, "/g", "/m", "Dunya") == fs::path("/g") / "saves" / "Dunya" / "datapacks" &&
+                  pack_dest_dir(PackKind::DataPack, "/g", "/m", "../x").empty() && pack_dest_dir(PackKind::Shader, "/g", "/m", "") == fs::path("/g") / "shaderpacks",
+              "hedef klasörler (veri paketi dünyaya)");
+        const std::string cu = cf_search_url(PackKind::Mod, "jei", "1.20.1", "neoforge", 20);
+        check(cu.find("classId=6&") != std::string::npos && cu.find("modLoaderType=6") != std::string::npos && cu.find("index=20") != std::string::npos &&
+                  cf_search_url(PackKind::Shader, "", "1.20.1", "fabric", 0).find("classId=6552") != std::string::npos,
+              "CurseForge arama adresi (sınıf, yükleyici, sayfa)");
+        std::vector<PackHit> hits;
+        int total = 0;
+        check(cf_parse_search(R"({"data":[{"id":238222,"name":"JEI","summary":"s","downloadCount":5,"authors":[{"name":"mezz"}],"links":{"websiteUrl":"https://www.curseforge.com/minecraft/mc-mods/jei"},
+            "latestFilesIndexes":[{"gameVersion":"1.20.1","fileId":9,"releaseType":2},{"gameVersion":"1.20.1","fileId":8,"releaseType":1},{"gameVersion":"1.19.2","fileId":7,"releaseType":1}]}],
+            "pagination":{"totalCount":1}})", "1.20.1", hits, total, e) && hits.size() == 1 && hits[0].cfFileId == 8 && hits[0].author == "mezz" && total == 1,
+              "CurseForge arama yanıtı (sürüme uyan kararlı dosya)");
+        PackFileRef cf;
+        check(cf_parse_file(R"({"data":{"fileName":"jei.jar","downloadUrl":"https://edge.forgecdn.net/files/1/2/jei.jar","hashes":[{"value":"ABCDEF0123456789ABCDEF0123456789ABCDEF01","algo":1}]}})", cf, e) &&
+                  cf.sha1 == "abcdef0123456789abcdef0123456789abcdef01" && pack_safe_cf(PackKind::Mod, cf, e),
+              "CurseForge dosya yanıtı + güvenli adres");
+        check(!cf_parse_file(R"({"data":{"fileName":"x.jar","downloadUrl":null,"hashes":[]}})", cf, e) && e == "manual", "CurseForge: dağıtım kapalı -> manual");
+        cf.url = "https://evil.example/jei.jar";
+        check(!pack_safe_cf(PackKind::Mod, cf, e), "CurseForge: forgecdn dışı adres reddedilir");
+    }
 
     fs::remove_all(root, ec);
     std::printf("import: %s (%d hata)\n", g_fail == 0 ? "tum testler gecti" : "BASARISIZ", g_fail);

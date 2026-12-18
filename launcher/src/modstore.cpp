@@ -118,6 +118,7 @@ bool fetch_project_versions(const StoreNet& net, const std::string& project, con
 } // namespace
 
 std::string store_loaders_json(const std::string& loader) {
+    if (loader == "forge" || loader == "neoforge") return "[\"" + loader + "\"]";  // v7.4
     return loader == "quilt" ? "[\"quilt\",\"fabric\"]" : "[\"fabric\"]";
 }
 
