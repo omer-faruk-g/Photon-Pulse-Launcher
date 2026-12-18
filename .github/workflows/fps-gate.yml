@@ -1,0 +1,253 @@
+# FPS kapısı (gönderimden önce FPS testi). Akış: değişiklik önce "staging" dalına gönderilir; bu iş akışı main'deki
+# (önceki sürüm) ve staging'deki (yeni sürüm) HybridEngine'i AYNI makinede, AYNI sahnede (bench/ ölçer modu: sabit seed,
+# sabit kamera yolu, 60 s) ABBA sırasıyla ölçer. Ortalama FPS %3'ten fazla düşerse kapı kalır ve main değişmez; eşit ya
+# da yüksekse staging main'e ileri sarılır (fast-forward) ve kazanç raporda sayıyla yazılır.
+#
+# Dürüst not: GitHub makinesinde GPU yok, oyun Mesa llvmpipe (yazılım OpenGL) ile çizilir. Mutlak FPS değerleri
+# gerçek bilgisayar/telefonla kıyaslanamaz; yalnızca aynı makinedeki önce/sonra farkı anlamlıdır. Ekran Hz'ine bağlı
+# sınırlar (ör. 7.1.1'deki 60 FPS kilidi) burada görünmeyebilir: llvmpipe zaten çoğu zaman 60'ın altında kalır.
+# Gerçek GPU için: tools/fpsgate/run_local.ps1 (PC) ve PPL Android'de "FPS testi" (telefon).
+#
+# Proje kuralı: derlenen jar'lar yalnızca bu çalışmanın içinde 1 günlük ara dosyadır, sürüme ya da depoya girmez.
+name: fps-gate
+run-name: "FPS kapısı: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}"
+
+on:
+  push:
+    branches: [staging]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      base:
+        description: "Önceki sürüm (dal, etiket ya da commit)"
+        default: main
+        required: true
+      head:
+        description: "Yeni sürüm (boş = bu dal)"
+        default: ""
+      rounds:
+        description: "Her sürüm için tur sayısı"
+        default: "3"
+      force:
+        description: "Oyun kodu değişmese de ölç"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fps-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PORTABLEMC: "5.0.6"
+  SODIUM_FILE: "sodium-fabric-0.7.3+mc1.21.8.jar"
+  TOLERANCE: "3"
+  RESOLUTION: "854x480"
+
+jobs:
+  refs:
+    name: Sürümleri belirle
+    runs-on: ubuntu-24.04
+    outputs:
+      base: ${{ steps.r.outputs.base }}
+      head: ${{ steps.r.outputs.head }}
+      measure: ${{ steps.r.outputs.measure }}
+      rounds: ${{ steps.r.outputs.rounds }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - id: r
+        env:
+          EVENT: ${{ github.event_name }}
+          IN_BASE: ${{ inputs.base }}
+          IN_HEAD: ${{ inputs.head }}
+          IN_ROUNDS: ${{ inputs.rounds }}
+          IN_FORCE: ${{ inputs.force }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          case "$EVENT" in
+            push) base=$(git rev-parse origin/main); head=$GITHUB_SHA ;;
+            pull_request) base=$PR_BASE; head=$PR_HEAD ;;
+            *) base=$(git rev-parse "origin/$IN_BASE" 2>/dev/null || git rev-parse "$IN_BASE")
+               head=${IN_HEAD:-$GITHUB_SHA}; head=$(git rev-parse "origin/$head" 2>/dev/null || git rev-parse "$head") ;;
+          esac
+          rounds=${IN_ROUNDS:-3}
+          # Oyunun içinde çalışan kod (mod + C++ motoru) değişmediyse ölçüm gerekmez (ör. yalnızca site ya da belge).
+          if [ "${IN_FORCE:-false}" = true ] || ! git diff --quiet "$base" "$head" -- mod native; then measure=true; else measure=false; fi
+          echo "base=$base head=$head measure=$measure rounds=$rounds"
+          { echo "base=$base"; echo "head=$head"; echo "measure=$measure"; echo "rounds=$rounds"; } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: HybridEngine derle (${{ matrix.side }})
+    needs: refs
+    if: needs.refs.outputs.measure == 'true'
+    strategy:
+      matrix:
+        side: [base, head]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: "${{ matrix.side == 'base' && needs.refs.outputs.base || needs.refs.outputs.head }}" }
+      - uses: actions/cache@v6
+        with:
+          path: third_party
+          key: third-party-linux-${{ hashFiles('tools/fetch_third_party.sh') }}
+      - name: Üçüncü taraf kaynaklar (sabit sürümler)
+        run: bash tools/fetch_third_party.sh
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "25" }
+      - name: libengine.so (Linux motoru)
+        run: JNI_INCLUDE="$JAVA_HOME/include" HYBRID_WORK="$RUNNER_TEMP/native" bash tools/build_native_linux.sh
+      - name: Sodium (yalnız derleme için, Modrinth SHA-512)
+        run: |
+          set -euo pipefail
+          mkdir -p mod/libs
+          curl -fsS -A "PhotonPulseLauncher-CI" "https://api.modrinth.com/v2/project/AANobbMI/version?loaders=%5B%22fabric%22%5D&game_versions=%5B%221.21.8%22%5D" > "$RUNNER_TEMP/sodium.json"
+          read -r url sha < <(jq -r --arg f "$SODIUM_FILE" '[.[].files[] | select(.filename == $f)][0] | "\(.url) \(.hashes.sha512)"' "$RUNNER_TEMP/sodium.json")
+          [ -n "$url" ] && [ "$url" != "null" ] || { echo "Sodium Modrinth'te yok"; exit 1; }
+          curl -fsSL -A "PhotonPulseLauncher-CI" "$url" -o "mod/libs/$SODIUM_FILE"
+          echo "$sha  mod/libs/$SODIUM_FILE" | sha512sum -c -
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: "9.8.2" }
+      - name: Evrensel jar
+        run: |
+          set -euo pipefail
+          gradle -p mod universalJar --console=plain
+          jar=$(ls mod/build/libs | grep -E '^hybridengine-[0-9.]+\.jar$' | head -n1)
+          [ -n "$jar" ] || { echo "evrensel jar yok"; ls mod/build/libs; exit 1; }
+          mkdir -p out && cp "mod/build/libs/$jar" out/
+          unzip -l "out/$jar" | grep -q natives/linux64/libengine.so || { echo "jar'da Linux motoru yok"; exit 1; }
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fpsgate-tmp-${{ matrix.side }}
+          path: out/*.jar
+          retention-days: 1
+          if-no-files-found: error
+
+  bench:
+    name: Ölçer modu (bench/) derle + test
+    needs: refs
+    if: needs.refs.outputs.measure == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "25" }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: "9.8.2" }
+      - name: Derle + birim testleri
+        run: gradle -p bench build --console=plain
+      - name: Karşılaştırıcı testleri
+        run: python3 tools/fpsgate/test_fpsgate.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fpsgate-tmp-bench
+          path: bench/build/libs/pplbench-*[0-9].jar
+          retention-days: 1
+          if-no-files-found: error
+
+  measure:
+    name: Ölç ve karşılaştır (llvmpipe)
+    needs: [refs, build, bench]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with: { sparse-checkout: tools/fpsgate, sparse-checkout-cone-mode: true }
+      - uses: actions/download-artifact@v8
+        with: { pattern: fpsgate-tmp-*, path: jars }
+      - name: Sistem paketleri (Xvfb, Mesa llvmpipe)
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb libgl1-mesa-dri libglx-mesa0 mesa-utils
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21" }
+      - name: portablemc (sabit sürüm)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pmc"
+          "$RUNNER_TEMP/pmc/bin/pip" install -q "portablemc==$PORTABLEMC"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/mc/versions
+            ${{ runner.temp }}/mc/libraries
+            ${{ runner.temp }}/mc/assets
+          key: fpsgate-mc-1.21.7-fabric-0.19.3-pmc-${{ env.PORTABLEMC }}
+      - name: Fabric API + Sodium (Modrinth SHA-512)
+        run: python3 tools/fpsgate/fpsgate.py fetch-mods "$RUNNER_TEMP/mods"
+      - name: GL sürücüsü
+        run: xvfb-run -a glxinfo -B | grep -E "OpenGL (renderer|core profile version)"
+        env: { LIBGL_ALWAYS_SOFTWARE: "1", GALLIUM_DRIVER: llvmpipe }
+      - name: Ölç (ABBA, ${{ needs.refs.outputs.rounds }} tur)
+        env: { LIBGL_ALWAYS_SOFTWARE: "1", GALLIUM_DRIVER: llvmpipe }
+        run: |
+          set -euo pipefail
+          base=$(ls jars/fpsgate-tmp-base/*.jar); head=$(ls jars/fpsgate-tmp-head/*.jar); bench=$(ls jars/fpsgate-tmp-bench/*.jar)
+          mods=(); for m in "$RUNNER_TEMP"/mods/*.jar; do mods+=(--mod "$m"); done
+          xvfb-run -a -s "-screen 0 1280x720x24" python3 tools/fpsgate/fpsgate.py run \
+            --main-dir "$RUNNER_TEMP/mc" --portablemc "$RUNNER_TEMP/pmc/bin/portablemc" --jvm "$JAVA_HOME/bin/java" \
+            --variant "base=$base" --variant "head=$head" --bench "$bench" "${mods[@]}" \
+            --rounds "${{ needs.refs.outputs.rounds }}" --resolution "$RESOLUTION" --out results || echo "bazı turlar sonuç vermedi"
+      - name: Karşılaştır (tolerans %${{ env.TOLERANCE }})
+        env:
+          BASE: ${{ needs.refs.outputs.base }}
+          HEAD: ${{ needs.refs.outputs.head }}
+        run: |
+          set -uo pipefail
+          mkdir -p results/base results/head
+          python3 tools/fpsgate/fpsgate.py compare --base results/base --head results/head --tolerance "$TOLERANCE" \
+            --report results/report.md --json results/summary.json \
+            --note "Önceki: \`${BASE:0:7}\` (main) | Yeni: \`${HEAD:0:7}\` | Makine: GitHub ubuntu-24.04, GPU yok (Mesa llvmpipe); yalnızca önce/sonra farkı anlamlı."
+          code=$?
+          cat results/report.md >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fps-gate-rapor
+          path: |
+            results/report.md
+            results/summary.json
+            results/*/*.json
+            results/*/*.log
+          retention-days: 14
+
+  # Kapı geçti (ya da oyun kodu değişmedi): staging main'e ileri sarılır. GITHUB_TOKEN ile yapılan gönderim diğer
+  # iş akışlarını tetiklemediği için main'in iş akışları burada elle başlatılır.
+  promote:
+    name: main'e geçir
+    needs: [refs, measure]
+    if: >-
+      always() && github.event_name == 'push' && github.ref_name == 'staging' &&
+      (needs.measure.result == 'success' || (needs.measure.result == 'skipped' && needs.refs.outputs.measure == 'false'))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - name: main'e ileri sar (yalnız fast-forward)
+        env: { HEAD: "${{ needs.refs.outputs.head }}" }
+        run: |
+          set -euo pipefail
+          git fetch -q origin main
+          if ! git merge-base --is-ancestor origin/main "$HEAD"; then
+            echo "::error::main bu staging'in atası değil (main ölçümden sonra değişti ya da staging main'den ayrıldı). staging'i main'in üstüne alıp yeniden gönderin."
+            exit 1
+          fi
+          if ! git diff --quiet origin/main "$HEAD" -- .github/workflows; then
+            echo "::error::Bu değişiklik .github/workflows dosyalarını değiştiriyor; GitHub, iş akışının kendi anahtarıyla bunları main'e göndermesine izin vermez. Kapı geçti: main'e elle gönderin."
+            exit 1
+          fi
+          git push origin "$HEAD:refs/heads/main"
+          echo "main -> ${HEAD:0:7}" >> "$GITHUB_STEP_SUMMARY"
+      - name: main iş akışlarını başlat
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          for w in android.yml ci-macos.yml pages.yml; do gh workflow run "$w" --ref main || echo "$w başlatılamadı"; done

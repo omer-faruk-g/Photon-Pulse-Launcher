@@ -1,0 +1,14 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+}
+
+// PPL Bench: HybridEngine'den bağımsız FPS ölçüm modu. FPS kapısı (tools/fpsgate) eski ve yeni HybridEngine jar'ını
+// aynı ölçerle koşar; bu yüzden ölçer ayrı bir moddur, mod/ içinde değildir.
+rootProject.name = 'pplbench'

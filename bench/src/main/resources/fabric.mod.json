@@ -1,0 +1,19 @@
+{
+	"schemaVersion": 1,
+	"id": "pplbench",
+	"version": "${version}",
+	"name": "PPL Bench",
+	"description": "Photon Pulse Launcher FPS ölçeri: sabit seed dünyası, sabit kamera yolu, kare süresi kaydı (pplbench/*.json). Yalnız -Dpplbench.auto=true ya da /pplbench ile çalışır.",
+	"license": "AGPL-3.0-only",
+	"environment": "client",
+	"mixins": ["pplbench.mixins.json"],
+	"entrypoints": {
+		"client": ["com.photonpulse.bench.PplBench"]
+	},
+	"depends": {
+		"fabricloader": ">=0.16.10",
+		"minecraft": ">=1.21.7- <1.21.9-",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

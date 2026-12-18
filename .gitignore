@@ -30,3 +30,8 @@ mod/**/.gradle/
 *.exe
 *.apk
 *.mrpack
+
+# PPL Bench (FPS kapısı ölçer)
+bench/build/
+bench/.gradle/
+bench/run/
