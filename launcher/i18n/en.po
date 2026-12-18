@@ -336,8 +336,8 @@ msgstr "This account is password protected: you will be asked for the password w
 msgid "Bu hesapta Mojang pelerini yok."
 msgstr "This account has no Mojang cape."
 
-msgid "Bu kategori kurulum profilini kullanır: HybridEngine 1.21.7'de modpack ile gelir. Diğer sürümler HybridEngine olmadan açılır."
-msgstr "This category uses the install profile: HybridEngine comes with the modpack on 1.21.7. Other versions open without HybridEngine."
+msgid "Bu kategori kurulum profilini kullanır: HybridEngine 1.21.7'de modpack ile gelir. Diğer sürümler kendi profillerine HybridEngine (tam ya da Lite) alır."
+msgstr "This category uses the install profile: HybridEngine comes with the modpack on 1.21.7. Other versions get HybridEngine (full or Lite) in their own profiles."
 
 msgid "Bu kategoride HUD modülleri yalnızca 1.21.7 (HybridEngine) sürümünde çalışır. Diğer sürümler için yeni bir kategori aç."
 msgstr "In this category HUD modules only work on version 1.21.7 (HybridEngine). Open a new category for other versions."
@@ -954,8 +954,8 @@ msgstr "HybridEngine benchmark card"
 msgid "HybridEngine bu kategoride her sürümde çalışır: 1.21.4, 1.21.7-1.21.8, 1.21.11 ve 26.4'te tam, diğerlerinde Lite. Yeni bir sürümün oyun dosyaları ve Java'sı ilk OYNA'da indirilir."
 msgstr "HybridEngine runs on every version in this category: full on 1.21.4, 1.21.7-1.21.8, 1.21.11 and 26.4, Lite on the others. A new version's game files and Java are downloaded on the first PLAY."
 
-msgid "HybridEngine tam sürüm: 1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4. HybridEngine Lite: diğer tüm 1.14+ sürümleri ve Legacy Fabric ile 1.3.2, 1.4.7, 1.5.2, 1.6.4, 1.7.2, 1.7.10, 1.8, 1.8.9, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2."
-msgstr "HybridEngine full version: 1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4. HybridEngine Lite: every other 1.14+ version, plus Legacy Fabric 1.3.2, 1.4.7, 1.5.2, 1.6.4, 1.7.2, 1.7.10, 1.8, 1.8.9, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2."
+msgid "HybridEngine tam sürüm: 1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4. HybridEngine Lite: diğer tüm 1.14+ sürümleri ve Legacy Fabric ile 1.3.1 - 1.8.9 arasındaki 31 sürüm, 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2."
+msgstr "HybridEngine full version: 1.21.4, 1.21.7-1.21.8, 1.21.11, 26.4. HybridEngine Lite: every other 1.14+ version, plus 31 Legacy Fabric versions from 1.3.1 to 1.8.9, and 1.9.4, 1.10.2, 1.11.2, 1.12.2, 1.13.2."
 
 msgid "HybridEngine yüklü olmayan arkadaşlar Fair-Play açıkken katılamaz."
 msgstr "Friends without HybridEngine cannot join while Fair-Play is on."
@@ -2573,3 +2573,5 @@ msgstr "SUSPICIOUS"
 
 msgid "şüpheli"
 msgstr "suspicious"
+
+
