@@ -70,11 +70,12 @@ jobs:
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          # Dal adı (origin/<ad>), etiket ya da commit -> tam SHA (rev-parse başarısızken girdiyi de yazdığı için --verify).
+          resolve() { git rev-parse --verify --quiet "origin/$1^{commit}" || git rev-parse --verify "$1^{commit}"; }
           case "$EVENT" in
             push) base=$(git rev-parse origin/main); head=$GITHUB_SHA ;;
             pull_request) base=$PR_BASE; head=$PR_HEAD ;;
-            *) base=$(git rev-parse "origin/$IN_BASE" 2>/dev/null || git rev-parse "$IN_BASE")
-               head=${IN_HEAD:-$GITHUB_SHA}; head=$(git rev-parse "origin/$head" 2>/dev/null || git rev-parse "$head") ;;
+            *) base=$(resolve "$IN_BASE"); head=$(resolve "${IN_HEAD:-$GITHUB_SHA}") ;;
           esac
           rounds=${IN_ROUNDS:-3}
           # Oyunun içinde çalışan kod (mod + C++ motoru) değişmediyse ölçüm gerekmez (ör. yalnızca site ya da belge).
