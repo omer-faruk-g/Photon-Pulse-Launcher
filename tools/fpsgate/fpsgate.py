@@ -87,7 +87,7 @@ def _launch(pmc, main_dir: Path, inst: Path, label: str, resolution: str, jvm: s
     if jvm:
         cmd += ["--jvm", jvm]
     for a in ["-Xmx3G", "-Dpplbench.auto=true", f"-Dpplbench.label={label}", "-Dhybridengine.launcher=fpsgate"] + jvm_args:
-        cmd += ["--jvm-arg", a]
+        cmd.append("--jvm-arg=" + a)  # "=" biçimi: "-X..." değeri seçenek sanılmasın
     log("$ " + " ".join(cmd))
     t0 = time.time()
     with open(logf, "w", encoding="utf-8", errors="replace") as out:
