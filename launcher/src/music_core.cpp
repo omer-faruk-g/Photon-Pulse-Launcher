@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "json.h"
+#include "platform.h"
 
 namespace hl::music {
 
@@ -201,6 +202,37 @@ bool playable_ext(const std::string& f) {
     std::string e = f.substr(d + 1);
     for (auto& c : e) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     return e == "mp3" || e == "flac" || e == "wav";
+}
+
+
+int step_index(int cur, int n, int dir) {
+    if (n <= 0) return -1;
+    if (cur < 0 || cur >= n) return dir < 0 ? n - 1 : 0;
+    return ((cur + dir) % n + n) % n;
+}
+
+std::vector<fs::path> scan_folder(const fs::path& dir) {
+    std::vector<fs::path> r;
+    std::error_code ec;
+    if (!fs::is_directory(dir, ec)) return r;
+    fs::recursive_directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end;
+    for (; !ec && it != end && r.size() < 2000; it.increment(ec)) {
+        if (it.depth() > 2) {
+            it.disable_recursion_pending();
+            continue;
+        }
+        std::error_code e2;
+        if (it->is_regular_file(e2) && playable_ext(U(it->path().filename()))) r.push_back(it->path());
+    }
+    std::sort(r.begin(), r.end(), [](const fs::path& x, const fs::path& y) { return U(x.filename()) < U(y.filename()); });
+    return r;
+}
+
+bool youtube_url_ok(const std::string& u) {
+    for (const char* p : {"https://www.youtube.com/", "https://youtube.com/", "https://m.youtube.com/", "https://music.youtube.com/",
+                          "https://youtu.be/"})
+        if (u.rfind(p, 0) == 0 && u.size() < 500 && u.find_first_of(" \"'<>\\") == std::string::npos) return true;
+    return false;
 }
 
 } // namespace hl::music

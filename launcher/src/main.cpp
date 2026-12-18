@@ -142,6 +142,7 @@ int main(int argc, char** argv) {
     const char* themeArg = nullptr;  // --shot: carbon | obsidian
     int welcomeArg = -1;             // v5.1 --shot: karşılama sihirbazı adımı (0-2)
     const char* analysisArg = nullptr;  // v5.1 --shot: örnek analysis/last.json (kare süresi grafiği)
+    const char* musicDemoArg = nullptr;  // v7.3 --shot: klasördeki ilk parça çalarken (mini bar + Yerel Müzik)
     int winW = 1280, winH = 800, resizeW = 0, resizeH = 0;  // --size WxH (ekran görüntüsü testleri: büyük/tam ekran pencere)
     int shotTab = 0;
     for (int i = 1; i < argc; ++i) {
@@ -166,6 +167,7 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--theme") == 0 && i + 1 < argc) themeArg = argv[i + 1];    // --shot ile: tema
         if (std::strcmp(argv[i], "--welcome") == 0 && i + 1 < argc) welcomeArg = std::atoi(argv[i + 1]);
         if (std::strcmp(argv[i], "--analysis") == 0 && i + 1 < argc) analysisArg = argv[i + 1];
+        if (std::strcmp(argv[i], "--music-demo") == 0 && i + 1 < argc) musicDemoArg = argv[i + 1];  // --shot ile
         if (std::strcmp(argv[i], "--size") == 0 && i + 1 < argc) std::sscanf(argv[i + 1], "%dx%d", &winW, &winH);  // --shot ile
         if (std::strcmp(argv[i], "--resize") == 0 && i + 1 < argc) std::sscanf(argv[i + 1], "%dx%d", &resizeW, &resizeH);  // --shot: 4. karede pencere boyutu değişir
     }
@@ -260,6 +262,7 @@ int main(int argc, char** argv) {
         else app.cfg.onboarded = true;
         std::string text, err;
         if (analysisArg && read_text(P(analysisArg), text) && !bench_parse(text, app.analysis, err)) app.add("analiz: " + err);
+        if (musicDemoArg) music_demo(app, P(musicDemoArg));
     }
 
     // v3.6 oyun içi sıfır etki: oyun başlayınca pencere simge durumuna küçülür (isteğe bağlı) ve döngü tamamen uyur.
@@ -286,7 +289,8 @@ int main(int argc, char** argv) {
         } else {
             double wait = fx::animating() ? 0.0 : fx::wake_in();
             if (app.job.busy() || app.store.job.busy()) wait = std::min(wait, 0.25);  // iş günlüğü/ilerleme
-            if (social_active(app)) wait = std::min(wait, 1.0);  // arkadaş yoklaması / LAN duyurusu (çizimsiz de çalışır)
+            if (social_active(app)) wait = std::min(wait, 1.0);
+            if (music_active(app)) wait = std::min(wait, 0.5);  // v7.3: ilerleme, sonraki parça, oyun köprüsü  // arkadaş yoklaması / LAN duyurusu (çizimsiz de çalışır)
             if (!gameUp && ImGui::GetIO().WantTextInput) wait = std::min(wait, 0.53);  // yazı imleci yanıp söner
             if (wait <= 0) glfwPollEvents();
             else if (wait > 1e6) glfwWaitEvents();  // olay gelene kadar uyku: CPU/GPU 0
@@ -295,6 +299,7 @@ int main(int argc, char** argv) {
         }
         app.job.poll([](const std::string& line) { g_app->add(line); });
         store_poll(app);
+        music_tick(app);   // v7.3 Müzik Merkezi (oyun açıkken de, çizim olmadan)
         social_tick(app);  // v3.4: arkadaş sunucusu sonuçları ve LAN paylaşımı (oyun açıkken de, çizim olmadan)
         crash_poll(app);
         bench_poll(app);  // v4.0: oyun açıkken kaydedilen benchmark kartları (günlüğe)  // biten oyun: "Oyun kapandı." + gerekiyorsa çökme doktoru
@@ -334,6 +339,7 @@ int main(int argc, char** argv) {
         glfwSwapBuffers(win);
     }
     app.upd.stop();
+    music_stop(app);   // v7.3: ses aygıtı ve köprü kapanır
     social_stop(app);  // LAN paylaşımı: modemdeki port eşlemesini sil
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();

@@ -38,6 +38,7 @@
 #include "benchwatch.h"
 #include "guard.h"
 #include "updater.h"
+#include "music_ui.h"
 
 namespace hl {
 
@@ -127,6 +128,7 @@ struct App {
     void (*wakeFn)() = nullptr;  // main.cpp: glfwPostEmptyEvent
     GuardUi guard;         // v6.3 PPL Guard (Güvenlik sekmesi)
     Updater upd;           // v6.5 otomatik güncelleme (Ayarlar > Genel > Güncellemeler)
+    MusicUi mus;           // v7.3 Müzik Merkezi (page_music.cpp)
     std::string joinAddr;  // bir sonraki başlatmada doğrudan bağlanılacak sunucu (host:port); başlatınca silinir
 
     fs::path user_dir() const { return category_mods_dir(cfg); }

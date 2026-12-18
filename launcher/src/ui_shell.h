@@ -15,11 +15,12 @@ struct Shell {
 
 void shell_draw(App& a, Shell& s, bool instant);
 // --shot <sekme>: 0 Oyna, 1 Görünüm, 2 Ayarlar, 3 Performans, 4 Modlar, 5 Hesaplar, 6 LAN ve Fair-Play (eski Arkadaşlar),
-// 7 Katalog Pazarı, 8 Güvenlik (PPLG). Eski numaralar korunur.
+// 7 Katalog Pazarı, 8 Güvenlik (PPLG), 9 Müzik. Eski numaralar korunur.
 void shell_select_shot(Shell& s, int shotTab);
 // v5.1: geçerli sayfanın içeriğini yeniden soldurarak getirir (kategori değişimi gibi sayfa içi geçişler için).
 void shell_pulse();
 // v6.3 test: bölüm sayısı ve adı (menü/sayfa eşlemesi testi).
+void shell_open_music();  // v7.3 mini oynatıcı barından Müzik sayfasına
 int         shell_section_count();
 const char* shell_section_key(int i);  // çevrilmemiş Türkçe ad
 

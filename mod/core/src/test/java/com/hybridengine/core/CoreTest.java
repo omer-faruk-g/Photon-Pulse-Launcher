@@ -105,6 +105,7 @@ public final class CoreTest {
         Log.get("HybridEngine/Test").info("Log calisiyor {}", 1);
         fail += com.hybridengine.lite.LiteTest.run(CoreConfig.load(dir.resolve("lite-yok")));
 
+        fail += MusicLinkTest.run();  // v7.3 Müzik Merkezi köprüsü
         System.out.println("core: " + (fail == 0 ? "tum testler gecti" : "BASARISIZ") + " (" + fail + " hata)");
         System.exit(fail == 0 ? 0 : 1);
     

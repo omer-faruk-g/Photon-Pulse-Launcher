@@ -138,6 +138,11 @@ public final class HybridEngineClient implements ClientModInitializer {
         if (hud.any()) PvpHud.init(hud);
         if (Boolean.getBoolean("hybridengine.selftest.hud")) SelfTestHud.start(hud);  // SelfTestHud.ON (sınıf yüklenmesin)
         PplAccounts.init();  // ana menü hesap butonu (yalnızca PPL ile açıldıysa)
+        try {  // v7.3 Müzik Merkezi: launcher köprüsü (music.port yoksa hiçbir şey kaydedilmez)
+            com.hybridengine.hud.MusicOverlay.init(dir.resolve("hybridengine.properties"));
+        } catch (Throwable t) {
+            LOG.error("Muzik koprusu baslatilamadi", t);
+        }
         try {  // v6.3 PPL Fair-Play: yalnızca LAN'a açılan dünyada ve anahtar açıkken iş yapar
             com.hybridengine.fairplay.FairPlay.init(dir);
         } catch (Throwable t) {
