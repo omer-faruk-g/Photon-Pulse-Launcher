@@ -2,6 +2,7 @@
 #include "net.h"
 
 #include <cctype>
+#include <cstdlib>
 #include <cstdio>
 #include <cstring>
 
@@ -33,8 +34,39 @@ struct Sink {
     bool         tooBig = false;
     long long    base = 0;   // v7.1 kaldığı yerden indirme: dosyada zaten olan bayt (Range)
     Sha1         shaBase;    // o baytların özet durumu (yönlendirmede geri dönülür)
+    // v7.3 akış modu: fn doluysa gövde ona verilir; başlıklar ilk parçadan önce hdrFn'e (son yanıtın başlıkları).
+    const StreamHandler* stream = nullptr;
+    std::vector<std::pair<std::string, std::string>> hdrs;
+    bool         hdrSent = false;
+    int          hstatus = 0;  // son durum satırının kodu (yönlendirme/hata gövdesi akışa verilmez)
+    void header_line(std::string line) {
+        while (!line.empty() && (line.back() == '\r' || line.back() == '\n')) line.pop_back();
+        if (line.rfind("HTTP/", 0) == 0 || line.rfind("ICY ", 0) == 0) {
+            hdrs.clear();
+            const std::size_t sp = line.find(' ');
+            hstatus = sp == std::string::npos ? 0 : std::atoi(line.c_str() + sp + 1);
+            return;
+        }
+        const std::size_t c = line.find(':');
+        if (c == std::string::npos || c == 0) return;
+        std::string k = line.substr(0, c), v = line.substr(c + 1);
+        for (auto& ch : k) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+        const std::size_t b = v.find_first_not_of(" \t"), e = v.find_last_not_of(" \t");
+        v = b == std::string::npos ? std::string() : v.substr(b, e - b + 1);
+        if (hdrs.size() < 128) hdrs.emplace_back(k, v);
+    }
     bool write(const char* p, std::size_t n) {
         if (cancel && cancel->load()) return false;
+        if (stream) {
+            if (hstatus < 200 || hstatus >= 300) return true;  // yönlendirme ya da hata gövdesi: atılır
+            if (!hdrSent) {
+                hdrSent = true;
+                if (stream->on_header)
+                    for (const auto& [k, v] : hdrs) stream->on_header(k, v);
+            }
+            got += n;
+            return stream->on_data ? stream->on_data(p, n) : true;
+        }
         if (n > limit - got) return tooBig = true, false;
         got += n;
         if (sha) sha->update(p, n);
@@ -45,6 +77,7 @@ struct Sink {
     // Yönlendirme yanıtının gövdesi atılır: yeni adreste baştan başlanır.
     bool reset() {
         got = 0, tooBig = false;
+        hdrs.clear(), hdrSent = false;
         if (mem) mem->clear();
         if (sha) *sha = shaBase;
         if (file) {
@@ -153,6 +186,28 @@ int request(const char* method, const std::string& url, const std::string* body,
             WinHttpCloseHandle(c);
             return status;
         }
+        if (sink.stream) {
+            DWORD hl = 0;
+            WinHttpQueryHeaders(r, WINHTTP_QUERY_RAW_HEADERS_CRLF, WINHTTP_HEADER_NAME_BY_INDEX, WINHTTP_NO_OUTPUT_BUFFER, &hl,
+                                WINHTTP_NO_HEADER_INDEX);
+            if (hl > 0 && hl < 65536) {
+                std::wstring raw(hl / sizeof(wchar_t) + 1, L'\0');
+                if (WinHttpQueryHeaders(r, WINHTTP_QUERY_RAW_HEADERS_CRLF, WINHTTP_HEADER_NAME_BY_INDEX, raw.data(), &hl,
+                                        WINHTTP_NO_HEADER_INDEX)) {
+                    raw.resize(hl / sizeof(wchar_t));
+                    const int n = WideCharToMultiByte(CP_UTF8, 0, raw.data(), static_cast<int>(raw.size()), nullptr, 0, nullptr, nullptr);
+                    std::string u(static_cast<std::size_t>(n), '\0');
+                    WideCharToMultiByte(CP_UTF8, 0, raw.data(), static_cast<int>(raw.size()), u.data(), n, nullptr, nullptr);
+                    std::size_t a = 0;
+                    while (a < u.size()) {
+                        std::size_t e = u.find('\n', a);
+                        if (e == std::string::npos) e = u.size();
+                        sink.header_line(u.substr(a, e - a));
+                        a = e + 1;
+                    }
+                }
+            }
+        }
         char buf[65536];
         for (;;) {
             DWORD got = 0;
@@ -230,11 +285,16 @@ enum : int {
     kOptCustomRequest = 10036, kOptWriteFunction = 20011, kOptTimeout = 13, kOptFollow = 52, kOptPostFieldSize = 60,
     kOptConnectTimeout = 78, kOptNoSignal = 99, kInfoResponseCode = 0x200002, kInfoRedirectUrl = 0x100000 + 31,
     kOptSslVerifyPeer = 64, kOptSslVerifyHost = 81, kOptProtocols = 181, kOptRedirProtocols = 182, kOptProtocolsStr = 10318,
-    kOptRedirProtocolsStr = 10319, kOptMaxFileSizeLarge = 30117
+    kOptRedirProtocolsStr = 10319, kOptMaxFileSizeLarge = 30117, kOptHeaderFunction = 20079, kOptHeaderData = 10029,
+    kOptLowSpeedLimit = 19, kOptLowSpeedTime = 20
 };
 constexpr long kProtoHttp = 1, kProtoHttps = 2;
 std::size_t on_write(char* p, std::size_t sz, std::size_t n, void* ud) {
     return static_cast<Sink*>(ud)->write(p, sz * n) ? sz * n : 0;
+}
+std::size_t on_header(char* p, std::size_t sz, std::size_t n, void* ud) {
+    static_cast<Sink*>(ud)->header_line(std::string(p, sz * n));
+    return sz * n;
 }
 int request(const char* method, const std::string& url, const std::string* body, const std::vector<std::string>& headers,
             Sink& sink, std::string& err, std::string& location) {
@@ -259,7 +319,16 @@ int request(const char* method, const std::string& url, const std::string* body,
     if (c.setopt(h, kOptRedirProtocolsStr, "https") != 0) c.setopt(h, kOptRedirProtocols, kProtoHttps);
     c.setopt(h, kOptNoSignal, 1L);
     c.setopt(h, kOptConnectTimeout, 15L);
-    c.setopt(h, kOptTimeout, 600L);
+    if (sink.stream) {
+        // Radyo akışı sonsuzdur: toplam süre sınırı yok, 20 sn boyunca saniyede 1 bayttan az gelirse kopar.
+        c.setopt(h, kOptTimeout, 0L);
+        c.setopt(h, kOptLowSpeedLimit, 1L);
+        c.setopt(h, kOptLowSpeedTime, 20L);
+        c.setopt(h, kOptHeaderFunction, &on_header);
+        c.setopt(h, kOptHeaderData, &sink);
+    } else {
+        c.setopt(h, kOptTimeout, 600L);
+    }
     c.setopt(h, kOptWriteFunction, &on_write);
     c.setopt(h, kOptWriteData, &sink);
     if (list) c.setopt(h, kOptHttpHeader, list);
@@ -441,6 +510,17 @@ bool http_download(const std::string& url, const fs::path& dst, const std::strin
         return false;
     }
     return true;
+}
+
+int http_stream(const std::string& url, const std::vector<std::string>& headers, const StreamHandler& h, std::string& err,
+                const std::atomic<bool>* cancel) {
+    Sink s;
+    s.stream = &h;
+    s.cancel = cancel;
+    s.limit = static_cast<std::size_t>(-1);
+    const int st = follow("GET", url, nullptr, headers, s, err, NetPolicy{});
+    if (st && (st < 200 || st >= 300) && err.empty()) err = "HTTP " + std::to_string(st);
+    return st;
 }
 
 std::string url_encode(const std::string& s) {

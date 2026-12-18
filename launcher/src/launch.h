@@ -79,6 +79,14 @@ struct Config {
     bool        perfAdaptive = false, perfBattery = true, perfVrr = false;  // mod donanım bekçisi (perf.*)
     std::string gfxVulkanBad;   // Vulkan'ın açılışta çöktüğü sürücünün anahtarı (Otomatik bu sürücüde OpenGL kullanır)
     std::vector<std::string> gfxDisabled;  // PPL'in grafik seçimi için kenara aldığı jar'lar (Sodium/Iris/VulkanMod)
+    // v7.3 Müzik Merkezi (music.h). Müzik launcher sürecinde çalar; oyuna yalnızca HUD satırı gider.
+    int         musicVolume = 60;          // 0-100
+    std::string musicStation;              // son çalınan istasyon kimliği (boş: yok)
+    std::string musicFolder;               // yerel müzik klasörü (UTF-8)
+    std::string musicGameMusic = "duck";   // PPL müziği çalarken oyun müziği: mute | duck (%25) | keep
+    std::string musicHud = "toast";        // oyun içi "Şu an çalıyor": off | toast (şarkı değişince 4 sn) | pinned
+    std::string musicHudCorner = "tr";     // tl | tr | bl | br
+    bool        musicKeys = true;          // oyunda Ctrl + ok tuşları
 };
 
 // v5.1 karşılama sihirbazı: fiziksel belleğe göre önerilen -Xmx (MB). Bilinmiyorsa (0) 4096.
