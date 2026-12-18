@@ -89,6 +89,9 @@ struct Config {
     std::string musicHud = "toast";        // oyun içi "Şu an çalıyor": off | toast (şarkı değişince 4 sn) | pinned
     std::string musicHudCorner = "tr";     // tl | tr | bl | br
     bool        musicKeys = true;          // oyunda Ctrl + ok tuşları
+    // v7.4 Discord durum gösterimi (discord_rpc.h): varsayılan açık; Discord kapalıysa hiçbir şey olmaz.
+    bool        discordRpc = true;
+    std::string discordAppId;              // boşsa derlemeye gömülü PPL kimliği
 };
 
 // v5.1 karşılama sihirbazı: fiziksel belleğe göre önerilen -Xmx (MB). Bilinmiyorsa (0) 4096.

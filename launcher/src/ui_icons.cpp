@@ -280,6 +280,11 @@ void draw_icon(ImDrawList* dl, Icon icon, ImVec2 center, float size, ImU32 col, 
         g.line(12, 8.4f, 12, 12);
         g.poly({ImVec2(6, 15.6f), ImVec2(6, 12), ImVec2(18, 12), ImVec2(18, 15.6f)}, false);
         break;
+    case Icon::Image:  // v7.4 galeri: çerçeve, iki tepe, güneş
+        g.poly({ImVec2(3, 5), ImVec2(21, 5), ImVec2(21, 19), ImVec2(3, 19)}, true);
+        g.poly({ImVec2(4, 17), ImVec2(9.5f, 11), ImVec2(13, 14.5f), ImVec2(15.5f, 12), ImVec2(20, 17)}, false);
+        g.circle(16, 8.8f, 1.7f);
+        break;
     case Icon::Music:  // iki nota başı, iki sap, üstte eğik bağ
         g.dot(7, 17.6f, 2.9f);
         g.dot(17, 15.6f, 2.9f);

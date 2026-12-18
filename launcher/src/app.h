@@ -39,6 +39,7 @@
 #include "guard.h"
 #include "updater.h"
 #include "music_ui.h"
+#include "discord_rpc.h"
 
 namespace hl {
 
@@ -129,6 +130,13 @@ struct App {
     GuardUi guard;         // v6.3 PPL Guard (Güvenlik sekmesi)
     Updater upd;           // v6.5 otomatik güncelleme (Ayarlar > Genel > Güncellemeler)
     MusicUi mus;           // v7.3 Müzik Merkezi (page_music.cpp)
+    DiscordRpc discord;    // v7.4 Discord durum gösterimi
+    std::string discord_id() const { return cfg.discordAppId.empty() ? std::string(discord_builtin_app_id()) : cfg.discordAppId; }
+    void discord_idle() {
+        if (!cfg.discordRpc) return;
+        const Category* k = category_active(cfg);
+        discord.set(T("Launcher'da"), k ? Ts("Kategori: ") + k->name : std::string(), 0);
+    }
     std::string joinAddr;  // bir sonraki başlatmada doğrudan bağlanılacak sunucu (host:port); başlatınca silinir
 
     fs::path user_dir() const { return category_mods_dir(cfg); }
@@ -581,6 +589,12 @@ struct App {
             std::string werr;
             if (!bg_watch_spawn(pid, bg_state_path(), werr)) add("Oyun Modu bekçisi başlatılamadı: " + werr);
         }
+        if (cfg.discordRpc) {  // v7.4
+            const Category* k = category_active(cfg);
+            const std::string mcv = cfg.selMc.empty() ? std::string(kHomeMc) : cfg.selMc;
+            const std::string ld = t.home ? "HybridEngine" : cfg.selLoader == "vanilla" ? Ts("Saf") : cfg.selLoader;
+            discord.set("Minecraft " + mcv + " | " + ld, k ? Ts("Kategori: ") + k->name : std::string(), startAt);
+        }
         add("Oyun başlatıldı (PID " + std::to_string(pid) + ", " + auth.name + (auth.userType == "msa" ? " [Microsoft]" : "") +
             ", " + t.versionId + ", -Xmx" +
             std::to_string(cfg.xmxMb) + "M, " + std::to_string(cfg.gameWidth) + "x" + std::to_string(cfg.gameHeight) +
@@ -624,6 +638,7 @@ void disabled_by_ppl_card(App& a);  // Modlar sayfası: .disabled_by_ppl
 void page_perf(App& a);
 void page_look(App& a);  // v3.5 Görünüm: Stüdyo + Editör
 void page_settings(App& a);
+void page_media(App& a);  // v7.4 page_media.cpp: Galeri ve Dünyalar
 void page_friends(App& a);
 void friends_body(App& a);  // v6.3: page_friends'in başlıksız kartları (LAN ve Fair-Play sayfası)
 void social_tick(App& a);

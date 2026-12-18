@@ -54,6 +54,8 @@ enum class Icon {
     Mute,      // hoparlör + çarpı
     Radio,     // yayın kulesi: nokta + iki yay çifti
     Stop,      // dolu kare
+    // v7.4
+    Image,     // çerçeve + dağ + güneş (galeri)
     Count
 };
 

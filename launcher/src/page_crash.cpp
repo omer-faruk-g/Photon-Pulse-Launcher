@@ -75,6 +75,7 @@ void crash_poll(App& a) {
         analysis_on_exit(a, e);  // v4.0
         analyze(a, e);
         gfx_on_exit(a, e);       // v5.0: Vulkan açılış çökmesi (doktor imza bulamasa da pencere açılır)
+        if (a.watch.running() == 0) a.discord_idle();  // v7.4
     }
 }
 

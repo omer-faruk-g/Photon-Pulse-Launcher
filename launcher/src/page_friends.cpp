@@ -469,6 +469,16 @@ void friends_body(App& a) {
     if (a.accsBroken)
         ImGui::TextColored(kWarn, "%s", T("Hesap dosyası açılamadı, arkadaş listesi kaydedilmeyecek."));
     card_share(a);
+    // v7.4: arkadaş sunucusu yayında değilken boş davet/istek kartları gösterilmez. LAN paylaşımı sunucusuz çalışır.
+    if (a.cfg.friendHub.empty()) {
+        card_begin("##yakinda", T("Arkadaş listesi yakında"),
+                   T("Davet kodları ve arkadaşlık istekleri PPL arkadaş sunucusu yayına girince açılacak. LAN dünyanı paylaşmak şimdiden çalışıyor (üstteki kart)."));
+        muted_wrapped(T("Arkadaşına dünyanı açmak için: oyunda Durdur > LAN'a Aç, sonra burada Paylaş. Arkadaşın kendi PPL'inde adresi yapıştırıp katılır."));
+        card_end();
+        if (!a.accs.friends.empty()) card_friends(a);  // eski sürümlerde eklenmiş arkadaşlar
+        if (ImGui::CollapsingHeader(T("Gelişmiş: kendi arkadaş sunucum var"))) card_hub(a);
+        return;
+    }
     card_requests(a);
     card_friends(a);
     card_add(a);

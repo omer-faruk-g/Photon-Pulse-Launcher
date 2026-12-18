@@ -244,6 +244,7 @@ int main(int argc, char** argv) {
     if (shot) app.upd.load_state();
     else app.upd.start(app.cfg.autoUpdate, [] { return g_app->watch.running() > 0; }, [] { glfwPostEmptyEvent(); });
     crash_check_previous(app);  // launcher kapalıyken oluşan çökme raporu
+    if (app.cfg.discordRpc) app.discord.start(app.discord_id()), app.discord_idle();  // v7.4 (Discord yoksa sessiz)
     gfx_start_probe(app);  // v5.0: Vulkan yoklaması (alt süreç, arka planda)
     const std::string lang = langArg ? langArg : app.cfg.language;
     if (lang != "tr") {  // yalnızca önbellek: açılışta ağ kullanılmaz

@@ -23,6 +23,7 @@ struct Section {
 
 void page_settings_root(App& a);
 
+
 const Section kSections[] = {
     {"Oyna", Icon::Play, page_play, true},
     {"Modlar", Icon::Mods, page_mods, true},
@@ -31,6 +32,7 @@ const Section kSections[] = {
     {"LAN ve Fair-Play", Icon::Lan, page_lan, true},
     {"Performans", Icon::Performance, page_perf, true},
     {"Güvenlik (PPLG)", Icon::Guard, page_guard, false},
+    {"Galeri ve Dünyalar", Icon::Image, page_media, true},  // v7.4 ekran görüntüleri + dünya yöneticisi
     {"Müzik", Icon::Music, page_music, false},  // v7.3 Müzik Merkezi
     {"Ayarlar", Icon::Settings, page_settings_root, false},
 };
@@ -205,9 +207,9 @@ int         shell_section_count() { return kSectionCount; }
 const char* shell_section_key(int i) { return i >= 0 && i < kSectionCount ? kSections[i].name : ""; }
 
 void shell_select_shot(Shell& s, int shotTab) {
-    static const int kSec[] = {0, 3, kSettings, 5, 1, kSettings, 4, 2, 6, kMusic};
-    static const int kSub[] = {0, 0, 0, 0, 0, 1, 0, 0, 0, 0};
-    const int t = shotTab < 0 ? 0 : shotTab > 9 ? 9 : shotTab;
+    static const int kSec[] = {0, 3, kSettings, 5, 1, kSettings, 4, 2, 6, kMusic, kMusic - 1};
+    static const int kSub[] = {0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0};
+    const int t = shotTab < 0 ? 0 : shotTab > 10 ? 10 : shotTab;
     s.section = kSec[t], s.sub = kSub[t];
 }
 

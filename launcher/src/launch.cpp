@@ -287,6 +287,8 @@ bool config_load(Config& c, std::string& err) {
     c.onboarded = pre51 || (j["onboarded"].type == Json::Bool && j["onboarded"].b);
     c.themeHintSeen = !pre63 && !(j["themeHintSeen"].type == Json::Bool && !j["themeHintSeen"].b);
     c.minimizeOnPlay = !(j["minimizeOnPlay"].type == Json::Bool && !j["minimizeOnPlay"].b);
+    c.discordRpc = !(j["discordRpc"].type == Json::Bool && !j["discordRpc"].b);
+    c.discordAppId = j["discordAppId"].str();
     c.graphicsBackend = j["graphicsBackend"].str("auto");
     if (c.graphicsBackend != "vulkan" && c.graphicsBackend != "opengl") c.graphicsBackend = "auto";
     c.gfxVulkanBad = j["gfxVulkanBad"].str();
@@ -371,6 +373,8 @@ bool config_save(const Config& cur) {
     s += std::string("  \"askVirusTotal\": ") + (c.askVirusTotal ? "true" : "false") + ",\n";
     s += "  \"accent\": \"" + json_escape(c.accent) + "\",\n";
     s += std::string("  \"minimizeOnPlay\": ") + (c.minimizeOnPlay ? "true" : "false") + ",\n";
+    s += std::string("  \"discordRpc\": ") + (c.discordRpc ? "true" : "false") + ",\n";
+    s += "  \"discordAppId\": \"" + json_escape(c.discordAppId) + "\",\n";
     s += "  \"theme\": \"" + json_escape(c.theme) + "\",\n";
     s += "  \"ui63\": true,\n";  // v6.3 Pro Client göçü yapıldı
     s += std::string("  \"reduceMotion\": ") + (c.reduceMotion ? "true" : "false") + ",\n";

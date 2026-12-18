@@ -50,7 +50,8 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/perf_args.cpp src/modpack.c
   src/updater.cpp src/page_update.cpp
   src/music_core.cpp src/music.cpp src/miniaudio_impl.c src/media.cpp src/music_link.cpp src/page_music.cpp
   src/zipread.cpp src/loader_forge.cpp src/modpack_import.cpp src/ui_import.cpp
-  src/packstore.cpp src/page_packs.cpp src/ms_loopback.cpp)
+  src/packstore.cpp src/page_packs.cpp src/ms_loopback.cpp src/discord_rpc.cpp
+  src/worlds.cpp src/page_media.cpp)
 # v5.0: Vulkan yoklaması native motorla aynı kod (loader dinamik yüklenir, Vulkan bağlantı bağımlılığı yok).
 set(GFX_NATIVE ../native/src/gfx/vk_loader.cpp ../native/src/gfx/vk_backend.cpp ../native/src/gfx/gl_backend.cpp
   ../native/src/gfx/backend_router.cpp)
@@ -400,4 +401,16 @@ if(WIN32)
   target_link_libraries(import_test PRIVATE shell32 winhttp crypt32 bcrypt)
 else()
   target_link_libraries(import_test PRIVATE dl pthread)
+endif()
+
+# Birim testi (ağ yok): v7.4 dünya yöneticisi + ekran görüntüsü listesi + Discord IPC (sahte soket).
+add_executable(extras_test tests/extras_test.cpp src/worlds.cpp src/zipread.cpp src/mrpack.cpp src/discord_rpc.cpp src/secure.cpp
+  src/versions.cpp src/launch.cpp src/perf_args.cpp src/category.cpp src/props.cpp src/sha256.cpp src/sha512.cpp src/json.cpp
+  src/net.cpp src/platform.cpp)
+target_include_directories(extras_test PRIVATE src "${TP}/stb")
+target_compile_options(extras_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(extras_test PRIVATE shell32 winhttp crypt32 bcrypt)
+else()
+  target_link_libraries(extras_test PRIVATE dl pthread)
 endif()

@@ -137,6 +137,19 @@ void theme_card(App& a) {
         if (!config_save(a.cfg)) a.add("launcher.json yazılamadı");
     }
     hint(T("Oyun açıkken launcher hiç çizim yapmaz ve animasyonları durur, böylece oyun içi FPS etkilenmez. Oyun kapanınca pencere geri gelir."));
+    row(T("Discord"));  // v7.4
+    bool dc = a.cfg.discordRpc;
+    ImGui::BeginDisabled(a.discord_id().empty());
+    if (ImGui::Checkbox(T("Discord'da oynadığım sürümü göster"), &dc)) {
+        a.cfg.discordRpc = dc;
+        if (dc) a.discord.start(a.discord_id()), a.discord_idle();
+        else a.discord.stop();
+        if (!config_save(a.cfg)) a.add("launcher.json yazılamadı");
+    }
+    ImGui::EndDisabled();
+    hint(a.discord_id().empty() ? T("Bu derlemede Discord uygulama kimliği yok (resmi PPL derlemelerinde var).")
+                                : a.discord.connected() ? T("Discord'a bağlı. Profilinde Minecraft sürümü, kategori ve süre görünür.")
+                                                        : T("Discord açık değil. Açınca 30 saniye içinde kendiliğinden bağlanır."));
     row(T("Karşılama"));
     if (fx::button(T("Karşılama sihirbazını aç"), ImVec2(0, 0), false, Icon::Sparkle)) welcome_open(0);
     card_end();
