@@ -374,3 +374,15 @@ foreach(t viaproto_test crypto_test modscan_test vtscan_test modstore_test crash
           guard_test updater_test macos_test versions_test music_test)
   target_sources(${t} PRIVATE src/secure.cpp)
 endforeach()
+
+# Birim testi (ağ yok): v7.4 modpack içe aktarma (.mrpack, CurseForge, Prism, instance taşıma) + Forge/NeoForge seçicileri.
+add_executable(import_test tests/import_test.cpp src/modpack_import.cpp src/zipread.cpp src/loader_forge.cpp src/mrpack.cpp
+  src/versions.cpp src/launch.cpp src/perf_args.cpp src/category.cpp src/props.cpp src/sha256.cpp src/sha512.cpp src/secure.cpp
+  src/json.cpp src/net.cpp src/platform.cpp)
+target_include_directories(import_test PRIVATE src "${TP}/stb")
+target_compile_options(import_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(import_test PRIVATE shell32 winhttp crypt32 bcrypt)
+else()
+  target_link_libraries(import_test PRIVATE dl pthread)
+endif()

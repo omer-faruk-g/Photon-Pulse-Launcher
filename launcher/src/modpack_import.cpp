@@ -542,7 +542,7 @@ bool import_run(const ImportNet& net, const ImportPlan& p, const fs::path& zipFi
                 const std::string folder = fz.open_file(tmp, ze, 512ull << 20) ? import_sniff_folder(fz) : "";
                 if (!folder.empty() && folder != "mods") {
                     std::string base = rel.substr(rel.rfind('/') + 1);
-                    if (ends(lower(base), ".jar") && starts(base, "cf-")) base = base.substr(0, base.size() - 4) + ".zip";
+                    if (ends(lower(base), ".jar")) base = base.substr(0, base.size() - 4) + ".zip";  // paket .jar adıyla kalmasın
                     rel = folder + "/" + base;
                 }
             }
