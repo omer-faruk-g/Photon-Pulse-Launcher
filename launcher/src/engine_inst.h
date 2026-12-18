@@ -20,6 +20,7 @@ bool engine_vulkan_default(const std::string& mc);
 
 fs::path engine_dir(const Config& c);    // <mcDir>/photonpulse/engine (yoksa oluşturulur)
 fs::path engine_jar_find(const Config& c);  // en yeni hybridengine*.jar; yoksa boş
+bool     is_engine_jar_file(const fs::path& p);  // v7.4: dışa açıldı (Forge eşitlemesi HybridEngine jarını atlar)
 
 struct EngineSync {
     bool        installed = false;  // kategori mod klasöründe güncel jar var

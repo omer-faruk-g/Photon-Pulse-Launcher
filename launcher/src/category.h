@@ -28,6 +28,7 @@ struct Category {
     std::string id, name;
     bool        legacy = false;  // v3 kurulum klasörleri (ilk göçte PvP)
     std::string selMc, selLoader = "fabric";
+    std::string loaderVer;  // v7.4: Forge/NeoForge sürümü (boş: önerilen) — içe aktarılan pakette paketin sürümü
     bool        autoVersion = true;
     int         xmxMb = 4096;
     bool        hudFps = true, hudCps = false, hudPing = false, hudZoom = false;

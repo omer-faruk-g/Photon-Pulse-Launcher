@@ -1,6 +1,7 @@
 // page_play.cpp — Oyna sayfası: hesap, sürüm, bellek, sunucu sürümü, OYNA ve günlük.
 #include "app.h"
 #include "ui_fx.h"
+#include "loader_forge.h"
 
 namespace hl {
 using namespace hl::ui;
@@ -46,11 +47,14 @@ void proto_combo(App& a) {
 // 1.3.2-1.13.2 sürümleri); Fabric'i olmayan sürümler saf (vanilla) açılır.
 void select_mc(App& a, const McVersion& v) {
     a.cfg.selMc = v.id;
-    if (!fabric_possible(v.id, v.type)) a.cfg.selLoader = "vanilla";  // Fabric yok: saf Minecraft
+    if (a.cfg.selLoader == "forge" && forge_possible(v.id, v.type)) {}           // v7.4: Forge kalır
+    else if (a.cfg.selLoader == "neoforge" && neoforge_possible(v.id, v.type)) {}  // v7.4: NeoForge kalır
+    else if (!fabric_possible(v.id, v.type)) a.cfg.selLoader = "vanilla";  // Fabric yok: saf Minecraft
+    else if (loader_is_forge(a.cfg.selLoader)) a.cfg.selLoader = "fabric";
     else if (a.cfg.selLoader == "quilt" && !quilt_possible(v.id, v.type)) a.cfg.selLoader = "fabric";  // Legacy Fabric
     else if (a.cfg.selLoader == "vanilla" && engine_supports(v.id)) a.cfg.selLoader = "fabric";
     config_save(a.cfg);
-    const bool he = engine_supports(v.id) && a.cfg.selLoader != "vanilla";
+    const bool he = engine_supports(v.id) && a.cfg.selLoader != "vanilla" && !loader_is_forge(a.cfg.selLoader);
     const char* tier = engine_full(v.id) ? ", HybridEngine)" : ", HybridEngine Lite)";
     const char* ld = a.cfg.selLoader == "fabric" && version_cmp(v.id, kMinFabricMc) < 0 ? "Legacy Fabric" : a.cfg.selLoader.c_str();
     a.add("Sürüm: " + v.id + " (" + ld + (he ? tier : ", HybridEngine'siz)"));
@@ -59,7 +63,8 @@ void select_mc(App& a, const McVersion& v) {
 void version_combo(App& a) {
     const std::string homeLabel = std::string(kHomeMc) + (a.cfg.catLegacy ? " (HybridEngine)" : "");
     std::string cur = a.cfg.selMc.empty() ? homeLabel : a.cfg.selMc;
-    if (!a.cfg.selMc.empty() && engine_supports(a.cfg.selMc) && a.cfg.selLoader != "vanilla")
+    if (!a.cfg.selMc.empty() && engine_supports(a.cfg.selMc) && a.cfg.selLoader != "vanilla" &&
+        !loader_is_forge(a.cfg.selLoader))
         cur += engine_full(a.cfg.selMc) ? "  (HybridEngine)" : "  (HybridEngine Lite)";
     ImGui::SetNextItemWidth(kCtrlW - 170);
     ImGui::SetNextWindowSizeConstraints(ImVec2(380, 0), ImVec2(560, 460));
@@ -106,7 +111,12 @@ void version_combo(App& a) {
     const bool quiltOk = !a.cfg.selMc.empty() && quilt_possible(a.cfg.selMc, type);
     const bool legacyFabric = fabricOk && version_cmp(a.cfg.selMc, kMinFabricMc) < 0;
     ImGui::BeginDisabled(a.cfg.selMc.empty());
-    int ld = a.cfg.selLoader == "quilt" ? 1 : a.cfg.selLoader == "vanilla" ? 2 : 0;
+    const bool forgeOk = !a.cfg.selMc.empty() && !a.cfg.catLegacy && forge_possible(a.cfg.selMc, type);
+    const bool neoOk = !a.cfg.selMc.empty() && !a.cfg.catLegacy && neoforge_possible(a.cfg.selMc, type);
+    static const char* const kLd[] = {"fabric", "quilt", "vanilla", "forge", "neoforge"};
+    int ld = 0;
+    for (int i = 0; i < 5; ++i)
+        if (a.cfg.selLoader == kLd[i]) ld = i;
     const int before = ld;
     ImGui::BeginDisabled(!fabricOk);
     ImGui::RadioButton(legacyFabric ? T("Legacy Fabric") : T("Fabric"), &ld, 0);
@@ -117,13 +127,28 @@ void version_combo(App& a) {
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::RadioButton(T("Saf"), &ld, 2);
+    // v7.4: Forge / NeoForge (yalnızca kendi klasörü olan kategorilerde; HybridEngine'siz).
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!forgeOk);
+    ImGui::RadioButton(T("Forge"), &ld, 3);
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!neoOk);
+    ImGui::RadioButton(T("NeoForge"), &ld, 4);
+    ImGui::EndDisabled();
     if (ld != before) {
-        a.cfg.selLoader = ld == 1 ? "quilt" : ld == 2 ? "vanilla" : "fabric";
+        a.cfg.selLoader = kLd[ld];
+        if (loader_is_forge(a.cfg.selLoader)) a.cfg.autoVersion = false, a.cfg.selLoaderVer.clear();  // sürüm Fabric modlarına göre seçilemez
         config_save(a.cfg);
     }
     ImGui::EndDisabled();
     const bool noEngine = !a.cfg.selMc.empty() && (!engine_supports(a.cfg.selMc) || a.cfg.selLoader == "vanilla");
-    if (a.cfg.catLegacy && a.cfg.selMc.empty()) {
+    if (!a.cfg.selMc.empty() && loader_is_forge(a.cfg.selLoader)) {
+        hint(a.cfg.selLoader == "forge"
+                 ? T("Forge: resmi Forge kurucusu ilk OYNA'da arka planda çalışır (1-3 dk). Mod klasöründeki jar'lar olduğu gibi eklenir. HybridEngine Fabric modudur, Forge'da açılmaz.")
+                 : T("NeoForge: resmi NeoForge kurucusu ilk OYNA'da arka planda çalışır (1-3 dk). Mod klasöründeki jar'lar olduğu gibi eklenir. HybridEngine Fabric modudur, NeoForge'da açılmaz."));
+        if (!a.cfg.selLoaderVer.empty()) ImGui::TextDisabled("%s %s", T("Yükleyici sürümü:"), a.cfg.selLoaderVer.c_str());
+    } else if (a.cfg.catLegacy && a.cfg.selMc.empty()) {
         hint(T("Bu kategori kurulum profilini kullanır: HybridEngine 1.21.7'de modpack ile gelir. Diğer sürümler kendi profillerine HybridEngine (tam ya da Lite) alır."));
     } else if (noEngine) {
         ImGui::PushStyleColor(ImGuiCol_Text, kWarn);

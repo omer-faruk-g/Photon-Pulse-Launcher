@@ -53,9 +53,12 @@ fs::path engine_jar_find(const Config& c) {
     return best;
 }
 
+bool is_engine_jar_file(const fs::path& p) { return is_engine_jar(p); }
+
 EngineSync engine_sync(const Config& c, const fs::path& modsDir, bool profile) {
     EngineSync r;
     if (c.catLegacy && !profile) return r;  // kurulum profilinde jar'ı modpack kilidi yönetir
+    if (!c.selMc.empty() && (loader_is_forge(c.selLoader) || c.selLoader == "vanilla")) return r;  // v7.4: Fabric modu değil
     const fs::path src = engine_jar_find(c);
     if (src.empty()) {
         r.err = "HybridEngine jar'ı bulunamadı: " + U(engine_dir(c)) + " (tools/build_mod.ps1 derleyip buraya kopyalar)";

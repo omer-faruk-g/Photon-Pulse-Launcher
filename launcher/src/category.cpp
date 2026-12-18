@@ -36,7 +36,7 @@ bool valid_id(const std::string& id) {
 }
 
 Category from_working(const Config& c, Category k) {
-    k.selMc = c.selMc, k.selLoader = c.selLoader, k.autoVersion = c.autoVersion, k.xmxMb = c.xmxMb;
+    k.selMc = c.selMc, k.selLoader = c.selLoader, k.loaderVer = c.selLoaderVer, k.autoVersion = c.autoVersion, k.xmxMb = c.xmxMb;
     k.hudFps = c.hudFps, k.hudCps = c.hudCps, k.hudPing = c.hudPing, k.hudZoom = c.hudZoom;
     k.zoomKey = c.zoomKey, k.zoomFactor = c.zoomFactor, k.analysis = c.analysis, k.quick = c.quick;
     return k;
@@ -99,6 +99,8 @@ void categories_read(const Json& j, Config& c) {
         k.legacy = e["legacy"].type == Json::Bool && e["legacy"].b;
         k.selMc = e["selMc"].str();
         k.selLoader = normalize_loader(e["selLoader"].str("fabric"));
+        k.loaderVer = e["loaderVer"].str();
+        if (k.loaderVer.size() > 64 || k.loaderVer.find_first_of("/\\\" ") != std::string::npos) k.loaderVer.clear();
         k.autoVersion = !(e["autoVersion"].type == Json::Bool && !e["autoVersion"].b);
         k.xmxMb = std::clamp(static_cast<int>(e["xmxMb"].num(4096)), 1024, 65536);
         auto flag = [&](const char* key, bool def) { return e[key].type == Json::Bool ? e[key].b : def; };
@@ -136,7 +138,7 @@ std::string categories_json(const Config& c) {
         char zf[32];
         std::snprintf(zf, sizeof(zf), "%.2f", k.zoomFactor);
         s += std::string(i ? "," : "") + "\n    {\"id\": " + q(k.id) + ", \"name\": " + q(k.name) + ", \"legacy\": " + b(k.legacy) +
-             ", \"selMc\": " + q(k.selMc) + ", \"selLoader\": " + q(k.selLoader) + ", \"autoVersion\": " + b(k.autoVersion) +
+             ", \"selMc\": " + q(k.selMc) + ", \"selLoader\": " + q(k.selLoader) + ", \"loaderVer\": " + q(k.loaderVer) + ", \"autoVersion\": " + b(k.autoVersion) +
              ", \"xmxMb\": " + std::to_string(k.xmxMb) + ", \"hudFps\": " + b(k.hudFps) + ", \"hudCps\": " + b(k.hudCps) +
              ", \"hudPing\": " + b(k.hudPing) + ", \"hudZoom\": " + b(k.hudZoom) + ", \"zoomKey\": " + q(k.zoomKey) +
              ", \"zoomFactor\": " + zf + ", \"analysis\": " + b(k.analysis) + ", \"quick\": [";
@@ -206,7 +208,7 @@ bool category_apply(Config& c, const std::string& id, bool capture) {
         if (x.id == id) k = &x;
     if (!k) return false;
     c.activeCategory = id;
-    c.selMc = k->selMc, c.selLoader = k->selLoader, c.autoVersion = k->autoVersion, c.xmxMb = k->xmxMb;
+    c.selMc = k->selMc, c.selLoader = k->selLoader, c.selLoaderVer = k->loaderVer, c.autoVersion = k->autoVersion, c.xmxMb = k->xmxMb;
     c.hudFps = k->hudFps, c.hudCps = k->hudCps, c.hudPing = k->hudPing, c.hudZoom = k->hudZoom;
     c.zoomKey = k->zoomKey, c.zoomFactor = k->zoomFactor, c.analysis = k->analysis, c.quick = k->quick;
     c.catLegacy = k->legacy;

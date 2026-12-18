@@ -48,6 +48,31 @@ static void engine_profile_install(const Config& c, const ModPlan& plan, const f
 
 bool prepare_mods(const Config& c, std::vector<std::string> candidates, bool apply, ModPrep& r, Job& j) {
     const fs::path userDir = category_mods_dir(c);
+    // v7.4 Forge / NeoForge: Fabric taraması ve bağımlılık çözümü yok; sürüm sabit, jar'lar olduğu gibi eşitlenir
+    // (HybridEngine jar'ı hariç: Fabric modudur). Kurulum resmi kurucuyla (loader_forge.cpp).
+    if (!c.selMc.empty() && loader_is_forge(c.selLoader)) {
+        r.plan = ModPlan{};
+        r.plan.mc = c.selMc, r.plan.loader = c.selLoader;
+        std::error_code ec;
+        for (const auto& e : fs::directory_iterator(userDir, ec)) {
+            const std::string n = U(e.path().filename());
+            std::string l = n;
+            for (auto& ch : l) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
+            if (!e.is_regular_file(ec) || l.size() < 5 || l.compare(l.size() - 4, 4, ".jar") != 0 || is_engine_jar_file(e.path())) continue;
+            ModInfo m;
+            m.file = n, m.name = n, m.loader = c.selLoader;
+            r.plan.mods.push_back(m);
+        }
+        r.selMc = c.selMc, r.selLoader = c.selLoader;
+        r.target = active_target(c);
+        if (!apply) return true;
+        j.stage("Sürüm kuruluyor: " + c.selMc + " (" + c.selLoader + ")");
+        if (!version_install(P(c.mcDir), c.selMc, c.selLoader, j, r.err, P(r.target.gameDir), c.selLoaderVer)) return false;
+        int n = 0;
+        if (!natives_extract(P(c.mcDir), c.selMc, r.target.versionId, n, r.err)) return false;
+        j.stage("Modlar eşitleniyor");
+        return sync_mods(userDir, P(r.target.gameDir) / "mods", r.plan, r.err);
+    }
     j.stage("Mod klasörü taranıyor");
     std::vector<ModInfo> mods = scan_mods(userDir);
     // v7.2: saf (vanilla) profilde mod yüklenmez; sürüm modlara göre değişmez, modlar profile kopyalanmaz.

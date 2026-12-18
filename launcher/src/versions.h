@@ -45,7 +45,14 @@ std::string loader_default_maven(const std::string& loader, const std::string& m
 // quilt -> ["quilt","fabric"].
 std::string modrinth_loaders(const std::string& loader, const std::string& mc);
 // launcher.json / kategori değeri: "quilt" | "vanilla" | (diğer her şey) "fabric".
-std::string normalize_loader(const std::string& loader);
+std::string normalize_loader(const std::string& loader);  // v7.4: + "forge" | "neoforge"
+bool        loader_is_forge(const std::string& loader);       // forge | neoforge (HybridEngine yok, mod taraması yok)
+bool forge_possible(const std::string& mc, const std::string& type);     // v7.4: 1.12.2+ kararlı (yeni kurucu)
+bool neoforge_possible(const std::string& mc, const std::string& type);  // v7.4: 1.20.2+ kararlı (26.x dahil)
+// v7.4: Forge/NeoForge kurucusu (loader_forge.cpp kendini kaydeder; testler onu bağlamazsa kurulum hata verir).
+using ForgeInstallFn = bool (*)(const fs::path& mcDir, const std::string& mc, const std::string& loader, const std::string& ver,
+                                const std::string& javaComponent, Job& job, std::string& err);
+void set_forge_installer(ForgeInstallFn fn);
 
 // --------------------
 // v7.2: HybridEngine katmanı (mod tarafı: com.hybridengine.core.Adapters ile aynı kural).
@@ -66,8 +73,9 @@ std::string profile_id(const std::string& loader, const std::string& mc);
 // Sürümü kurar ya da eksiklerini tamamlar (var olan dosyalar boyutla atlanır). job.cancel ile durdurulabilir.
 // loader: "fabric" | "quilt" | "vanilla". gameDir verilirse 1.6 öncesi sürümlerin ses dosyaları <gameDir>/resources'a da
 // kopyalanır. Eski (1.19 öncesi) sürümlerin yerel kütüphane arşivleri indirilir; açılmaları natives_extract (natives.h) ile.
+// v7.4: loader "forge" | "neoforge" resmi kurucuyu çalıştırır (loader_forge.h); loaderVer boşsa önerilen sürüm.
 bool version_install(const fs::path& mcDir, const std::string& mc, const std::string& loader, Job& job, std::string& err,
-                     const fs::path& gameDir = {});
+                     const fs::path& gameDir = {}, const std::string& loaderVer = "");
 
 // Eski biçim yerel kütüphane: lib["natives"][işletim sistemi] sınıflandırıcısı ("natives-windows", ${arch} -> 64). Yoksa "".
 std::string native_classifier(const Json& lib, HostOs os);

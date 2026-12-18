@@ -428,11 +428,25 @@ std::string loader_default_maven(const std::string& loader, const std::string& m
 
 std::string modrinth_loaders(const std::string& loader, const std::string& mc) {
     if (normalize_loader(loader) == "quilt") return "[\"quilt\",\"fabric\"]";
+    if (loader_is_forge(loader)) return "[\"" + loader + "\"]";  // v7.4
     if (uses_legacy_fabric(loader, mc)) return "[\"legacy-fabric\"]";
     return "[\"fabric\"]";
 }
 
-std::string normalize_loader(const std::string& l) { return l == "quilt" || l == "vanilla" ? l : "fabric"; }
+std::string normalize_loader(const std::string& l) {
+    return l == "quilt" || l == "vanilla" || l == "forge" || l == "neoforge" ? l : "fabric";
+}
+bool loader_is_forge(const std::string& l) { return l == "forge" || l == "neoforge"; }
+bool forge_possible(const std::string& mc, const std::string& type) {
+    return (type.empty() || type == "release") && version_cmp(mc, "1.12.2") >= 0;
+}
+bool neoforge_possible(const std::string& mc, const std::string& type) {
+    return (type.empty() || type == "release") && version_cmp(mc, "1.20.2") >= 0;
+}
+namespace {
+ForgeInstallFn g_forgeInstall = nullptr;
+}
+void set_forge_installer(ForgeInstallFn fn) { g_forgeInstall = fn; }
 
 EngineTier engine_tier(const std::string& id) {
     // Mod tarafındaki Adapters.forVersion ile aynı tutulmalı. Ön sürüm ekleri ("-rc1", "-pre2") yok sayılır.
@@ -448,7 +462,7 @@ bool engine_supports(const std::string& mc) { return engine_tier(mc) != EngineTi
 bool engine_full(const std::string& mc) { return engine_tier(mc) == EngineTier::Full; }
 
 std::string engine_java_component(const std::string& mc, const std::string& loader, const std::string& component) {
-    if (normalize_loader(loader) == "vanilla" || !engine_supports(mc)) return component;
+    if (normalize_loader(loader) == "vanilla" || loader_is_forge(loader) || !engine_supports(mc)) return component;
     const int have = adoptium_feature(component);
     return have != 0 && have < 21 ? "java-runtime-delta" : component;
 }
@@ -478,7 +492,7 @@ std::string profile_id(const std::string& loader, const std::string& mc) {
 }
 
 bool version_install(const fs::path& mcDir, const std::string& mc, const std::string& loader, Job& job, std::string& err,
-                     const fs::path& gameDir) {
+                     const fs::path& gameDir, const std::string& loaderVer) {
     std::vector<McVersion> list;
     if (!versions_fetch(list, err)) return false;
     const McVersion* v = nullptr;
@@ -489,7 +503,9 @@ bool version_install(const fs::path& mcDir, const std::string& mc, const std::st
         return false;
     }
     const std::string ld = normalize_loader(loader);
-    if (ld != "vanilla" && !(ld == "quilt" ? quilt_possible(mc, v->type) : fabric_possible(mc, v->type))) {
+    if (ld == "forge" && !forge_possible(mc, v->type)) return err = "PPL Forge'u 1.12.2 ve sonrasında kurar: " + mc, false;
+    if (ld == "neoforge" && !neoforge_possible(mc, v->type)) return err = "NeoForge 1.20.2 ve sonrasında var: " + mc, false;
+    if (ld != "vanilla" && !loader_is_forge(ld) && !(ld == "quilt" ? quilt_possible(mc, v->type) : fabric_possible(mc, v->type))) {
         err = std::string(ld == "quilt" ? "Quilt" : "Fabric") + " bu surumu desteklemiyor: " + mc + " (Saf secin)";
         return false;
     }
@@ -507,6 +523,9 @@ bool version_install(const fs::path& mcDir, const std::string& mc, const std::st
                                  "\",\n  \"type\": \"" + json_escape(v->type) + "\"\n}\n";
         if (!write_text(mcDir / "versions" / id / (id + ".json"), text)) return err = "Profil yazilamadi: " + id, false;
         job.log("Saf Minecraft " + mc + " kuruldu (" + id + ", HybridEngine'siz)");
+    } else if (loader_is_forge(ld)) {  // v7.4: resmi kurucu başsız çalışır (loader_forge.cpp)
+        if (!g_forgeInstall) return err = "Forge/NeoForge kurucusu bu derlemede yok", false;
+        if (!g_forgeInstall(mcDir, mc, ld, loaderVer, vj["javaVersion"]["component"].str("java-runtime-delta"), job, err)) return false;
     } else if (!install_loader(mcDir, mc, ld, job, err)) {
         return false;
     }

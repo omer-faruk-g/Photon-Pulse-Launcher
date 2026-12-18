@@ -27,7 +27,8 @@ struct Config {
     // v3: seçili sürüm. selMc boşsa kurulum profili (versionId/gameDir, HybridEngine 1.21.7) açılır; doluysa launcher'ın
     // kurduğu profil: versions/ppl-<loader>-<selMc> (HybridEngine'siz).
     std::string selMc;
-    std::string selLoader = "fabric";  // fabric | quilt | vanilla (v7.2: saf, HybridEngine'siz)
+    std::string selLoader = "fabric";  // fabric | quilt | vanilla (v7.2: saf) | forge | neoforge (v7.4, HybridEngine'siz)
+    std::string selLoaderVer;          // v7.4: Forge/NeoForge sürümü (boş: önerilen); kategoriyle saklanır
     bool        autoVersion = true;    // mod klasöründeki modlara göre sürümü otomatik seç
     std::string msClientId;            // Microsoft girişi için Azure uygulama kimliği (boşsa Microsoft hesabı kapalı)
     std::string language = "tr";       // arayüz dili (Google çeviri önbelleği: <gameDir>/hybridengine/language/<dil>.bin)
