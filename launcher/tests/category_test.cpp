@@ -136,6 +136,9 @@ int main() {
     check(s2.installed && !s2.copied, "ayni jar yeniden kopyalanmaz");
     e.catLegacy = true;
     check(!engine_sync(e, mods).installed, "legacy kategoride dokunulmaz (modpack kilidi)");
+    const fs::path pmods = root / "versions" / "ppl-fabric-1.8.9" / "mods";
+    EngineSync sp = engine_sync(e, pmods, true);
+    check(sp.installed && sp.copied && fs::exists(pmods / "hybridengine-4.0.0.jar"), "legacy kategoride surum profiline kurulur (v7.2)");
 
     // ---- ortak görünüm dosyaları ----
     write_text(root / "home" / "hybridengine" / "skin.png", "png");

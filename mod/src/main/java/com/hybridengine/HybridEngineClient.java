@@ -32,15 +32,14 @@ import net.minecraft.resources.ResourceLocation;
 
 import org.lwjgl.glfw.GLFW;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.hybridengine.core.Log;
 
 /**
  * İstemci giriş noktası: engine.dll'i yükler, LuaJIT'i başlatır, OS/sürücü ayarlarını yapar, HUD çizer.
  * LOD döngüsü: her kare süresi SpscRing'e yazılır -> native worker + controller.lua LOD seçer -> LodApplier uygular.
  */
 public final class HybridEngineClient implements ClientModInitializer {
-    public static final Logger LOG = LoggerFactory.getLogger("HybridEngine");
+    public static final Log LOG = Log.get("HybridEngine");
     /** Launcher ile ortak sürüm etiketi (launch.h kLauncherName + kLauncherVersion). */
     public static final String PPL_TAG = com.hybridengine.core.Version.PPL_TAG;
 

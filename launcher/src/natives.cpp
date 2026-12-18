@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 
 #include "json.h"
 #include "launch.h"
@@ -71,18 +72,29 @@ bool natives_extract(const fs::path& mcDir, const std::string& mc, const std::st
                      std::string& err) {
     extracted = 0;
     std::string text;
-    Json vj;
+    Json vj, pj;
     if (!read_text(mcDir / "versions" / mc / (mc + ".json"), text) || !json_parse(text, vj, &err)) {
         err = "Surum JSON'u okunamadi: " + mc;
         return false;
     }
+    // v7.2: yükleyici profilinin (Legacy Fabric) yerel paketleri önce açılır ve aynı anahtarlı vanilla paketinin
+    // yerine geçer (LWJGL 2.9.4 nightly yerine legacyfabric yaması). Profil yoksa ya da okunamazsa yalnız vanilla.
+    std::vector<const Json*> libs;
+    if (profileId != mc && read_text(mcDir / "versions" / profileId / (profileId + ".json"), text) && json_parse(text, pj))
+        for (const Json& lib : pj["libraries"].a) libs.push_back(&lib);
+    const std::size_t fromProfile = libs.size();
+    for (const Json& lib : vj["libraries"].a) libs.push_back(&lib);
     const fs::path out = mcDir / "versions" / profileId / "natives";
     std::error_code ec;
-    for (const Json& lib : vj["libraries"].a) {
+    std::set<std::string> keys;
+    for (std::size_t i = 0; i < libs.size(); ++i) {
+        const Json& lib = *libs[i];
         if (!rules_allow(lib["rules"])) continue;
         const std::string cls = native_classifier(lib, host_os());
         if (cls.empty()) continue;
-        const std::string rel = lib["downloads"]["classifiers"][cls.c_str()]["path"].str();
+        if (!keys.insert(lib_key(lib["name"].str())).second) continue;
+        std::string rel = lib["downloads"]["classifiers"][cls.c_str()]["path"].str();
+        if (rel.empty() && i < fromProfile) rel = maven_path(lib["name"].str() + ":" + cls);
         if (rel.empty() || !safe_rel_path(rel)) continue;
         std::string data;
         if (!read_text(mcDir / "libraries" / P(rel), data)) {
@@ -99,12 +111,13 @@ bool natives_extract(const fs::path& mcDir, const std::string& mc, const std::st
         for (const auto& [name, en] : idx) {
             if (!natives_entry_wanted(name, exclude)) continue;
             const fs::path dst = out / P(name);
-            if (fs::exists(dst, ec) && fs::file_size(dst, ec) == en.usize) continue;
             std::string body;
             if (!zip_read(data, en, body)) {
                 err = "Arsivden acilamadi: " + rel + " / " + name;
                 return false;
             }
+            std::string have;
+            if (fs::exists(dst, ec) && fs::file_size(dst, ec) == en.usize && read_text(dst, have) && have == body) continue;
             fs::create_directories(dst.parent_path(), ec);
             if (!write_text(dst, body)) {
                 err = "Yazilamadi: " + U(dst);

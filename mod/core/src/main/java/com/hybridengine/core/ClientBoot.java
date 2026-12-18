@@ -2,15 +2,13 @@ package com.hybridengine.core;
 
 import net.fabricmc.api.ClientModInitializer;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 /**
  * Evrensel jar'ın tek istemci giriş noktası. Yalnızca etkin adaptörün sınıflarını yansıma ile yükler: diğer
  * sürümlerin sınıfları hiç yüklenmez (ne hata ne bellek maliyeti).
  */
 public final class ClientBoot implements ClientModInitializer {
-    static final Logger LOG = LoggerFactory.getLogger("HybridEngine");
+    static final Log LOG = Log.get("HybridEngine");
 
     @Override
     public void onInitializeClient() {

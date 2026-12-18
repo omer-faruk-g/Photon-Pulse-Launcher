@@ -111,6 +111,9 @@ Auth offline_auth(const std::string& name);
 
 struct Json;
 bool        rules_allow(const Json& rules);           // Mojang kütüphane/argüman kuralları
+// v7.2: "grup:ad:sürüm[:sınıf]" -> "grup:ad[:sınıf]". Yükleyici profili (Legacy Fabric LWJGL...) aynı anahtarlı
+// vanilla kütüphanesinin yerine geçer; iki sürüm birden sınıf yoluna / natives klasörüne girmez.
+std::string lib_key(const std::string& name);
 std::string maven_path(const std::string& name);      // "grup:ad:sürüm[:sınıf]" -> göreli jar yolu
 
 fs::path config_path();  // <exe klasörü>/launcher.json (macOS: data_dir()/launcher.json)

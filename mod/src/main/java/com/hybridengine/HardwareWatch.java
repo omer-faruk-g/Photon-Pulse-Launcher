@@ -17,8 +17,7 @@ import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWVidMode;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL33;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.hybridengine.core.Log;
 
 /**
  * v7.1 donanım bekçisi (MC tarafı): saniyede bir pil, sıcaklık, yığın, VRAM ve kare istatistiklerini toplayıp
@@ -30,7 +29,7 @@ import org.slf4j.LoggerFactory;
 public final class HardwareWatch {
     private HardwareWatch() {}
 
-    private static final Logger LOG = LoggerFactory.getLogger("HybridEngine/Watch");
+    private static final Log LOG = Log.get("HybridEngine/Watch");
     private static final Governor GOV = new Governor();
     private static final float[] STATS = new float[NativeBridge.STAT_COUNT];
     private static int ticks;

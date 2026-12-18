@@ -1,10 +1,11 @@
 package com.hybridengine.hud;
 
+import com.hybridengine.core.Log;
+
 import java.util.List;
 import java.util.Set;
 
 import org.objectweb.asm.tree.ClassNode;
-import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
@@ -18,7 +19,7 @@ public final class HudMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void onLoad(String mixinPackage) {
         HudConfig c = HudConfig.get();
-        LoggerFactory.getLogger("HybridEngine").info("PvP HUD modulleri | FPS {} CPS {} Ping {} Zoom {} (tus {}, {}x)",
+        Log.get("HybridEngine").info("PvP HUD modulleri | FPS {} CPS {} Ping {} Zoom {} (tus {}, {}x)",
                 c.fps, c.cps, c.ping, c.zoom, c.zoomKeyName, c.zoomFactor);
     }
 

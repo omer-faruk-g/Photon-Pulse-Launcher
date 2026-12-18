@@ -28,8 +28,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.InteractionResult;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.hybridengine.core.Log;
 
 /**
  * v6.3 PPL Fair-Play (LAN Adil Oyun Koruması). Yalnızca şu üç koşul birlikte doğruysa çalışır:
@@ -39,7 +38,7 @@ import org.slf4j.LoggerFactory;
  * Tek oyunculuda ve harici sunucularda hiçbir paket gönderilmez, hiçbir tick işi yapılmaz. Hiçbir dosyaya dokunulmaz.
  */
 public final class FairPlay {
-    static final Logger LOG = LoggerFactory.getLogger("HybridEngine/FairPlay");
+    static final Log LOG = Log.get("HybridEngine/FairPlay");
     private static Path props;
     private static volatile FairPlayPolicy policy;
     private static final NonceBook pending = new NonceBook();  // v6.4: bağlantı başına nonce (sınırlı, 60 sn)

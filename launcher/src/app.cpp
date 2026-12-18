@@ -1,6 +1,7 @@
 // app.cpp — sayfaların ortak yardımcıları (bkz. app.h).
 #include "app.h"
 #include "natives.h"
+#include "engine_inst.h"
 
 namespace hl {
 
@@ -25,6 +26,24 @@ fs::path category_mods_dir(const Config& c) {
     std::error_code ec;
     fs::create_directories(P(c.modsDir), ec);
     return P(c.modsDir);
+}
+
+// Legacy kategoride kurulum profili dışındaki sürüme HybridEngine + olay API'si kurar; hata oyunu durdurmaz.
+static void engine_profile_install(const Config& c, const ModPlan& plan, const fs::path& profileMods, Job& j) {
+    const EngineSync s = engine_sync(c, profileMods, true);
+    if (!s.err.empty()) {
+        j.log(s.err + ". " + plan.mc + " HybridEngine olmadan açılır.");
+        return;
+    }
+    j.log(std::string(engine_full(plan.mc) ? "HybridEngine " : "HybridEngine Lite ") + plan.mc + " profilinde hazır");
+    const std::string api = engine_event_api(plan.loader, plan.mc);
+    if (api.empty()) return;
+    const std::vector<std::string> have = profile_mod_ids(profileMods);
+    auto has = [&](const char* id) { return std::find(have.begin(), have.end(), id) != have.end(); };
+    if (has(api.c_str()) || (api == "fabric-api" && has("fabric"))) return;  // 1.16 öncesi Fabric API'nin kimliği "fabric"
+    j.stage("Bağımlılık aranıyor: " + api);
+    std::string e;
+    if (!download_dep(api, plan, profileMods, j, e)) j.log(api + " indirilemedi (" + e + "): HUD kapalı olabilir");
 }
 
 bool prepare_mods(const Config& c, std::vector<std::string> candidates, bool apply, ModPrep& r, Job& j) {
@@ -66,6 +85,11 @@ bool prepare_mods(const Config& c, std::vector<std::string> candidates, bool app
         if (!natives_extract(P(c.mcDir), r.plan.mc, r.target.versionId, n, r.err)) return false;  // v7.2: 1.19 öncesi
         if (n > 0) j.log("Yerel kütüphaneler açıldı: " + std::to_string(n) + " dosya");
     }
+    // v7.2: legacy (PvP) kategoride de kurulum profili dışındaki her sürüm HybridEngine (tam ya da Lite) alır. Jar ve
+    // olay API'si (fabric-api / legacy-fabric-api) sürümün kendi profil mods klasörüne konur: kullanıcı mod klasörü ve
+    // kurulum profilinin modpack kilidi değişmez.
+    if (!r.target.home && c.catLegacy && engine_supports(r.plan.mc) && normalize_loader(r.plan.loader) != "vanilla")
+        engine_profile_install(c, r.plan, profileMods, j);
     if (hasMods) {
         j.stage("Profil modları okunuyor");
         r.plan.profileIds = profile_mod_ids(profileMods);

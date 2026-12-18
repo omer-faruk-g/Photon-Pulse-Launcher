@@ -1,5 +1,7 @@
 package com.hybridengine.hud;
 
+import com.hybridengine.core.Log;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 
@@ -8,7 +10,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 
-import org.slf4j.LoggerFactory;
 
 /**
  * v3.3 PvP HUD öz testi: yalnızca -Dhybridengine.selftest.hud=true ile (tek oyunculu dünyada, ör.
@@ -36,7 +37,7 @@ public final class SelfTestHud {
         if (!ok) fails++;
         String line = (ok ? "OK   " : "HATA ") + what;
         out.append(line).append('\n');
-        LoggerFactory.getLogger("HybridEngine").info("SELFTEST HUD {}", line);
+        Log.get("HybridEngine").info("SELFTEST HUD {}", line);
     }
 
     private static void step(Minecraft mc, HudConfig c) {
@@ -63,13 +64,13 @@ public final class SelfTestHud {
         }
         out.append("uygulanan: ").append(applied).append('\n');
         out.append(fails == 0 ? "SONUC: tum HUD testleri gecti\n" : "SONUC: " + fails + " hata\n");
-        LoggerFactory.getLogger("HybridEngine").info("SELFTEST HUD SONUC: {} hata", fails);
+        Log.get("HybridEngine").info("SELFTEST HUD SONUC: {} hata", fails);
         try {
             Path dir = FabricLoader.getInstance().getGameDir().resolve("hybridengine").resolve("selftest");
             Files.createDirectories(dir);
             Files.writeString(dir.resolve("hud.txt"), out.toString());
         } catch (Exception e) {
-            LoggerFactory.getLogger("HybridEngine").warn("hud.txt yazilamadi", e);
+            Log.get("HybridEngine").warn("hud.txt yazilamadi", e);
         }
         mc.level.disconnect(ClientLevel.DEFAULT_QUIT_MESSAGE);
         mc.disconnectWithSavingScreen();

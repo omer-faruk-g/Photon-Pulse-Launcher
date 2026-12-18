@@ -31,8 +31,7 @@ import net.minecraft.core.SectionPos;
 
 import org.joml.Matrix4f;
 import org.lwjgl.glfw.GLFW;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.hybridengine.core.Log;
 
 /**
  * v7.1 hibrit Vulkan arazi hattı (deneysel, 1.21.7-1.21.8 + Sodium 0.7.x, Windows/Linux).
@@ -50,7 +49,7 @@ import org.slf4j.LoggerFactory;
 public final class VktTerrain {
     private VktTerrain() {}
 
-    private static final Logger LOG = LoggerFactory.getLogger("HybridEngine/VKT");
+    private static final Log LOG = Log.get("HybridEngine/VKT");
 
     private static volatile boolean capturing;
     private static boolean wanted, ready, triedInit, atlasDirty = true;
