@@ -69,8 +69,14 @@ msgstr "Export .mrpack: packs the selected category for Zalith or PojavLauncher 
 msgid "1-24 karakter, başta ve sonda boşluk olmadan"
 msgstr "1-24 characters, no spaces at the start or end"
 
+msgid "1. Uygulama aç"
+msgstr "1. Create an app"
+
 msgid "1.14 öncesi sürümler Legacy Fabric ile açılır. HUD 1.6.4 - 1.12.2 arasında var, kısa komutlar ve ping bu sürümlerde yok."
 msgstr "Versions before 1.14 open with Legacy Fabric. The HUD exists from 1.6.4 to 1.12.2, quick commands and ping are not available on these versions."
+
+msgid "2. Redirect URI"
+msgstr "2. Redirect URI"
 
 msgid "2. katman"
 msgstr "2nd layer"
@@ -87,11 +93,20 @@ msgstr "3 wrong attempts: the PhotonChat server blocked this device."
 msgid "3-16 karakter: harf, rakam, alt çizgi"
 msgstr "3-16 characters: letters, digits, underscore"
 
+msgid "3. Client ID"
+msgstr "3. Client ID"
+
 msgid "32 bloktan uzak moblarda zırh ve eldeki eşya, 48 bloktan uzakta isim etiketi çizilmez. Oyunculara dokunulmaz."
 msgstr "Mobs farther than 32 blocks skip armor and held items, and name tags beyond 48 blocks. Players are never affected."
 
+msgid "32 karakter, ör. 1a2b3c..."
+msgstr "32 characters, e.g. 1a2b3c..."
+
 msgid "3B"
 msgstr "3D"
+
+msgid "5 dakikada giriş yapılmadı, yeniden dene"
+msgstr "No sign-in within 5 minutes, try again"
 
 msgid "A-Z, 0-9, F1-F12, LEFT_ALT, MOUSE4, MOUSE5"
 msgstr "A-Z, 0-9, F1-F12, LEFT_ALT, MOUSE4, MOUSE5"
@@ -234,6 +249,9 @@ msgstr "Open and play"
 msgid "Açık"
 msgstr "On"
 
+msgid "Açık Spotify yok: bilgisayarda ya da telefonda Spotify'ı aç"
+msgstr "No open Spotify: open Spotify on your computer or phone"
+
 msgid "Açıkken seçili sürüm klasördeki modlara uymuyorsa OYNA, hepsine uyan en yeni Minecraft sürümüne geçer. Eksik bağımlılıklar OYNA sırasında Modrinth'ten indirilir. Forge ve NeoForge modları desteklenmez."
 msgstr "When on, if the selected version does not fit the mods in the folder, PLAY switches to the newest Minecraft version that fits them all. Missing dependencies are downloaded from Modrinth during PLAY. Forge and NeoForge mods are not supported."
 
@@ -246,11 +264,17 @@ msgstr "Connect"
 msgid "Bağlantı isteği gönder"
 msgstr "Send connection request"
 
+msgid "Bağlantıyı kes"
+msgstr "Disconnect"
+
 msgid "Bağlanıyor"
 msgstr "Connecting"
 
 msgid "Bağlı: "
 msgstr "Connected: "
+
+msgid "Başka bir Spotify hesabı kullanacaksan uygulamanın User Management bölümüne o hesabın e-postasını ekle (en çok 5 kişi)."
+msgstr "If you use a different Spotify account, add its email under User Management in your app (up to 5 people)."
 
 msgid "Başka bir launcher kullananlar bu adresi Çok Oyunculu > Doğrudan Bağlan'a yapıştırabilir. Aynı Minecraft sürümü gerekir."
 msgstr "People using another launcher can paste this address into Multiplayer > Direct Connection. The same Minecraft version is required."
@@ -291,6 +315,9 @@ msgstr "Beta/Alpha"
 msgid "Beyaz liste"
 msgstr "Whitelist"
 
+msgid "Bilgisayardaki, telefondaki ya da hoparlördeki Spotify'a geç. Müzik seçilen cihazda çalar, launcher yalnızca yönetir."
+msgstr "Switch to Spotify on your computer, phone or speaker. Music plays on the selected device, the launcher only controls it."
+
 msgid "Bilgisayardan PNG (ya da pencereye sürükle-bırak)"
 msgstr "PNG from your computer (or drag and drop onto the window)"
 
@@ -315,8 +342,14 @@ msgstr "Empty: no key (slow queue)"
 msgid "Bu Minecraft sürümü için Vulkan yok (VulkanMod yapısı yok). OpenGL kullanılıyor."
 msgstr "No Vulkan for this Minecraft version (no VulkanMod build). Using OpenGL."
 
+msgid "Bu Spotify hesabı uygulamanda kayıtlı değil: developer.spotify.com panelinde uygulamanın User Management bölümüne hesabının e-postasını ekle (en çok 5 kişi)."
+msgstr "This Spotify account is not registered in your app: add its email under User Management in your app on developer.spotify.com (up to 5 people)."
+
 msgid "Bu adres bilgisayarının internet IP'sini içerir. Yalnızca güvendiğin kişilerle paylaş."
 msgstr "This address contains your computer's internet IP. Share it only with people you trust."
+
+msgid "Bu adresi uygulamanın Redirect URIs alanına aynen yapıştır (localhost yazma, Spotify kabul etmiyor)."
+msgstr "Paste this address exactly into the app's Redirect URIs field (don't use localhost, Spotify rejects it)."
 
 msgid "Bu bilgisayarda açık bir LAN dünyası bulunamadı."
 msgstr "No open LAN world was found on this computer."
@@ -413,6 +446,21 @@ msgstr "Also use the ClamAV engine (if installed)"
 
 msgid "ClamAV taraması sürüyor"
 msgstr "ClamAV scan running"
+
+msgid "Client ID 32 karakterlik onaltılık bir kimliktir (uygulamanın Settings sayfasında)."
+msgstr "The Client ID is a 32-character hexadecimal ID (on the app's Settings page)."
+
+msgid "Client ID geçersiz (Spotify panelindeki kimliği kontrol et)"
+msgstr "Invalid Client ID (check the ID in the Spotify dashboard)"
+
+msgid "Client ID kayıtlı. Spotify hesabınla izin ver:"
+msgstr "Client ID saved. Allow access with your Spotify account:"
+
+msgid "Client ID'yi değiştir"
+msgstr "Change Client ID"
+
+msgid "Create app: ad ve açıklama serbest, API olarak Web API'yi işaretle."
+msgstr "Create app: any name and description, tick Web API as the API."
 
 msgid "Ctrl + Sol/Sağ şarkı, Ctrl + Yukarı/Aşağı ses, Ctrl + Boşluk duraklat"
 msgstr "Ctrl + Left/Right track, Ctrl + Up/Down volume, Ctrl + Space pause"
@@ -690,6 +738,9 @@ msgstr "Label"
 msgid "Etkin"
 msgstr "Active"
 
+msgid "Etkin Spotify cihazı yok: Spotify'ı bilgisayarda ya da telefonda aç ve bir şarkı başlat, ya da aşağıdan bir cihaz seç."
+msgstr "No active Spotify device: open Spotify on your computer or phone and start a song, or pick a device below."
+
 msgid "Etkin hesap OYNA ile açılır. Şifreli ve Mail hesaplarında şifre her launcher oturumunda bir kez sorulur."
 msgstr "The active account opens with PLAY. For password and Mail accounts the password is asked once per launcher session."
 
@@ -788,6 +839,12 @@ msgstr "Enter a valid email address"
 
 msgid "Geçersiz adres: host veya host:port (1-65535)"
 msgstr "Invalid address: host or host:port (1-65535)"
+
+msgid "Giriş adresini kopyala"
+msgstr "Copy sign-in link"
+
+msgid "Giriş iptal edildi"
+msgstr "Sign-in cancelled"
 
 msgid "GitHub'a Gönder"
 msgstr "Send to GitHub"
@@ -1071,6 +1128,12 @@ msgstr "Card key in game: F9 (saves the benchmark card right away)"
 msgid "Kartı oluştur"
 msgstr "Create the card"
 
+msgid "Karıştır: açık"
+msgstr "Shuffle: on"
+
+msgid "Karıştır: kapalı"
+msgstr "Shuffle: off"
+
 msgid "Karışık çal"
 msgstr "Shuffle"
 
@@ -1131,6 +1194,9 @@ msgstr "Join"
 msgid "Kaydet"
 msgstr "Save"
 
+msgid "Kaydet ve bağlan"
+msgstr "Save and connect"
+
 msgid "Kaydettiğin skinler burada saklanır."
 msgstr "Skins you save are kept here."
 
@@ -1187,6 +1253,9 @@ msgstr "Add command"
 
 msgid "Koordinat"
 msgstr "Coordinates"
+
+msgid "Kopyala"
+msgstr "Copy"
 
 msgid "Kullanıcı adıyla ara (Mojang)"
 msgstr "Search by username (Mojang)"
@@ -1512,6 +1581,12 @@ msgstr "Automatic is recommended: on 26.4 and later Vulkan if the driver is suit
 msgid "Oyna"
 msgstr "Play"
 
+msgid "Oynat'a bas ya da aşağıdan bir cihaz seç."
+msgstr "Press play or pick a device below."
+
+msgid "Oynat'a bas: bilgisayardaki Spotify'da çalmaya başlar"
+msgstr "Press play: starts playing in Spotify on this computer"
+
 msgid "Oyun Modu"
 msgstr "Game Mode"
 
@@ -1800,6 +1875,9 @@ msgstr "Top right"
 msgid "Sağa taşı"
 msgstr "Move right"
 
+msgid "Ses %d%%"
+msgstr "Volume %d%%"
+
 msgid "Seç"
 msgstr "Select"
 
@@ -1893,11 +1971,71 @@ msgstr "Problem mod file:"
 msgid "Sorunlu modu devre dışı bırak"
 msgstr "Disable the problem mod"
 
+msgid "Spotify"
+msgstr "Spotify"
+
+msgid "Spotify Connect"
+msgstr "Spotify Connect"
+
+msgid "Spotify Connect komutları Spotify Premium ister (Spotify kuralı). Ücretsiz hesapta YouTube ve Spotify bölümündeki medya kontrolü çalışır."
+msgstr "Spotify Connect commands need Spotify Premium (Spotify's rule). On a free account, the media control in the YouTube and Spotify section still works."
+
 msgid "Spotify Web"
 msgstr "Spotify Web"
 
+msgid "Spotify bu komutu şu an kabul etmedi (reklam çalarken ya da bu cihazda kısıtlı olabilir)"
+msgstr "Spotify did not accept this command right now (an ad may be playing or the device is restricted)"
+
+msgid "Spotify cihaz listesi okunamadı"
+msgstr "Could not read the Spotify device list"
+
+msgid "Spotify geliştirici panelini aç"
+msgstr "Open the Spotify developer dashboard"
+
+msgid "Spotify girişi geçersiz ya da süresi dolmuş, yeniden bağlan"
+msgstr "Spotify sign-in is invalid or expired, connect again"
+
+msgid "Spotify oturumu geçersiz, yeniden bağlan"
+msgstr "Spotify session is invalid, connect again"
+
+msgid "Spotify oynatıcı yanıtı okunamadı"
+msgstr "Could not read the Spotify player response"
+
 msgid "Spotify ya da YouTube'u aç, buradan yönet"
 msgstr "Open Spotify or YouTube and control it from here"
+
+msgid "Spotify yanıtı okunamadı"
+msgstr "Could not read the Spotify response"
+
+msgid "Spotify yanıtında erişim belirteci yok"
+msgstr "No access token in the Spotify response"
+
+msgid "Spotify yenileme belirteci vermedi"
+msgstr "Spotify did not return a refresh token"
+
+msgid "Spotify çok sık istek dedi, birkaç saniye bekleniyor"
+msgstr "Spotify says too many requests, waiting a few seconds"
+
+msgid "Spotify'a bağlan"
+msgstr "Connect to Spotify"
+
+msgid "Spotify'a bağlı değil"
+msgstr "Not connected to Spotify"
+
+msgid "Spotify'a ulaşılamadı (internet bağlantısını kontrol et)"
+msgstr "Could not reach Spotify (check your internet connection)"
+
+msgid "Spotify'da izin verilmedi"
+msgstr "Access was not allowed in Spotify"
+
+msgid "Spotify'da çalan bir şey yok"
+msgstr "Nothing is playing on Spotify"
+
+msgid "Spotify'ı launcher'dan ve oyunun içinden tam yönet: cihaz seç, ses, karıştır, tekrar, şarkıda ileri geri. İsteğe bağlı, Spotify Premium ister."
+msgstr "Fully control Spotify from the launcher and in game: pick a device, volume, shuffle, repeat, seek. Optional, needs Spotify Premium."
+
+msgid "Spotify'ın kuralı gereği her kullanıcı kendi ücretsiz Spotify geliştirici uygulamasını açar (1 dakika). Gizli anahtar gerekmez, şifren launcher'a girmez."
+msgstr "Spotify's rules require each user to create their own free Spotify developer app (1 minute). No secret key is needed and your password never reaches the launcher."
 
 msgid "Stüdyo"
 msgstr "Studio"
@@ -1956,11 +2094,17 @@ msgstr "Scanning:"
 msgid "Tarayıcı açılamadı: "
 msgstr "Could not open the browser: "
 
+msgid "Tarayıcı açılmadıysa adresi kopyalayıp tarayıcına yapıştır."
+msgstr "If the browser did not open, copy the link and paste it into your browser."
+
 msgid "Tarayıcı başka bir cihazdaysa: microsoft.com/link sayfasına kısa kodu girersin."
 msgstr "If the browser is on another device: enter the short code at microsoft.com/link."
 
 msgid "Tarayıcıda Microsoft giriş sayfası açıldı. Giriş yapınca launcher kendiliğinden devam eder."
 msgstr "The Microsoft sign-in page opened in the browser. After you sign in, the launcher continues by itself."
+
+msgid "Tarayıcıda Spotify'a giriş yap ve izin ver. Bu ekran kendiliğinden güncellenir."
+msgstr "Sign in to Spotify in your browser and allow access. This screen updates by itself."
 
 msgid "Tarayıcıda aç"
 msgstr "Open in browser"
@@ -1982,6 +2126,15 @@ msgstr "Separate game and mods folder for singleplayer and long sessions."
 
 msgid "Tek tık: tarayıcıda Microsoft hesabınla giriş yaparsın, launcher şifreni hiç görmez. Oyun satın alınmış bir Microsoft hesabı gerekir."
 msgstr "One click: you sign in with your Microsoft account in the browser, the launcher never sees your password. A Microsoft account that owns the game is required."
+
+msgid "Tekrar: bu şarkı"
+msgstr "Repeat: this song"
+
+msgid "Tekrar: kapalı"
+msgstr "Repeat: off"
+
+msgid "Tekrar: liste"
+msgstr "Repeat: list"
 
 msgid "Tema: "
 msgstr "Theme: "
@@ -2328,6 +2481,12 @@ msgstr "alpha"
 msgid "açılamadı"
 msgstr "could not be opened"
 
+msgid "ağ başlatılamadı"
+msgstr "could not start networking"
+
+msgid "beklenmeyen istek"
+msgstr "unexpected request"
+
 msgid "beta"
 msgstr "beta"
 
@@ -2354,6 +2513,9 @@ msgstr "the file was downloaded from the internet (macOS quarantine flag). Not c
 
 msgid "dosyada zayıf işaret var (ör. program çalıştırma). Tek başına tehdit sayılmaz."
 msgstr "the file has a weak indicator (e.g. running a program). Not a threat on its own."
+
+msgid "güvenlik denetimi tutmadı (state)"
+msgstr "security check failed (state)"
 
 msgid "imzalı"
 msgstr "signed"
@@ -2394,6 +2556,9 @@ msgstr "automatic"
 msgid "port"
 msgstr "port"
 
+msgid "rastgele sayı üretilemedi"
+msgstr "could not generate random numbers"
+
 msgid "sistem sesi"
 msgstr "system volume"
 
@@ -2424,14 +2589,23 @@ msgstr "suitable"
 msgid "uygun değil"
 msgstr "not suitable"
 
+msgid "yanıtta kod yok"
+msgstr "no code in the response"
+
 msgid "yapımcı ölçümü"
 msgstr "creator's measurement"
+
+msgid "yerel dinleyici açılamadı"
+msgstr "could not open the local listener"
 
 msgid "yoklanıyor"
 msgstr "probing"
 
 msgid "zararlı"
 msgstr "malicious"
+
+msgid "Çalacağı cihaz"
+msgstr "Play on device"
 
 msgid "Çalan bir uygulama bulunamadı"
 msgstr "No playing app was found"
@@ -2474,6 +2648,9 @@ msgstr "Move to trash"
 
 msgid "Ölçek %100'ün altındayken dünya her karede alt piksel kaydırılarak çizilir ve önceki karelerle birleştirilerek tam çözünürlüğe büyütülür. Aynı ölçekte CAS'tan çok daha net görüntü verir, bu yüzden ölçeği daha da düşürüp FPS kazanabilirsin. El ve arayüz her zaman tam çözünürlükte. 1.21.7-1.21.8."
 msgstr "Below 100% scale the world is drawn with a sub-pixel offset every frame and merged with previous frames up to full resolution. Much sharper than CAS at the same scale, so you can lower the scale further and gain FPS. Hand and interface always stay at full resolution. 1.21.7-1.21.8."
+
+msgid "Önce Spotify'a bağlan"
+msgstr "Connect to Spotify first"
 
 msgid "Önerilen bellek uygulandı"
 msgstr "Recommended memory applied"

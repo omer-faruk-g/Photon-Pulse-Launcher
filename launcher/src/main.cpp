@@ -144,6 +144,7 @@ int main(int argc, char** argv) {
     int welcomeArg = -1;             // v5.1 --shot: karşılama sihirbazı adımı (0-2)
     const char* analysisArg = nullptr;  // v5.1 --shot: örnek analysis/last.json (kare süresi grafiği)
     const char* musicDemoArg = nullptr;  // v7.3 --shot: klasördeki ilk parça çalarken (mini bar + Yerel Müzik)
+    const char* spotifyDemoArg = nullptr;  // v7.6 --shot: setup | connected (Spotify Connect kartı, örnek durum)
     int winW = 1280, winH = 800, resizeW = 0, resizeH = 0;  // --size WxH (ekran görüntüsü testleri: büyük/tam ekran pencere)
     int shotTab = 0;
     for (int i = 1; i < argc; ++i) {
@@ -169,6 +170,7 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--welcome") == 0 && i + 1 < argc) welcomeArg = std::atoi(argv[i + 1]);
         if (std::strcmp(argv[i], "--analysis") == 0 && i + 1 < argc) analysisArg = argv[i + 1];
         if (std::strcmp(argv[i], "--music-demo") == 0 && i + 1 < argc) musicDemoArg = argv[i + 1];  // --shot ile
+        if (std::strcmp(argv[i], "--spotify-demo") == 0 && i + 1 < argc) spotifyDemoArg = argv[i + 1];  // --shot ile
         if (std::strcmp(argv[i], "--size") == 0 && i + 1 < argc) std::sscanf(argv[i + 1], "%dx%d", &winW, &winH);  // --shot ile
         if (std::strcmp(argv[i], "--resize") == 0 && i + 1 < argc) std::sscanf(argv[i + 1], "%dx%d", &resizeW, &resizeH);  // --shot: 4. karede pencere boyutu değişir
     }
@@ -265,6 +267,7 @@ int main(int argc, char** argv) {
         std::string text, err;
         if (analysisArg && read_text(P(analysisArg), text) && !bench_parse(text, app.analysis, err)) app.add("analiz: " + err);
         if (musicDemoArg) music_demo(app, P(musicDemoArg));
+        if (spotifyDemoArg) spotify_demo(app, spotifyDemoArg);
     }
 
     // v3.6 oyun içi sıfır etki: oyun başlayınca pencere simge durumuna küçülür (isteğe bağlı) ve döngü tamamen uyur.

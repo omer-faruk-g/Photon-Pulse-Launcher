@@ -24,7 +24,7 @@ for a in arm64 x86_64; do lipo "$WORK/HybridLauncher" -verify_arch "$a" || { ech
 
 TESTS=(viaproto_test crypto_test modscan_test vtscan_test modstore_test crashdoc_test social_test skinlib_test ui_test
        category_test mrpack_test catalog_test benchcard_test gfx_select_test theme_test datadir_test security_test range_test
-       updater_test macos_test guard_test gfx_profile_test versions_test music_test import_test extras_test)
+       updater_test macos_test guard_test gfx_profile_test versions_test music_test spotify_test import_test extras_test)
 fail=0
 for t in "${TESTS[@]}"; do
   if [[ -x "$WORK/$t" ]]; then

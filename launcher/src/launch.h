@@ -10,7 +10,7 @@ namespace hl {
 
 // Marka: pencere başlığı, Oyna sekmesi başlığı ve oyuna giden ${launcher_name}/${launcher_version}.
 inline constexpr const char* kLauncherName    = "Photon Pulse Launcher (PPL)";
-inline constexpr const char* kLauncherVersion = "v7.5.0";
+inline constexpr const char* kLauncherVersion = "v7.6.0";
 
 struct Config {
     std::string mcDir;            // .minecraft kökü (libraries, assets, versions)
@@ -92,6 +92,7 @@ struct Config {
     std::string musicHud = "toast";        // oyun içi "Şu an çalıyor": off | toast (şarkı değişince 4 sn) | pinned
     std::string musicHudCorner = "tr";     // tl | tr | bl | br
     bool        musicKeys = true;          // oyunda Ctrl + ok tuşları
+    std::string spotifyClientId;           // v7.6 Spotify Connect: kullanıcının kendi Spotify uygulama kimliği (32 hex)
     // v7.4 Discord durum gösterimi (discord_rpc.h): varsayılan açık; Discord kapalıysa hiçbir şey olmaz.
     bool        discordRpc = true;
     std::string discordAppId;              // boşsa derlemeye gömülü PPL kimliği

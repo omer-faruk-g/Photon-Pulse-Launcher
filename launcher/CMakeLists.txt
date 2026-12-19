@@ -48,7 +48,7 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/perf_args.cpp src/modpack.c
   src/gfx_select.cpp src/gfx_probe.cpp src/gfx_apply.cpp src/secure.cpp
   src/guard.cpp src/quarantine.cpp src/page_guard.cpp src/page_lan.cpp src/ui_hero.cpp src/ui_sidepanel.cpp src/gfx_profile.cpp src/page_profile.cpp
   src/updater.cpp src/page_update.cpp
-  src/music_core.cpp src/music.cpp src/miniaudio_impl.c src/media.cpp src/music_link.cpp src/page_music.cpp
+  src/music_core.cpp src/music.cpp src/miniaudio_impl.c src/media.cpp src/music_link.cpp src/page_music.cpp src/spotify.cpp
   src/zipread.cpp src/loader_forge.cpp src/modpack_import.cpp src/ui_import.cpp
   src/packstore.cpp src/page_packs.cpp src/ms_loopback.cpp src/discord_rpc.cpp
   src/worlds.cpp src/page_media.cpp)
@@ -386,13 +386,26 @@ else()
   target_link_libraries(music_test PRIVATE dl Threads::Threads m)
 endif()
 
+# Birim + uçtan uca test: v7.6 Spotify Connect (ayrıştırıcılar, istek kurucu; port verilirse tools/spotify_fake_server.py
+# ile PKCE girişi, yenileme, komutlar, şifreli saklama).
+add_executable(spotify_test tests/spotify_test.cpp src/spotify.cpp src/json.cpp src/net.cpp src/platform.cpp
+  src/sha256.cpp src/sockutil.cpp src/vault.cpp)
+target_include_directories(spotify_test PRIVATE src)
+target_compile_options(spotify_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(spotify_test PRIVATE shell32 winhttp crypt32 bcrypt ws2_32 iphlpapi advapi32)
+else()
+  find_package(Threads REQUIRED)
+  target_link_libraries(spotify_test PRIVATE dl Threads::Threads)
+endif()
+
 # v6.2: secure.cpp (yol/adres/komut denetimleri, günlük maskesi) her test hedefinde.
 foreach(t modscan_test crashdoc_test)  # modscan bağımlılık indirmesi artık SHA-512 de doğrular
   target_sources(${t} PRIVATE src/sha512.cpp)
 endforeach()
 foreach(t viaproto_test crypto_test modscan_test vtscan_test modstore_test crashdoc_test social_test hub_e2e skinlib_test
           datadir_test ui_test theme_test category_test benchcard_test gfx_select_test mrpack_test catalog_test security_test
-          guard_test updater_test macos_test versions_test music_test)
+          guard_test updater_test macos_test versions_test music_test spotify_test)
   target_sources(${t} PRIVATE src/secure.cpp)
 endforeach()
 

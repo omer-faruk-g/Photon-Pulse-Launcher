@@ -69,7 +69,13 @@ msgstr ""
 msgid "1-24 karakter, başta ve sonda boşluk olmadan"
 msgstr ""
 
+msgid "1. Uygulama aç"
+msgstr ""
+
 msgid "1.14 öncesi sürümler Legacy Fabric ile açılır. HUD 1.6.4 - 1.12.2 arasında var, kısa komutlar ve ping bu sürümlerde yok."
+msgstr ""
+
+msgid "2. Redirect URI"
 msgstr ""
 
 msgid "2. katman"
@@ -87,10 +93,19 @@ msgstr ""
 msgid "3-16 karakter: harf, rakam, alt çizgi"
 msgstr ""
 
+msgid "3. Client ID"
+msgstr ""
+
 msgid "32 bloktan uzak moblarda zırh ve eldeki eşya, 48 bloktan uzakta isim etiketi çizilmez. Oyunculara dokunulmaz."
 msgstr ""
 
+msgid "32 karakter, ör. 1a2b3c..."
+msgstr ""
+
 msgid "3B"
+msgstr ""
+
+msgid "5 dakikada giriş yapılmadı, yeniden dene"
 msgstr ""
 
 msgid "A-Z, 0-9, F1-F12, LEFT_ALT, MOUSE4, MOUSE5"
@@ -234,6 +249,9 @@ msgstr ""
 msgid "Açık"
 msgstr ""
 
+msgid "Açık Spotify yok: bilgisayarda ya da telefonda Spotify'ı aç"
+msgstr ""
+
 msgid "Açıkken seçili sürüm klasördeki modlara uymuyorsa OYNA, hepsine uyan en yeni Minecraft sürümüne geçer. Eksik bağımlılıklar OYNA sırasında Modrinth'ten indirilir. Forge ve NeoForge modları desteklenmez."
 msgstr ""
 
@@ -246,10 +264,16 @@ msgstr ""
 msgid "Bağlantı isteği gönder"
 msgstr ""
 
+msgid "Bağlantıyı kes"
+msgstr ""
+
 msgid "Bağlanıyor"
 msgstr ""
 
 msgid "Bağlı: "
+msgstr ""
+
+msgid "Başka bir Spotify hesabı kullanacaksan uygulamanın User Management bölümüne o hesabın e-postasını ekle (en çok 5 kişi)."
 msgstr ""
 
 msgid "Başka bir launcher kullananlar bu adresi Çok Oyunculu > Doğrudan Bağlan'a yapıştırabilir. Aynı Minecraft sürümü gerekir."
@@ -291,6 +315,9 @@ msgstr ""
 msgid "Beyaz liste"
 msgstr ""
 
+msgid "Bilgisayardaki, telefondaki ya da hoparlördeki Spotify'a geç. Müzik seçilen cihazda çalar, launcher yalnızca yönetir."
+msgstr ""
+
 msgid "Bilgisayardan PNG (ya da pencereye sürükle-bırak)"
 msgstr ""
 
@@ -315,7 +342,13 @@ msgstr ""
 msgid "Bu Minecraft sürümü için Vulkan yok (VulkanMod yapısı yok). OpenGL kullanılıyor."
 msgstr ""
 
+msgid "Bu Spotify hesabı uygulamanda kayıtlı değil: developer.spotify.com panelinde uygulamanın User Management bölümüne hesabının e-postasını ekle (en çok 5 kişi)."
+msgstr ""
+
 msgid "Bu adres bilgisayarının internet IP'sini içerir. Yalnızca güvendiğin kişilerle paylaş."
+msgstr ""
+
+msgid "Bu adresi uygulamanın Redirect URIs alanına aynen yapıştır (localhost yazma, Spotify kabul etmiyor)."
 msgstr ""
 
 msgid "Bu bilgisayarda açık bir LAN dünyası bulunamadı."
@@ -412,6 +445,21 @@ msgid "ClamAV motorunu da kullan (yüklüyse)"
 msgstr ""
 
 msgid "ClamAV taraması sürüyor"
+msgstr ""
+
+msgid "Client ID 32 karakterlik onaltılık bir kimliktir (uygulamanın Settings sayfasında)."
+msgstr ""
+
+msgid "Client ID geçersiz (Spotify panelindeki kimliği kontrol et)"
+msgstr ""
+
+msgid "Client ID kayıtlı. Spotify hesabınla izin ver:"
+msgstr ""
+
+msgid "Client ID'yi değiştir"
+msgstr ""
+
+msgid "Create app: ad ve açıklama serbest, API olarak Web API'yi işaretle."
 msgstr ""
 
 msgid "Ctrl + Sol/Sağ şarkı, Ctrl + Yukarı/Aşağı ses, Ctrl + Boşluk duraklat"
@@ -690,6 +738,9 @@ msgstr ""
 msgid "Etkin"
 msgstr ""
 
+msgid "Etkin Spotify cihazı yok: Spotify'ı bilgisayarda ya da telefonda aç ve bir şarkı başlat, ya da aşağıdan bir cihaz seç."
+msgstr ""
+
 msgid "Etkin hesap OYNA ile açılır. Şifreli ve Mail hesaplarında şifre her launcher oturumunda bir kez sorulur."
 msgstr ""
 
@@ -787,6 +838,12 @@ msgid "Geçerli bir e-posta adresi yaz"
 msgstr ""
 
 msgid "Geçersiz adres: host veya host:port (1-65535)"
+msgstr ""
+
+msgid "Giriş adresini kopyala"
+msgstr ""
+
+msgid "Giriş iptal edildi"
 msgstr ""
 
 msgid "GitHub'a Gönder"
@@ -1071,6 +1128,12 @@ msgstr ""
 msgid "Kartı oluştur"
 msgstr ""
 
+msgid "Karıştır: açık"
+msgstr ""
+
+msgid "Karıştır: kapalı"
+msgstr ""
+
 msgid "Karışık çal"
 msgstr ""
 
@@ -1131,6 +1194,9 @@ msgstr ""
 msgid "Kaydet"
 msgstr ""
 
+msgid "Kaydet ve bağlan"
+msgstr ""
+
 msgid "Kaydettiğin skinler burada saklanır."
 msgstr ""
 
@@ -1186,6 +1252,9 @@ msgid "Komut ekle"
 msgstr ""
 
 msgid "Koordinat"
+msgstr ""
+
+msgid "Kopyala"
 msgstr ""
 
 msgid "Kullanıcı adıyla ara (Mojang)"
@@ -1512,6 +1581,12 @@ msgstr ""
 msgid "Oyna"
 msgstr ""
 
+msgid "Oynat'a bas ya da aşağıdan bir cihaz seç."
+msgstr ""
+
+msgid "Oynat'a bas: bilgisayardaki Spotify'da çalmaya başlar"
+msgstr ""
+
 msgid "Oyun Modu"
 msgstr ""
 
@@ -1800,6 +1875,9 @@ msgstr ""
 msgid "Sağa taşı"
 msgstr ""
 
+msgid "Ses %d%%"
+msgstr ""
+
 msgid "Seç"
 msgstr ""
 
@@ -1893,10 +1971,70 @@ msgstr ""
 msgid "Sorunlu modu devre dışı bırak"
 msgstr ""
 
+msgid "Spotify"
+msgstr ""
+
+msgid "Spotify Connect"
+msgstr ""
+
+msgid "Spotify Connect komutları Spotify Premium ister (Spotify kuralı). Ücretsiz hesapta YouTube ve Spotify bölümündeki medya kontrolü çalışır."
+msgstr ""
+
 msgid "Spotify Web"
 msgstr ""
 
+msgid "Spotify bu komutu şu an kabul etmedi (reklam çalarken ya da bu cihazda kısıtlı olabilir)"
+msgstr ""
+
+msgid "Spotify cihaz listesi okunamadı"
+msgstr ""
+
+msgid "Spotify geliştirici panelini aç"
+msgstr ""
+
+msgid "Spotify girişi geçersiz ya da süresi dolmuş, yeniden bağlan"
+msgstr ""
+
+msgid "Spotify oturumu geçersiz, yeniden bağlan"
+msgstr ""
+
+msgid "Spotify oynatıcı yanıtı okunamadı"
+msgstr ""
+
 msgid "Spotify ya da YouTube'u aç, buradan yönet"
+msgstr ""
+
+msgid "Spotify yanıtı okunamadı"
+msgstr ""
+
+msgid "Spotify yanıtında erişim belirteci yok"
+msgstr ""
+
+msgid "Spotify yenileme belirteci vermedi"
+msgstr ""
+
+msgid "Spotify çok sık istek dedi, birkaç saniye bekleniyor"
+msgstr ""
+
+msgid "Spotify'a bağlan"
+msgstr ""
+
+msgid "Spotify'a bağlı değil"
+msgstr ""
+
+msgid "Spotify'a ulaşılamadı (internet bağlantısını kontrol et)"
+msgstr ""
+
+msgid "Spotify'da izin verilmedi"
+msgstr ""
+
+msgid "Spotify'da çalan bir şey yok"
+msgstr ""
+
+msgid "Spotify'ı launcher'dan ve oyunun içinden tam yönet: cihaz seç, ses, karıştır, tekrar, şarkıda ileri geri. İsteğe bağlı, Spotify Premium ister."
+msgstr ""
+
+msgid "Spotify'ın kuralı gereği her kullanıcı kendi ücretsiz Spotify geliştirici uygulamasını açar (1 dakika). Gizli anahtar gerekmez, şifren launcher'a girmez."
 msgstr ""
 
 msgid "Stüdyo"
@@ -1956,10 +2094,16 @@ msgstr ""
 msgid "Tarayıcı açılamadı: "
 msgstr ""
 
+msgid "Tarayıcı açılmadıysa adresi kopyalayıp tarayıcına yapıştır."
+msgstr ""
+
 msgid "Tarayıcı başka bir cihazdaysa: microsoft.com/link sayfasına kısa kodu girersin."
 msgstr ""
 
 msgid "Tarayıcıda Microsoft giriş sayfası açıldı. Giriş yapınca launcher kendiliğinden devam eder."
+msgstr ""
+
+msgid "Tarayıcıda Spotify'a giriş yap ve izin ver. Bu ekran kendiliğinden güncellenir."
 msgstr ""
 
 msgid "Tarayıcıda aç"
@@ -1981,6 +2125,15 @@ msgid "Tek oyunculu ve uzun oturumlar için ayrı oyun ve mod klasörü."
 msgstr ""
 
 msgid "Tek tık: tarayıcıda Microsoft hesabınla giriş yaparsın, launcher şifreni hiç görmez. Oyun satın alınmış bir Microsoft hesabı gerekir."
+msgstr ""
+
+msgid "Tekrar: bu şarkı"
+msgstr ""
+
+msgid "Tekrar: kapalı"
+msgstr ""
+
+msgid "Tekrar: liste"
 msgstr ""
 
 msgid "Tema: "
@@ -2328,6 +2481,12 @@ msgstr ""
 msgid "açılamadı"
 msgstr ""
 
+msgid "ağ başlatılamadı"
+msgstr ""
+
+msgid "beklenmeyen istek"
+msgstr ""
+
 msgid "beta"
 msgstr ""
 
@@ -2353,6 +2512,9 @@ msgid "dosya internetten indirilmiş (macOS karantina işareti). Tehdit sayılma
 msgstr ""
 
 msgid "dosyada zayıf işaret var (ör. program çalıştırma). Tek başına tehdit sayılmaz."
+msgstr ""
+
+msgid "güvenlik denetimi tutmadı (state)"
 msgstr ""
 
 msgid "imzalı"
@@ -2394,6 +2556,9 @@ msgstr ""
 msgid "port"
 msgstr ""
 
+msgid "rastgele sayı üretilemedi"
+msgstr ""
+
 msgid "sistem sesi"
 msgstr ""
 
@@ -2424,13 +2589,22 @@ msgstr ""
 msgid "uygun değil"
 msgstr ""
 
+msgid "yanıtta kod yok"
+msgstr ""
+
 msgid "yapımcı ölçümü"
+msgstr ""
+
+msgid "yerel dinleyici açılamadı"
 msgstr ""
 
 msgid "yoklanıyor"
 msgstr ""
 
 msgid "zararlı"
+msgstr ""
+
+msgid "Çalacağı cihaz"
 msgstr ""
 
 msgid "Çalan bir uygulama bulunamadı"
@@ -2473,6 +2647,9 @@ msgid "Çöpe taşı"
 msgstr ""
 
 msgid "Ölçek %100'ün altındayken dünya her karede alt piksel kaydırılarak çizilir ve önceki karelerle birleştirilerek tam çözünürlüğe büyütülür. Aynı ölçekte CAS'tan çok daha net görüntü verir, bu yüzden ölçeği daha da düşürüp FPS kazanabilirsin. El ve arayüz her zaman tam çözünürlükte. 1.21.7-1.21.8."
+msgstr ""
+
+msgid "Önce Spotify'a bağlan"
 msgstr ""
 
 msgid "Önerilen bellek uygulandı"

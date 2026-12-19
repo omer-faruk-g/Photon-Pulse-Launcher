@@ -40,6 +40,12 @@ cp "$WORK/HybridLauncher" "$OUT/"
 "$WORK/guard_test" | tail -n 1
 "$WORK/gfx_profile_test" | tail -n 1
 "$WORK/music_test" | tail -n 1
+"$WORK/spotify_test" | tail -n 1
+# Spotify Connect uçtan uca: yerel sahte Spotify (yalnızca 127.0.0.1) ile giriş, yenileme ve komutlar.
+python3 "$ROOT/tools/spotify_fake_server.py" 48239 & SPF=$!
+sleep 1
+"$WORK/spotify_test" 48239 | tail -n 1 || { kill $SPF; exit 1; }
+kill $SPF
 "$WORK/import_test" | tail -n 1
 "$WORK/extras_test" | tail -n 1
 echo "--- bagimliliklar ---"

@@ -69,6 +69,16 @@ void ensure(App& a) {
             for (int i = 0; i < 4; ++i)
                 if (st->vibe == kVibeKeys[i]) m.vibe = i;
     }
+    if (!m.spConfigured) {
+        m.spConfigured = true;
+        std::snprintf(m.spId, sizeof(m.spId), "%s", a.cfg.spotifyClientId.c_str());
+        m.sp.set_opener([](const std::string& u) { return open_url(u); });
+        if (spotify::client_id_ok(a.cfg.spotifyClientId)) {
+            m.sp.configure(data_file("spotify.bin"), a.cfg.spotifyClientId);
+            m.sp.set_mode(m.source == MusicUi::Media ? 1 : 0);
+            m.sp.start();
+        }
+    }
     if (!m.player) {
         music::PlayerOptions o;
         o.nullBackend = std::getenv("PPL_AUDIO_NULL") != nullptr;  // ekran görüntüsü / ses kartsız test makinesi
@@ -98,6 +108,39 @@ bool play_file_at(App& a, int idx) {
     return true;
 }
 
+// v7.6 Spotify Connect komutları alsın mı (YouTube ve Spotify kaynağında): Spotify çalıyorsa evet; başka bir çalar
+// (ör. YouTube sekmesi) çalıyorsa hayır; Spotify'da duraklatılmış oynatma varsa evet; hiçbir şey yoksa evet (Spotify
+// komutu etkin cihaz yoksa bilgisayardaki Spotify'a aktarır).
+bool sp_drives(App& a, spotify::Status* out = nullptr) {
+    MusicUi& m = a.mus;
+    if (m.source != MusicUi::Media || !m.sp.running()) return false;
+    const spotify::Status s = m.sp.status();
+    if (s.state != spotify::Status::Ready) return false;
+    if (out) *out = s;
+    if (s.p.has && s.p.playing) return true;
+    const media::Info i = m.media.info();
+    if (i.found && i.playing && i.app != "Spotify") return false;
+    if (s.p.has) return true;
+    return !i.found;
+}
+
+// Oyun kutusundaki ses yüzdesi: Spotify Connect sürüyorsa cihazın sesi, değilse bilinmiyor (-1).
+int sp_volume(App& a) {
+    spotify::Status s;
+    return sp_drives(a, &s) ? s.p.device.volume : -1;
+}
+
+// Son yoklamadan bu yana geçen süreyle ilerletilmiş konum (sn).
+double sp_pos(const spotify::Status& s) {
+    double ms = static_cast<double>(s.p.progressMs);
+    if (s.p.playing) {
+        const auto now = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+        ms += static_cast<double>(now - s.polledAtMs);
+    }
+    if (s.p.durationMs > 0) ms = std::min(ms, static_cast<double>(s.p.durationMs));
+    return ms / 1000.0;
+}
+
 // Unified "şu an": radyo/yerel için oynatıcı, medya kaynağı için algılanan çalar.
 struct Now {
     bool        active = false, playing = false, live = false, busy = false;
@@ -110,6 +153,18 @@ struct Now {
 Now now_playing(App& a) {
     MusicUi& m = a.mus;
     Now n;
+    spotify::Status ss;
+    if (sp_drives(a, &ss)) {
+        n.source = ss.p.device.name.empty() ? std::string("Spotify") : "Spotify  ·  " + ss.p.device.name;
+        n.active = ss.p.has, n.playing = ss.p.playing;
+        n.line1 = ss.p.has ? (ss.p.title.empty() ? std::string(T("Spotify")) : ss.p.title) : T("Spotify'da çalan bir şey yok");
+        n.line2 = ss.p.has ? ss.p.artist : T("Oynat'a bas: bilgisayardaki Spotify'da çalmaya başlar");
+        n.serial = spotify::track_serial(ss.p);
+        n.state = ss.p.playing ? State::Playing : ss.p.has ? State::Paused : State::Idle;
+        n.pos = sp_pos(ss), n.dur = static_cast<double>(ss.p.durationMs) / 1000.0;
+        n.err = ss.err;
+        return n;
+    }
     if (m.source == MusicUi::Media) {
         const media::Info i = m.media.info();
         n.source = i.found ? i.app : T("Medya");
@@ -147,6 +202,7 @@ Now now_playing(App& a) {
 
 void cmd_toggle(App& a) {
     MusicUi& m = a.mus;
+    if (sp_drives(a)) return m.sp.command({spotify::CmdKind::Toggle});
     if (m.source == MusicUi::Media) return m.media.command(media::Cmd::PlayPause);
     ensure(a);
     const NowPlaying p = m.player->snapshot();
@@ -171,6 +227,7 @@ void cmd_toggle(App& a) {
 
 void cmd_step(App& a, int dir) {
     MusicUi& m = a.mus;
+    if (sp_drives(a)) return m.sp.command({dir > 0 ? spotify::CmdKind::Next : spotify::CmdKind::Prev});
     if (m.source == MusicUi::Media) return m.media.command(dir > 0 ? media::Cmd::Next : media::Cmd::Prev);
     ensure(a);
     if (m.source == MusicUi::Local) {
@@ -198,6 +255,7 @@ void cmd_step(App& a, int dir) {
 
 void cmd_volume(App& a, int delta) {
     MusicUi& m = a.mus;
+    if (sp_drives(a)) return m.sp.command({spotify::CmdKind::VolumeStep, delta > 0 ? 10 : -10});
     if (m.source == MusicUi::Media) return m.media.command(delta > 0 ? media::Cmd::VolUp : media::Cmd::VolDown);
     ensure(a);
     a.cfg.musicVolume = std::clamp(a.cfg.musicVolume + delta, 0, 100);
@@ -211,6 +269,7 @@ void set_source(App& a, int src) {
     if (m.source != MusicUi::Media && src == MusicUi::Media && m.player) m.player->stop();  // aynı anda iki müzik çalmasın
     m.source = src;
     if (src == MusicUi::Media) m.media.start();
+    m.sp.set_mode(src == MusicUi::Media ? 2 : 0);
 }
 
 // Yuvarlak ikon butonu (mini bar ve sayfa kontrolleri).
@@ -265,7 +324,8 @@ void open_https(App& a, const std::string& url) {
 
 void music_bar(App& a) {
     MusicUi& m = a.mus;
-    if (!m.loaded) ensure(a);
+    if (!m.loaded || !m.spConfigured) ensure(a);
+    m.drawnAt = std::chrono::steady_clock::now();
     const Now n = now_playing(a);
     ImDrawList* dl = ImGui::GetWindowDrawList();
     const ImVec2 p0 = ImGui::GetCursorScreenPos();
@@ -335,6 +395,16 @@ void music_bar(App& a) {
             m.player->set_volume(v);
         }
         if (ImGui::IsItemDeactivatedAfterEdit()) config_save(a.cfg);
+    } else if (spotify::Status ss; sp_drives(a, &ss) && ss.p.device.volume >= 0 && ss.p.device.canVolume) {
+        ImGui::SetCursorScreenPos(ImVec2(rx + 78, p0.y + 18));
+        draw_icon(dl, Icon::Volume, ImVec2(rx + 92, p0.y + 32), 18.f, ImGui::GetColorU32(kMuted));
+        ImGui::SetCursorScreenPos(ImVec2(rx + 112, p0.y + 22));
+        ImGui::SetNextItemWidth(100);
+        static int spv = -1;
+        int v = spv >= 0 ? spv : ss.p.device.volume;
+        if (ImGui::SliderInt("##spses", &v, 0, 100, "%d%%")) spv = v;
+        if (ImGui::IsItemDeactivatedAfterEdit()) m.sp.command({spotify::CmdKind::Volume, v});
+        if (!ImGui::IsItemActive()) spv = -1;
     } else {
         ImGui::SetCursorScreenPos(ImVec2(rx + 78, p0.y + 18));
         if (icon_btn("##sesazalt", Icon::Minus, 28, false)) cmd_volume(a, -1);
@@ -484,6 +554,156 @@ void media_body(App& a) {
 #endif
 }
 
+// v7.6 Spotify Connect kartı: kurulum adımları -> giriş -> tam kontrol (cihazlar, ses, karıştır, tekrar, konum).
+void spotify_card(App& a) {
+    MusicUi& m = a.mus;
+    card_begin("##spotifyconnect", T("Spotify Connect"),
+               T("Spotify'ı launcher'dan ve oyunun içinden tam yönet: cihaz seç, ses, karıştır, tekrar, şarkıda ileri geri. İsteğe bağlı, Spotify Premium ister."));
+    const spotify::Status st = m.sp.running() ? m.sp.status() : spotify::Status{};
+    const bool idOk = spotify::client_id_ok(m.spId);
+    auto save_id = [&] {
+        a.cfg.spotifyClientId = idOk ? std::string(m.spId) : std::string();
+        config_save(a.cfg);
+        m.sp.configure(data_file("spotify.bin"), a.cfg.spotifyClientId);
+        m.sp.set_mode(2);
+        m.sp.start();
+    };
+    if (!m.sp.running() || st.state == spotify::Status::NoClient) {
+        muted_wrapped(T("Spotify'ın kuralı gereği her kullanıcı kendi ücretsiz Spotify geliştirici uygulamasını açar (1 dakika). Gizli anahtar gerekmez, şifren launcher'a girmez."));
+        ImGui::Dummy(ImVec2(0, 4));
+        row(T("1. Uygulama aç"));
+        if (fx::button(T("Spotify geliştirici panelini aç"), ImVec2(0, 0), false, Icon::Link)) open_https(a, spotify::kDashboard);
+        hint(T("Create app: ad ve açıklama serbest, API olarak Web API'yi işaretle."));
+        row(T("2. Redirect URI"));
+        const std::string ru = spotify::redirect_uri(spotify::kRedirectPort);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextUnformatted(ru.c_str());
+        ImGui::SameLine();
+        if (fx::button(T("Kopyala"), ImVec2(0, 0), false, Icon::Copy)) ImGui::SetClipboardText(ru.c_str());
+        hint(T("Bu adresi uygulamanın Redirect URIs alanına aynen yapıştır (localhost yazma, Spotify kabul etmiyor)."));
+        row(T("3. Client ID"));
+        ImGui::SetNextItemWidth(kCtrlW);
+        ImGui::InputTextWithHint("##spid", T("32 karakter, ör. 1a2b3c..."), m.spId, sizeof(m.spId), ImGuiInputTextFlags_CharsHexadecimal);
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!idOk);
+        if (fx::button(T("Kaydet ve bağlan"), ImVec2(0, 0), true, Icon::Check)) {
+            save_id();
+            m.sp.login();
+        }
+        ImGui::EndDisabled();
+        if (m.spId[0] && !idOk) hint(T("Client ID 32 karakterlik onaltılık bir kimliktir (uygulamanın Settings sayfasında)."));
+        else hint(T("Başka bir Spotify hesabı kullanacaksan uygulamanın User Management bölümüne o hesabın e-postasını ekle (en çok 5 kişi)."));
+        card_end();
+        return;
+    }
+    if (st.state == spotify::Status::LoggedOut) {
+        ImGui::TextUnformatted(T("Client ID kayıtlı. Spotify hesabınla izin ver:"));
+        ImGui::Dummy(ImVec2(0, 4));
+        if (fx::button(T("Spotify'a bağlan"), ImVec2(0, 0), true, Icon::Globe)) m.sp.login();
+        ImGui::SameLine();
+        if (fx::button(T("Client ID'yi değiştir"), ImVec2(0, 0), false, Icon::Settings)) {
+            m.spId[0] = 0;
+            a.cfg.spotifyClientId.clear();
+            config_save(a.cfg);
+            m.sp.configure(data_file("spotify.bin"), "");
+        }
+        if (!st.err.empty()) ImGui::TextColored(kWarn, "%s", Ts(st.err).c_str());
+        card_end();
+        return;
+    }
+    if (st.state == spotify::Status::LoggingIn) {
+        ImGui::TextUnformatted(T("Tarayıcıda Spotify'a giriş yap ve izin ver. Bu ekran kendiliğinden güncellenir."));
+        ImGui::Dummy(ImVec2(0, 4));
+        if (fx::button(T("İptal"), ImVec2(0, 0), false, Icon::Close)) m.sp.cancel_login();
+        if (!st.authUrl.empty()) {
+            ImGui::SameLine();
+            if (fx::button(T("Giriş adresini kopyala"), ImVec2(0, 0), false, Icon::Copy)) ImGui::SetClipboardText(st.authUrl.c_str());
+            hint(T("Tarayıcı açılmadıysa adresi kopyalayıp tarayıcına yapıştır."));
+        }
+        card_end();
+        return;
+    }
+    // Bağlı.
+    const spotify::Player& p = st.p;
+    ImGui::PushFont(g_font.semi);
+    ImGui::TextUnformatted(p.has ? (p.title.empty() ? T("Spotify") : p.title.c_str()) : T("Spotify'da çalan bir şey yok"));
+    ImGui::PopFont();
+    if (p.has) {
+        std::string sub = p.artist;
+        if (!p.album.empty() && p.album != p.artist) sub += (sub.empty() ? "" : "  ·  ") + p.album;
+        if (!p.device.name.empty()) sub += (sub.empty() ? "" : "  ·  ") + p.device.name;
+        ImGui::TextColored(kMuted, "%s", sub.c_str());
+    } else {
+        ImGui::TextColored(kMuted, "%s", T("Oynat'a bas ya da aşağıdan bir cihaz seç."));
+    }
+    ImGui::Dummy(ImVec2(0, 4));
+    // Konum çubuğu (sürükleyip bırakınca atlar).
+    if (p.has && p.durationMs > 0) {
+        static float drag = -1.f;
+        const float durS = static_cast<float>(p.durationMs) / 1000.f;
+        float v = drag >= 0 ? drag : static_cast<float>(sp_pos(st));
+        ImGui::SetNextItemWidth(kCtrlW + 120);
+        const std::string fmt = mmss(v) + " / " + mmss(durS);
+        if (ImGui::SliderFloat("##spkonum", &v, 0.f, durS, fmt.c_str(), ImGuiSliderFlags_NoInput)) drag = v;
+        if (ImGui::IsItemDeactivatedAfterEdit()) m.sp.command({spotify::CmdKind::Seek, static_cast<int>(v * 1000.f)});
+        if (!ImGui::IsItemActive()) drag = -1.f;
+    }
+    const auto toggle_btn = [&](const char* id, Icon ic, bool on, const char* tip) {
+        const ImVec2 c = ImGui::GetCursorScreenPos();
+        const bool pr = icon_btn(id, ic, 36, false);
+        if (on) ImGui::GetWindowDrawList()->AddCircleFilled(ImVec2(c.x + 18, c.y + 33), 2.2f, ImGui::GetColorU32(kAccent));
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", tip);
+        return pr;
+    };
+    if (toggle_btn("##spkaristir", Icon::Shuffle, p.shuffle, p.shuffle ? T("Karıştır: açık") : T("Karıştır: kapalı")))
+        m.sp.command({spotify::CmdKind::Shuffle});
+    ImGui::SameLine(0, 6);
+    if (icon_btn("##sponceki", Icon::Prev, 36, false)) m.sp.command({spotify::CmdKind::Prev});
+    ImGui::SameLine(0, 6);
+    if (icon_btn("##spoynat", p.playing ? Icon::Pause : Icon::Play, 44, true)) m.sp.command({spotify::CmdKind::Toggle});
+    ImGui::SameLine(0, 6);
+    if (icon_btn("##spsonraki", Icon::Next, 36, false)) m.sp.command({spotify::CmdKind::Next});
+    ImGui::SameLine(0, 6);
+    const char* rtip = p.repeat == "track" ? T("Tekrar: bu şarkı") : p.repeat == "context" ? T("Tekrar: liste") : T("Tekrar: kapalı");
+    if (toggle_btn("##sptekrar", Icon::Repeat, p.repeat != "off", rtip)) m.sp.command({spotify::CmdKind::Repeat});
+    if (p.repeat == "track") {
+        ImGui::SameLine(0, 2);
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextColored(kAccent, "1");
+    }
+    if (p.has && p.device.volume >= 0 && p.device.canVolume) {
+        ImGui::SameLine(0, 18);
+        static int vdrag = -1;
+        int v = vdrag >= 0 ? vdrag : p.device.volume;
+        ImGui::SetCursorPosY(ImGui::GetCursorPosY() + 8);
+        ImGui::SetNextItemWidth(160);
+        if (ImGui::SliderInt("##spses2", &v, 0, 100, T("Ses %d%%"))) vdrag = v;
+        if (ImGui::IsItemDeactivatedAfterEdit()) m.sp.command({spotify::CmdKind::Volume, v});
+        if (!ImGui::IsItemActive()) vdrag = -1;
+    }
+    ImGui::Dummy(ImVec2(0, 6));
+    row(T("Çalacağı cihaz"));
+    ImGui::SetNextItemWidth(kCtrlW);
+    std::string cur = p.has && !p.device.name.empty() ? p.device.name : T("Seç");
+    if (ImGui::BeginCombo("##spcihaz", cur.c_str())) {
+        if (st.devices.empty()) ImGui::TextColored(kMuted, "%s", T("Açık Spotify yok: bilgisayarda ya da telefonda Spotify'ı aç"));
+        for (const spotify::Device& d : st.devices) {
+            ImGui::BeginDisabled(d.restricted);
+            const std::string label = d.name + "  (" + d.type + ")";
+            if (ImGui::Selectable(label.c_str(), d.active) && !d.active) m.sp.command({spotify::CmdKind::Transfer, 0, d.id});
+            ImGui::EndDisabled();
+        }
+        ImGui::EndCombo();
+    }
+    ImGui::SameLine();
+    if (fx::button(T("Yenile"), ImVec2(0, 0), false, Icon::Refresh)) m.sp.command({spotify::CmdKind::Refresh});
+    hint(T("Bilgisayardaki, telefondaki ya da hoparlördeki Spotify'a geç. Müzik seçilen cihazda çalar, launcher yalnızca yönetir."));
+    if (!st.err.empty()) ImGui::TextColored(kWarn, "%s", Ts(st.err).c_str());
+    ImGui::Dummy(ImVec2(0, 4));
+    if (fx::button(T("Bağlantıyı kes"), ImVec2(0, 0), false, Icon::Close)) m.sp.logout();
+    card_end();
+}
+
 void game_card(App& a) {
     card_begin("##muzikoyun", T("Oyunun içinde"),
                T("HybridEngine'li kategorilerde “Şu an çalıyor” kutusu ve kısayollar. Değişiklik bir sonraki OYNA'da geçerli olur."));
@@ -524,11 +744,15 @@ void page_music(App& a) {
     int sel = m.source;
     if (fx::segmented("##kaynak", srcs, sic, 3, sel)) set_source(a, sel);
     ImGui::Dummy(ImVec2(0, 8));
+    // Spotify Connect bağlıysa en üstte (asıl kontrol orası); değilse kurulum kartı medya kontrolünün altında.
+    const bool spFirst = m.source == MusicUi::Media && m.sp.running() && m.sp.ready();
+    if (spFirst) spotify_card(a);
     card_begin("##muzikkaynak", srcs[m.source]);
     if (m.source == MusicUi::Radio) radio_body(a);
     else if (m.source == MusicUi::Local) local_body(a);
     else media_body(a);
     card_end();
+    if (m.source == MusicUi::Media && !spFirst) spotify_card(a);
     game_card(a);
 }
 
@@ -554,6 +778,10 @@ std::vector<std::pair<const char*, std::string>> music_props(App& a) {
 
 void music_tick(App& a) {
     MusicUi& m = a.mus;
+    if (m.sp.running()) {  // Spotify yoklama hızı: launcher görünür ya da oyun bağlıysa 2 sn, değilse 8 sn
+        const bool seen = std::chrono::steady_clock::now() - m.drawnAt < std::chrono::milliseconds(1500);
+        m.sp.set_mode(m.source != MusicUi::Media ? 0 : (seen || m.link.peer_alive()) ? 2 : 1);
+    }
     // Yerel dosya bitti: sonraki (karışıksa rastgele).
     if (m.player && m.source == MusicUi::Local && m.player->snapshot().state == State::Ended) cmd_step(a, +1);
     if (!m.link.is_open()) return;
@@ -570,7 +798,7 @@ void music_tick(App& a) {
     const Now n = now_playing(a);
     const char* st = n.playing ? "playing" : n.busy ? "loading" : n.active ? "paused" : "idle";
     const std::string line = music::link_np(n.serial, st, n.source, n.line2 == n.source ? "" : n.line2, n.line1,
-                                            m.source == MusicUi::Media ? -1 : a.cfg.musicVolume, a.cfg.musicGameMusic);
+                                            m.source == MusicUi::Media ? sp_volume(a) : a.cfg.musicVolume, a.cfg.musicGameMusic);
     const auto now = std::chrono::steady_clock::now();
     if (line != m.lastLine || now - m.lastSend > std::chrono::seconds(2)) {
         m.link.send(line);
@@ -588,7 +816,30 @@ void music_demo(App& a, const fs::path& folder) {
             std::this_thread::sleep_for(std::chrono::milliseconds(20));  // çubukta ilerleme görünsün
 }
 
+void spotify_demo(App& a, const std::string& mode) {
+    ensure(a);
+    MusicUi& m = a.mus;
+    m.source = MusicUi::Media;
+    if (mode != "connected") return;  // setup: Client ID girilmemiş kurulum kartı
+    std::snprintf(m.spId, sizeof(m.spId), "%s", "0123456789abcdef0123456789abcdef");
+    spotify::Status s;
+    s.state = spotify::Status::Ready;
+    s.p.has = s.p.playing = true;
+    s.p.shuffle = true;
+    s.p.repeat = "context";
+    s.p.itemType = "track";
+    s.p.title = "Midnight City";
+    s.p.artist = "M83";
+    s.p.album = "Hurry Up, We're Dreaming";
+    s.p.uri = "spotify:track:demo";
+    s.p.progressMs = 83000, s.p.durationMs = 243000;
+    s.p.device = {"pc", "OYUN-PC", "Computer", true, false, true, 64};
+    s.devices = {s.p.device, {"tel", "Telefon", "Smartphone", false, false, false, -1}, {"hop", "Salon Hoparlörü", "Speaker", false, false, true, 30}};
+    m.sp.demo(s);
+}
+
 void music_stop(App& a) {
+    a.mus.sp.stop();
     a.mus.media.stop();
     a.mus.player.reset();
     a.mus.link.close();

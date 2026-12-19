@@ -317,6 +317,8 @@ bool config_load(Config& c, std::string& err) {
         pick("musicHud", {"off", "toast", "pinned"}, c.musicHud);
         pick("musicHudCorner", {"tl", "tr", "bl", "br"}, c.musicHudCorner);
         c.musicKeys = flag("musicKeys", true);
+        const std::string sp = j["spotifyClientId"].str();  // v7.6 Spotify Connect: yalnızca 32 onaltılık karakter
+        if (sp.size() == 32 && sp.find_first_not_of("0123456789abcdefABCDEF") == std::string::npos) c.spotifyClientId = sp;
     }
     for (const Json& g : j["gfxDisabled"].a)
         if (!g.str().empty() && g.str().find_first_of("/\\") == std::string::npos) c.gfxDisabled.push_back(g.str());
@@ -400,6 +402,7 @@ bool config_save(const Config& cur) {
     s += "  \"musicHud\": \"" + json_escape(c.musicHud) + "\",\n";
     s += "  \"musicHudCorner\": \"" + json_escape(c.musicHudCorner) + "\",\n";
     s += std::string("  \"musicKeys\": ") + (c.musicKeys ? "true" : "false") + ",\n";
+    s += "  \"spotifyClientId\": \"" + json_escape(c.spotifyClientId) + "\",\n";
     s += "  \"gfxDisabled\": [";
     for (std::size_t i = 0; i < c.gfxDisabled.size(); ++i)
         s += std::string(i ? ", " : "") + "\"" + json_escape(c.gfxDisabled[i]) + "\"";

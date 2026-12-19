@@ -325,6 +325,18 @@ void draw_icon(ImDrawList* dl, Icon icon, ImVec2 center, float size, ImU32 col, 
         g.arc(12, 12, 9.2f, -kPi * 0.25f, kPi * 0.25f);
         g.arc(12, 12, 9.2f, kPi * 0.75f, kPi * 1.25f);
         break;
+    case Icon::Shuffle:  // iki çapraz yol, sağ uçlarda ok başları
+        g.poly({ImVec2(3.5f, 7), ImVec2(8, 7), ImVec2(15, 17), ImVec2(20, 17)}, false);
+        g.poly({ImVec2(3.5f, 17), ImVec2(8, 17), ImVec2(15, 7), ImVec2(20, 7)}, false);
+        g.poly({ImVec2(17.4f, 4.4f), ImVec2(20, 7), ImVec2(17.4f, 9.6f)}, false);
+        g.poly({ImVec2(17.4f, 14.4f), ImVec2(20, 17), ImVec2(17.4f, 19.6f)}, false);
+        break;
+    case Icon::Repeat:  // üstte sağa, altta sola giden döngü
+        g.poly({ImVec2(4, 12.5f), ImVec2(4, 7), ImVec2(19, 7)}, false);
+        g.poly({ImVec2(20, 11.5f), ImVec2(20, 17), ImVec2(5, 17)}, false);
+        g.poly({ImVec2(16.4f, 4.4f), ImVec2(19, 7), ImVec2(16.4f, 9.6f)}, false);
+        g.poly({ImVec2(7.6f, 14.4f), ImVec2(5, 17), ImVec2(7.6f, 19.6f)}, false);
+        break;
     case Icon::Count: break;
     }
 }

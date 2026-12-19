@@ -56,6 +56,9 @@ enum class Icon {
     Stop,      // dolu kare
     // v7.4
     Image,     // çerçeve + dağ + güneş (galeri)
+    // v7.6 Spotify Connect
+    Shuffle,   // kesişen iki ok
+    Repeat,    // yuvarlatılmış döngü + iki ok ucu
     Count
 };
 
