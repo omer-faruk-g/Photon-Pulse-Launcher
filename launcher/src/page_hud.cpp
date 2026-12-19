@@ -58,19 +58,24 @@ void hud_card(App& a) {
                T("Yalnızca işaretli modüller oyunda çalışır. İşaretsiz modül oyuna hiç yüklenmez, FPS'e etkisi sıfırdır. Değişiklik bir sonraki OYNA'da geçerli olur."));
     ImGui::BeginDisabled(!home);
     bool changed = false;
-    changed |= ImGui::Checkbox(T("FPS Sayacı"), &a.cfg.hudFps);
-    ImGui::SameLine(0, 28);
-    changed |= ImGui::Checkbox(T("CPS Sayacı (Sol / Sağ tık)"), &a.cfg.hudCps);
-    ImGui::SameLine(0, 28);
-    changed |= ImGui::Checkbox(T("Ping Göstergesi"), &a.cfg.hudPing);
-    ImGui::SameLine(0, 28);
-    changed |= ImGui::Checkbox(T("Akıcı Optik Zoom"), &a.cfg.hudZoom);
-    ImGui::SameLine(0, 28);
-    changed |= ImGui::Checkbox(T("Mod FPS Analizi"), &a.cfg.analysis);  // v4.0: sonuç Ayarlar > Performans
-    ImGui::SameLine(0, 28);
-    changed |= ImGui::Checkbox(T("Grafik Motoru"), &a.cfg.hudBackend);  // v5.0: "Backend: Vulkan" satırı
-    ImGui::SameLine(0, 28);
-    changed |= ImGui::Checkbox(T("PPL filigranı"), &a.cfg.hudWatermark);  // 7.6: sol alt köşede küçük "PPL"
+    // Kart darsa satır kaydırılır (yan yana 7 kutu 1280 px pencerede sığmıyor, sondakiler kırpılıyordu).
+    bool first = true;
+    auto box = [&](const char* label, bool* v) {
+        const float w = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(label, nullptr, true).x;
+        if (!first) {
+            const float x = ImGui::GetItemRectMax().x + 28.f;
+            if (x + w <= ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x) ImGui::SameLine(0, 28);
+        }
+        first = false;
+        return ImGui::Checkbox(label, v);
+    };
+    changed |= box(T("FPS Sayacı"), &a.cfg.hudFps);
+    changed |= box(T("CPS Sayacı (Sol / Sağ tık)"), &a.cfg.hudCps);
+    changed |= box(T("Ping Göstergesi"), &a.cfg.hudPing);
+    changed |= box(T("Akıcı Optik Zoom"), &a.cfg.hudZoom);
+    changed |= box(T("Mod FPS Analizi"), &a.cfg.analysis);   // v4.0: sonuç Ayarlar > Performans
+    changed |= box(T("Grafik Motoru"), &a.cfg.hudBackend);   // v5.0: "Backend: Vulkan" satırı
+    changed |= box(T("PPL filigranı"), &a.cfg.hudWatermark);  // 7.6: sol alt köşede küçük "PPL"
     if (ImGui::IsItemHovered())
         ImGui::SetTooltip("%s", T("Oyunda sol alt köşede çok küçük, yarı saydam bir PPL yazısı. Kayıtlara ve yayınlara gömülür, F1'de de görünür."));
     {  // v7.4 genişletilmiş HUD: metin + grafik modülleri, oyun içinde sürükle-bırak
