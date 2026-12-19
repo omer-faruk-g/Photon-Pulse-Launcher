@@ -316,6 +316,10 @@ public final class HybridEngineClient implements ClientModInitializer {
             dirty |= def(p, "hud.zoomKey", "C");
             dirty |= def(p, "hud.zoomFactor", "4");
             dirty |= def(p, "gpu.profile", "auto");
+            dirty |= def(p, "texture.compress", "auto");      // 7.5 BC7 + VRAM butcesi (auto: buyuk atlaslar)
+            dirty |= def(p, "feature.beInstancing", "true");  // 7.5 kapali sandiklar tek cizimde (instanced)
+            dirty |= def(p, "feature.itemClump", "true");     // 7.5 ayni yerde yigilmis esya/XP kure cizim siniri
+            dirty |= def(p, "feature.mobLod", "true");        // 7.5 uzak moblarda zirh/eldeki esya/isim/golge
             if (dirty) {
                 AtomicProps.store(cfg, p, "HybridEngine | targetFrameMs: LOD hedefi (ms; 0.28 = 3500 FPS, 6.94 = 144, 16.67 = 60)"
                         + " | feature.*: true/false | bg.ecoqos: oyun ondeyken EcoQoS + dusuk oncelik verilecek exe'ler"
@@ -330,7 +334,11 @@ public final class HybridEngineClient implements ClientModInitializer {
                         + " | hud.detailed: true = ayrintili istatistikler F3 kapaliyken de cizilir"
                         + " | hud.fps/cps/ping/zoom: PvP HUD modulleri (launcher Oyna > HUD Modulleri yazar; kapali modul oyuna"
                         + " hic yuklenmez) | hud.zoomKey: A-Z, 0-9, F1-F12, LEFT_ALT, MOUSE4 ... | hud.zoomFactor: 1.5-50"
-                        + " | gpu.profile: auto = ureticiye ozel guvenli varsayilanlar, off = yalnizca algila (GL hata kalkani her zaman acik)");
+                        + " | gpu.profile: auto = ureticiye ozel guvenli varsayilanlar, off = yalnizca algila (GL hata kalkani her zaman acik)"
+                        + " | texture.compress: auto = buyuk doku paketlerinde blok atlasi BC7 (VRAM 4'te 1), on = her zaman, off = hic"
+                        + " | feature.beInstancing: kapali sandik/ender sandigi tek GPU cizimiyle (acilan sandik vanilla)"
+                        + " | feature.itemClump: ayni blokta yigilmis yer esyasi ve XP kuresinden en cok birkac tanesi cizilir"
+                        + " | feature.mobLod: uzak moblarda zirh, eldeki esya, isim etiketi ve golge cizilmez (oyuncular haric)");
             }
             hudDetailed = flag(p, "hud.detailed");
             GpuProfile.auto = !"off".equalsIgnoreCase(p.getProperty("gpu.profile", "auto").trim());
@@ -343,6 +351,10 @@ public final class HybridEngineClient implements ClientModInitializer {
             HybridFlags.leafCull = flag(p, "feature.leafCull");
             HybridFlags.soundLimit = flag(p, "feature.soundLimit");
             HybridFlags.packetStats = flag(p, "feature.packetStats");
+            AtlasCompressor.mode = com.hybridengine.core.TexturePolicy.parse(p.getProperty("texture.compress", "auto"));
+            HybridFlags.beInstancing = flag(p, "feature.beInstancing");
+            HybridFlags.itemClump = flag(p, "feature.itemClump");
+            HybridFlags.mobLod = flag(p, "feature.mobLod");
             HybridFlags.farFlatLight = flag(p, "feature.farFlatLight");
             HybridFlags.hiz = flag(p, "feature.hiz");
             HybridFlags.farFlatTexture = flag(p, "feature.farFlatTexture");

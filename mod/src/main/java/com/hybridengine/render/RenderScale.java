@@ -42,6 +42,8 @@ public final class RenderScale implements ClientModInitializer {
 
     public static int percent = 100;
     public static boolean cas = true;
+    /** 7.5 render.upscale=temporal: ölçek < %100'de TAAU (TemporalUpscale); false = uzamsal (CAS ya da bilinear). */
+    public static boolean temporal = false;
     public static float sharpness = 0.6f;
     /** sky.disableStars (varsayılan açık): SkyRendererMixin gece yıldız çizimini atlar. Sayaçlar render thread'inde. */
     public static boolean disableStars = true;
@@ -80,8 +82,13 @@ public final class RenderScale implements ClientModInitializer {
                 percent = nextPreset(percent);
                 changed = true;
             }
-            while (casKey.consumeClick()) {
-                cas = !cas;
+            while (casKey.consumeClick()) {  // 7.5: CAS -> Temporal (+CAS) -> Bilinear -> CAS
+                if (!temporal && cas) temporal = true;
+                else if (temporal) {
+                    temporal = false;
+                    cas = false;
+                } else cas = true;
+                TemporalUpscale.invalidate();
                 changed = true;
             }
             if (changed) {
@@ -99,9 +106,9 @@ public final class RenderScale implements ClientModInitializer {
             if (now >= nextLogNs) {
                 nextLogNs = now + 10_000_000_000L;
                 if (percent < 100 && mc.level != null && WorldTarget.srcW > 0) {
-                    HybridEngineClient.LOG.info("6.4 | olcek %{} ({}x{} -> {}x{}) | CAS {} {} | CAS GPU {} ms | LOD bias {}",
+                    HybridEngineClient.LOG.info("6.4 | olcek %{} ({}x{} -> {}x{}) | CAS {} {} | temporal {} | CAS GPU {} ms | LOD bias {}",
                             percent, WorldTarget.srcW, WorldTarget.srcH, WorldTarget.dstW, WorldTarget.dstH,
-                            cas ? "acik" : "kapali", sharpness, String.format("%.3f", WorldTarget.casGpuMs), appliedBias);
+                            cas ? "acik" : "kapali", sharpness, temporal ? TemporalUpscale.status() : "kapali", String.format("%.3f", WorldTarget.casGpuMs), appliedBias);
                 }
             }
         });
@@ -113,8 +120,9 @@ public final class RenderScale implements ClientModInitializer {
     /** Action bar satırı: "Ölçek %75 | CAS açık | LOD +0.5 | Modpack: kilitli 34/34". */
     public static String statusLine() {
         String b = autoBias ? "oto " + appliedBias : (bias == 0 ? "0" : "+" + bias);
-        return "Ölçek %" + percent + (WorldTarget.unavailable() ? " (kullanılamıyor)" : "") + " | CAS "
-                + (cas ? "açık" : "kapalı") + " | LOD " + b + " | Modpack: " + ModpackLock.status();
+        String up = temporal ? "Temporal" + (cas ? " + CAS" : "") : cas ? "CAS" : "Bilinear";
+        return "Ölçek %" + percent + (WorldTarget.unavailable() ? " (kullanılamıyor)" : "") + " | Büyütme " + up
+                + " | LOD " + b + " | Modpack: " + ModpackLock.status();
     }
 
     // Blok atlası doku nesnesine GL_TEXTURE_LOD_BIAS: yalnızca değer ya da doku (kaynak paketi yeniden yükleme)
@@ -122,7 +130,7 @@ public final class RenderScale implements ClientModInitializer {
     private static void applyLodBias(Minecraft mc) {
         // Atlas ilk kaynak yüklemesinden sonra oluşur; dünya yokken (yükleme/menü) dokunulmaz.
         if (mc.level == null) return;
-        float want = autoBias ? AUTO_BIAS[Math.max(0, Math.min(3, HybridFlags.pressure))] : bias;
+        float want = (autoBias ? AUTO_BIAS[Math.max(0, Math.min(3, HybridFlags.pressure))] : bias) + TemporalUpscale.mipBias();
         AbstractTexture t = mc.getTextureManager().getTexture(TextureAtlas.LOCATION_BLOCKS);
         if (!(t.getTexture() instanceof GlTexture g)) return;
         if (g.glId() == appliedTex && want == appliedBias) return;
@@ -160,6 +168,7 @@ public final class RenderScale implements ClientModInitializer {
             percent = 100;
         }
         cas = !"false".equalsIgnoreCase(p.getProperty("render.cas", "true").trim());
+        temporal = "temporal".equalsIgnoreCase(p.getProperty("render.upscale", "cas").trim());
         try {
             sharpness = Math.max(0f, Math.min(1f, Float.parseFloat(p.getProperty("render.casSharpness", "0.6").trim())));
         } catch (NumberFormatException e) {
@@ -204,13 +213,14 @@ public final class RenderScale implements ClientModInitializer {
         Properties p = new Properties();
         p.setProperty("render.scale", Integer.toString(percent));
         p.setProperty("render.cas", Boolean.toString(cas));
+        p.setProperty("render.upscale", temporal ? "temporal" : "cas");
         p.setProperty("render.casSharpness", Float.toString(sharpness));
         p.setProperty("render.lodBias", biasKey);
         p.setProperty("sky.disableStars", Boolean.toString(disableStars));
         p.setProperty("benchmark.skyOnly", Boolean.toString(skyOnlyCfg));
         try {
             AtomicProps.store(file, p, "HybridEngine 6.4 | render.scale: 5..100 (dunya; GUI hep %100) | render.cas: true/false"
-                    + " | render.casSharpness: 0..1 | render.lodBias: 0..4/auto (auto: baski 0-3) | sky.disableStars: true/false"
+                    + " | render.casSharpness: 0..1 | render.upscale: cas/temporal (7.5 TAAU, olcek < 100) | render.lodBias: 0..4/auto (auto: baski 0-3) | sky.disableStars: true/false"
                     + " | benchmark.skyOnly: true/false (yalnizca tavan FPS testi; dunya cizilmez)");
         } catch (Exception e) {
             HybridEngineClient.LOG.warn("render.properties yazilamadi: {}", e.toString());

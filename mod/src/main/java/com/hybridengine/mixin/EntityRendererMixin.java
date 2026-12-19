@@ -3,6 +3,7 @@ package com.hybridengine.mixin;
 import com.hybridengine.CullSlot;
 import com.hybridengine.EntityCuller;
 import com.hybridengine.HybridFlags;
+import com.hybridengine.ItemClump;
 import com.hybridengine.PlayerCuller;
 import com.hybridengine.core.PlayerLodPolicy;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
@@ -40,7 +41,8 @@ public abstract class EntityRendererMixin {
     @ModifyReturnValue(method = "shouldRender", at = @At("RETURN"))
     private boolean hybridengine$markSeen(boolean visible, @Local(argsOnly = true) Entity entity) {
         if (visible) ((CullSlot) entity).hybridengine$setSeenFrame(HybridFlags.frame);
-        return visible;
+        // 7.5 yığın sınırı: görünür sayılıp (tick dondurma işareti alır) ama çizilmez.
+        return visible && !ItemClump.skip(entity);
     }
 
     @ModifyReturnValue(method = "getShadowRadius", at = @At("RETURN"))

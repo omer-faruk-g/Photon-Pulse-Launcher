@@ -27,6 +27,11 @@ public final class HybridFlags {
     public static boolean playerParticlesPackets = true;  // sunucunun oyuncu kutusu yakınına gönderdiği parçacıklar da
     public static boolean capeFreeze = true;      // pelerin ve elytra kanatları sabit pozda (salınım hesabı yok)
     public static boolean playerLod = true;       // 7.1.1: uzak oyuncuda pelerin/ok/papağan, isim etiketi, gölge yok
+    public static boolean beInstancing = true;    // 7.5: kapalı sandıklar instanced (BeInstancer)
+    public static boolean itemClump = true;       // 7.5: yığılmış yer eşyası / XP küresi çizim sınırı (ItemClump)
+    public static boolean mobLod = true;          // 7.5: uzak mob zırh/eldeki eşya/isim/gölge (MobLod)
+    /** 7.5 sayaçları (render thread): instanced çizilen sandık, yığından atlanan eşya, LOD'un kestiği mob. */
+    public static int beInstanced, clumpSkipped, mobLodCut;
     /** 7.1.1: LOD'un en az bir parçasını kestiği oyuncu çizimi sayısı (render thread). */
     public static long playerLodCut;
 

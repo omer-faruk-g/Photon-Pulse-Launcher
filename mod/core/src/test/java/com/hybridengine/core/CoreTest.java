@@ -84,6 +84,7 @@ public final class CoreTest {
         gfx(dir);
         facePacker();
         governor();
+        v75();
         // 7.1.1 oyuncu LOD eşikleri ve Android ekran Hz geçersiz kılması
         PlayerLodPolicy.configure(PlayerLodPolicy.DEFAULT_DETAIL, PlayerLodPolicy.DEFAULT_NAME, PlayerLodPolicy.DEFAULT_SHADOW);
         check(PlayerLodPolicy.cuts(4 * 4, 0) == 0 && PlayerLodPolicy.cuts(4 * 4, 3) == 0, "oyuncu LOD: 4 blok (F5 kendi karakter) hic kesilmez");
@@ -119,6 +120,111 @@ public final class CoreTest {
     }
 
     /** v7.1 donanım bekçisi: pil, ısı (histerezis), uyarlanır hedef, düşük RAM, darboğaz. */
+    // 7.5: temporal upscale jitter dizisi, BC7 kodlayıcı, doku akışı kararı, mob LOD, yığın sınırı.
+    private static void v75() {
+        // Halton: bilinen ilk değerler ve [0,1) aralığı, 16 adımda tekrar yok.
+        check(TemporalMath.halton(1, 2) == 0.5 && TemporalMath.halton(2, 2) == 0.25 && TemporalMath.halton(3, 2) == 0.75
+                && Math.abs(TemporalMath.halton(1, 3) - 1.0 / 3) < 1e-12 && Math.abs(TemporalMath.halton(2, 3) - 2.0 / 3) < 1e-12, "halton 2,3");
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        boolean range = true;
+        for (int i = 1; i <= 16; i++) {
+            double x = TemporalMath.halton(i, 2), y = TemporalMath.halton(i, 3);
+            range &= x >= 0 && x < 1 && y >= 0 && y < 1;
+            seen.add(Math.round(x * 1e6) * 10_000_000L + Math.round(y * 1e6));
+        }
+        check(range && seen.size() == 16, "halton 16 farkli alt piksel konumu");
+
+        // BC7: düz renk ve opak/saydam alfa birebir; yumuşak geçişte küçük hata; her blok mod 6 ve çözülebilir.
+        Bc7.Scratch sc = new Bc7.Scratch();
+        byte[] out = new byte[16];
+        int[] blk = new int[16], dec = new int[16];
+        java.util.Arrays.fill(blk, 0xFF336699);
+        Bc7.encode(blk, out, 0, sc);
+        check(Bc7.decode(out, 0, dec) && java.util.Arrays.equals(blk, dec), "bc7 duz renk birebir");
+        for (int i = 0; i < 16; i++) blk[i] = (i & 1) == 0 ? 0xFF000000 : 0x00FFFFFF;
+        Bc7.encode(blk, out, 0, sc);
+        Bc7.decode(out, 0, dec);
+        boolean alphaExact = true;
+        for (int i = 0; i < 16; i++) alphaExact &= (dec[i] >>> 24) == (blk[i] >>> 24);
+        check(alphaExact, "bc7 alfa 0/255 birebir (kesik doku kenarlari)");
+        boolean flatAll = true;
+        for (int t = 0; t < 300; t++) {
+            java.util.Arrays.fill(blk, new java.util.Random(t).nextInt());
+            Bc7.encode(blk, out, 0, sc);
+            Bc7.decode(out, 0, dec);
+            flatAll &= java.util.Arrays.equals(blk, dec);
+        }
+        check(flatAll, "bc7 300 rastgele duz renk birebir");
+        java.util.Random rnd = new java.util.Random(7);
+        double worst = 0, sum = 0;
+        int blocks = 2000;
+        boolean allMode6 = true;
+        for (int b = 0; b < blocks; b++) {
+            int r0 = rnd.nextInt(256), g0 = rnd.nextInt(256), b0 = rnd.nextInt(256);
+            int dr = rnd.nextInt(41) - 20, dg = rnd.nextInt(41) - 20, db = rnd.nextInt(41) - 20;
+            for (int i = 0; i < 16; i++) {
+                int x = i & 3, y = i >> 2;
+                int r = clamp(r0 + dr * (x + y) / 3 + rnd.nextInt(5) - 2), g = clamp(g0 + dg * (x + y) / 3 + rnd.nextInt(5) - 2);
+                int bb = clamp(b0 + db * (x + y) / 3 + rnd.nextInt(5) - 2);
+                blk[i] = r | g << 8 | bb << 16 | 0xFF << 24;
+            }
+            Bc7.encode(blk, out, 0, sc);
+            allMode6 &= Bc7.decode(out, 0, dec);
+            double se = 0;
+            for (int i = 0; i < 16; i++) {
+                for (int c = 0; c < 32; c += 8) {
+                    int d = ((blk[i] >>> c) & 0xFF) - ((dec[i] >>> c) & 0xFF);
+                    se += d * d;
+                }
+            }
+            double rmse = Math.sqrt(se / 64);
+            worst = Math.max(worst, rmse);
+            sum += rmse;
+        }
+        double psnr = 20 * Math.log10(255 / Math.max(1e-9, sum / blocks));
+        check(allMode6 && psnr > 38 && worst < 8, String.format("bc7 yumusak doku kalitesi (PSNR %.1f dB, en kotu RMSE %.2f)", psnr, worst));
+        check(Bc7.levelBytes(1024, 512) == 1024L * 512 && Bc7.levelBytes(2, 1) == 16 && Bc7.levelBytes(6, 6) == 64, "bc7 seviye boyutu");
+
+        // Doku akışı kararı
+        check(!TexturePolicy.compress(TexturePolicy.Mode.AUTO, 1024, 512, true)
+                && TexturePolicy.compress(TexturePolicy.Mode.AUTO, 4096, 4096, true)
+                && !TexturePolicy.compress(TexturePolicy.Mode.AUTO, 8192, 8192, false)
+                && TexturePolicy.compress(TexturePolicy.Mode.ON, 1024, 512, true)
+                && !TexturePolicy.compress(TexturePolicy.Mode.OFF, 16384, 16384, true), "doku sikistirma karari (vanilla atlas dokunulmaz)");
+        check(TexturePolicy.parse("off") == TexturePolicy.Mode.OFF && TexturePolicy.parse("BC7") == TexturePolicy.Mode.ON
+                && TexturePolicy.parse(null) == TexturePolicy.Mode.AUTO && TexturePolicy.parse("x") == TexturePolicy.Mode.AUTO, "texture.compress ayari");
+        long full = TexturePolicy.compressedBytes(8192, 8192, 5, 0);
+        check(full == (8192L * 8192 + 4096L * 4096 + 2048L * 2048 + 1024L * 1024 + 512L * 512), "bc7 atlas toplam boyut");
+        check(TexturePolicy.skipTop(8192, 8192, 5, 0) == 0 && TexturePolicy.skipTop(8192, 8192, 5, 8L * 1024 * 1024) == 0
+                && TexturePolicy.skipTop(8192, 8192, 5, 100L * 1024) == 1 && TexturePolicy.skipTop(8192, 8192, 1, 1) == 0,
+                "VRAM butcesi: sigmazsa en buyuk seviye atlanir");
+
+        // Mob LOD
+        check(MobLodPolicy.cuts(10 * 10, 0) == 0 && MobLodPolicy.cuts(40 * 40, 0) == MobLodPolicy.DETAIL
+                && MobLodPolicy.cuts(60 * 60, 0) == (MobLodPolicy.DETAIL | MobLodPolicy.NAME)
+                && MobLodPolicy.cuts(20 * 20, 2) == MobLodPolicy.DETAIL && MobLodPolicy.cuts(15 * 15, 3) == 0, "mob LOD esikleri (baski yari)");
+
+        // Yığın sınırı
+        ClumpCounter cc = new ClumpCounter(64);
+        cc.newFrame(1);
+        long cellA = ClumpCounter.cell(10, 64, -3, 1), cellB = ClumpCounter.cell(10, 64, -3, 2), cellC = ClumpCounter.cell(11, 64, -3, 1);
+        int drawnA = 0;
+        for (int i = 0; i < 50; i++) if (!cc.over(cellA, 4)) drawnA++;
+        check(drawnA == 4 && !cc.over(cellB, 2) && !cc.over(cellC, 4), "yigin: hucre basina 4 esya, tur ve hucre ayri");
+        cc.newFrame(2);
+        check(!cc.over(cellA, 4), "yigin: yeni karede sifirlanir");
+        ClumpCounter tiny = new ClumpCounter(8);
+        tiny.newFrame(1);
+        boolean allDrawn = true;
+        for (int i = 0; i < 20; i++) allDrawn &= !tiny.over(ClumpCounter.cell(i, 0, 0, 1), 1);
+        check(allDrawn, "yigin: tablo dolunca hicbir sey gizlenmez");
+        check(ClumpCounter.cell(-1, 0, 0, 1) != ClumpCounter.cell(1, 0, 0, 1) && ClumpCounter.cell(0, -64, 0, 1) != ClumpCounter.cell(0, 64, 0, 1), "yigin: negatif koordinat");
+    }
+
+    private static int clamp(int v) {
+        return v < 0 ? 0 : Math.min(255, v);
+    }
+
     private static void governor() {
         Governor g = new Governor();
         g.step(smp(0, 200, 190, false, Double.NaN, 40));
