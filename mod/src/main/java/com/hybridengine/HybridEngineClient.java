@@ -184,11 +184,12 @@ public final class HybridEngineClient implements ClientModInitializer {
                 HybridEngineClient::renderHud);
         // addLast vanilla'nın son öğesine (altyazılar) bağlıdır ve F1'de (hideGui) çizilmez. Ultra benchmark açıkken
         // sayaç F1'de de görünsün: Gui.render sonu (hideGui yolunda da çalışır). Normal F1 görüntüsü temiz kalır.
+        // 7.6 PPL filigranı da burada: Gui.render sonu, F1'de de çizilir (videoya gömülsün). Ek dinleyici kaydedilmez.
+        final boolean watermark = hud.watermark;
         HudRenderCallback.EVENT.register((g, delta) -> {
             if (RenderScale.skyOnly && Minecraft.getInstance().options.hideGui) renderHud(g, delta);
+            if (watermark) com.hybridengine.core.Watermark.draw(g::fill, g.guiHeight());
         });
-        // 7.6 PPL filigranı: Gui.render sonu, F1'de de çizilir (videoya gömülsün). Kapalıysa hiç kaydedilmez.
-        if (hud.watermark) HudRenderCallback.EVENT.register((g, delta) -> com.hybridengine.core.Watermark.draw(g::fill, g.guiHeight()));
         if (shared != null) {  // engine.dll yüklü
             WorldRenderEvents.END.register(ctx -> {
                 long t0 = FrameProfile.ON ? System.nanoTime() : 0;

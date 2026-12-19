@@ -8,14 +8,15 @@ package com.hybridengine.core;
  * <p>Yazı Minecraft yazı tipiyle değil, 3x5 noktalı kendi küçük harfleriyle dikdörtgen doldurarak çizilir: yarım
  * boyutta ölçeklenen Minecraft yazısı örneklemede satır/sütun kaybediyordu ("PPL" "FFL" gibi görünüyordu). Bir nokta
  * = bir GUI birimi, her GUI ölçeğinde keskin. Bütün sürümler aynı dikdörtgenleri kendi fill() çağrısıyla çizer:
- * karede 20 dolgu (gölge dahil), başka iş yok.
+ * karede 11 dolgu (1 koyu zemin + 10 harf parçası), başka iş yok. Gölge yerine tek zemin: FPS kapısında 20 dolguluk
+ * gölgeli sürüm llvmpipe'de ölçülebilir fark verdi.
  */
 public final class Watermark {
     private Watermark() {}
 
     public static final String TEXT = "PPL";
-    /** ARGB yazı ve gölge (1.21.6+ alfası 0 olan çizimi atlar; ikisinin alfası da > 0). */
-    public static final int COLOR = 0xC8FFFFFF, SHADOW = 0x70000000;
+    /** ARGB yazı ve arkasındaki koyu zemin (1.21.6+ alfası 0 olan çizimi atlar; ikisinin alfası da > 0). */
+    public static final int COLOR = 0xD0FFFFFF, BACK = 0x50000000;
     /** Köşeden uzaklık (GUI birimi). */
     public static final int MARGIN = 2;
     /** Nokta harflerin boyu (gölge hariç) ve toplam genişliği (P P L, harf arası 1 nokta). */
@@ -43,20 +44,18 @@ public final class Watermark {
         return MARGIN;
     }
 
-    /** Sol üst köşenin y'si (gölge 1 nokta aşağıda, o da ekranın içinde kalır). */
+    /** Harflerin sol üst köşesinin y'si (zemin harflerin 1 nokta çevresinde, o da ekranın içinde kalır). */
     public static int y(int guiHeight) {
         return guiHeight - MARGIN - H - 1;
     }
 
-    /** Önce gölge (+1, +1), sonra yazı. */
+    /** Önce koyu zemin (harflerin 1 nokta çevresi), sonra yazı. */
     public static void draw(Fill f, int guiHeight) {
         int ox = x(), oy = y(guiHeight);
-        for (int pass = 0; pass < 2; pass++) {
-            int d = pass == 0 ? 1 : 0, c = pass == 0 ? SHADOW : COLOR;
-            for (int i = 0; i < RECTS.length; i += 4) {
-                int x = ox + RECTS[i] + d, y = oy + RECTS[i + 1] + d;
-                f.fill(x, y, x + RECTS[i + 2], y + RECTS[i + 3], c);
-            }
+        f.fill(ox - 1, oy - 1, ox + W + 1, oy + H + 1, BACK);
+        for (int i = 0; i < RECTS.length; i += 4) {
+            int x = ox + RECTS[i], y = oy + RECTS[i + 1];
+            f.fill(x, y, x + RECTS[i + 2], y + RECTS[i + 3], COLOR);
         }
     }
 }

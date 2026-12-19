@@ -47,8 +47,8 @@ public final class LiteTest {
         c.frameForTest(new Object[] {k.newInstance(), 1f});
         check(FakeMc.LOG.contains("komut hub") && FakeMc.LOG.contains("eylem merhaba"), "komut ve eylem cubugu: " + FakeMc.LOG);
         check(FakeMc.LOG.stream().anyMatch(s -> s.startsWith("ciz FPS") && s.endsWith("4,4 ffffffff true")), "HUD satiri DrawContext ile");
-        check(FakeMc.LOG.stream().filter(s -> s.startsWith("doldur ")).count() == 20 && FakeMc.LOG.contains("doldur 2,232-5,233 c8ffffff")
-                && FakeMc.LOG.contains("doldur 3,233-6,234 70000000"), "7.6: PPL filigrani sol altta noktali dolgu (GUI yuksekligi 240): " + FakeMc.LOG);
+        check(FakeMc.LOG.stream().filter(s -> s.startsWith("doldur ")).count() == 11 && FakeMc.LOG.contains("doldur 2,232-5,233 d0ffffff")
+                && FakeMc.LOG.contains("doldur 1,231-14,238 50000000"), "7.6: PPL filigrani sol altta noktali dolgu (GUI yuksekligi 240): " + FakeMc.LOG);
 
         // Legacy 1.8.9: tablo resmi adları ("ave", "S", "k"...) test eşleyicisiyle sahte sınıfa çevrilir.
         Map<String, String> cls = Map.of("ave", "lfake.LegacyMc", "avn", "lfake.LegacyMc$Font", "avh", "lfake.LegacyMc$Opts");

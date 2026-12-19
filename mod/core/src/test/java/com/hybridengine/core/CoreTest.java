@@ -57,7 +57,7 @@ public final class CoreTest {
         java.util.Properties wp = new java.util.Properties();
         wp.setProperty("hud.watermark", " FALSE ");
         check(!Watermark.enabled(wp) && Watermark.enabled(new java.util.Properties()), "7.6: hud.watermark=false kapatir");
-        check((Watermark.COLOR >>> 24) > 0 && (Watermark.SHADOW >>> 24) > 0 && Watermark.TEXT.equals("PPL"), "7.6: filigran alfasi > 0 (1.21.6+ gorunur)");
+        check((Watermark.COLOR >>> 24) > 0 && (Watermark.BACK >>> 24) > 0 && Watermark.TEXT.equals("PPL"), "7.6: filigran alfasi > 0 (1.21.6+ gorunur)");
         {  // nokta harfler: 3x5 "P P L", çakışmasız, gölge dahil ekranın içinde, sol altta
             boolean[][] px = new boolean[Watermark.H][Watermark.W];
             boolean overlap = false;
@@ -81,8 +81,8 @@ public final class CoreTest {
             }
             check(art.toString().equals("###.###.#../#.#.#.#.#../###.###.#../#...#...#../#...#...###/") && !overlap,
                     "7.6: filigran harfleri PPL, dikdortgenler cakismiyor: " + art);
-            check(n[0] == 20 && box[0] == 2 && box[1] == 240 - 2 - 6 && box[2] == 2 + 12 && box[3] == 240 - 2,
-                    "7.6: filigran sol alt kosede, golge dahil ekranin icinde");
+            check(n[0] == 11 && box[0] == 1 && box[1] == 240 - 2 - 7 && box[2] == 2 + 12 && box[3] == 240 - 2,
+                    "7.6: filigran sol alt kosede, zemin dahil ekranin icinde (11 dolgu)");
         }
 
         FrameClock fc = new FrameClock();
