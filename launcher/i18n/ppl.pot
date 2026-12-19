@@ -87,6 +87,9 @@ msgstr ""
 msgid "3-16 karakter: harf, rakam, alt çizgi"
 msgstr ""
 
+msgid "32 bloktan uzak moblarda zırh ve eldeki eşya, 48 bloktan uzakta isim etiketi çizilmez. Oyunculara dokunulmaz."
+msgstr ""
+
 msgid "3B"
 msgstr ""
 
@@ -205,6 +208,9 @@ msgid "Ayarlar"
 msgstr ""
 
 msgid "Ayarların ve kategorilerin aynen korundu. Açık krem tema kaldırıldı. Sakin Gece temasına ve diğer vurgu renklerine Ayarlar > Genel bölümünden geçebilirsin."
+msgstr ""
+
+msgid "Aynı blokta yığılmış yer eşyası ve XP kürelerinden yalnızca birkaçı çizilir. Mob çiftliklerinde fark yapar."
 msgstr ""
 
 msgid "Aynı mod birden fazla kez yüklü."
@@ -384,6 +390,9 @@ msgstr ""
 msgid "Bölge kılavuzu"
 msgstr ""
 
+msgid "Büyük doku paketlerinde blok atlası BC7 ile 4'te 1 VRAM'e indirilir. VRAM yetmiyorsa en büyük seviye hiç yüklenmez. Vanilla 16x dokular birebir kalır."
+msgstr ""
+
 msgid "CANLI"
 msgstr ""
 
@@ -487,6 +496,9 @@ msgid "Discord'da oynadığım sürümü göster"
 msgstr ""
 
 msgid "Diğer"
+msgstr ""
+
+msgid "Doku sıkıştırma (BC7)"
 msgstr ""
 
 msgid "Dokunma"
@@ -603,6 +615,9 @@ msgstr ""
 msgid "Editör"
 msgstr ""
 
+msgid "Ek FPS kazançları"
+msgstr ""
+
 msgid "Ek kareler girdi gecikmesini azaltmaz ve her biri gerçek kare süresine bir sunum maliyeti ekler. x4 üstünde ek kareler kare içinde eşit aralıklı dağıtılamaz."
 msgstr ""
 
@@ -682,6 +697,9 @@ msgid "Evet"
 msgstr ""
 
 msgid "Evet, taşı"
+msgstr ""
+
+msgid "Eşya yığını sınırı"
 msgstr ""
 
 msgid "FPS Sayacı"
@@ -795,6 +813,9 @@ msgstr ""
 msgid "Görüntü"
 msgstr ""
 
+msgid "Görüntüyü bozmadan çizim işini azaltan HybridEngine özellikleri. Değişiklik oyun yeniden açılınca geçerli olur."
+msgstr ""
+
 msgid "Görünüm"
 msgstr ""
 
@@ -889,6 +910,9 @@ msgid "Henüz yedek yok."
 msgstr ""
 
 msgid "Her kategori kendi sürümünü, belleğini ve HUD seçimlerini saklar. Daha sonra Ana Ekran'daki kategori çubuğundan değiştirebilirsin."
+msgstr ""
+
+msgid "Her zaman"
 msgstr ""
 
 msgid "Herhangi"
@@ -1000,6 +1024,9 @@ msgid "Kalıcı olarak sil"
 msgstr ""
 
 msgid "Kapalı"
+msgstr ""
+
+msgid "Kapalı sandık ve ender sandıkları tek GPU çizimiyle çizilir. Çok sandıklı depolarda büyük fark yapar. Açılan sandık normal çizilir."
 msgstr ""
 
 msgid "Kapat"
@@ -1464,6 +1491,9 @@ msgstr ""
 msgid "Otomatik"
 msgstr ""
 
+msgid "Otomatik (büyük paketler)"
+msgstr ""
+
 msgid "Otomatik (ekran Hz)"
 msgstr ""
 
@@ -1746,6 +1776,9 @@ msgstr ""
 msgid "Sakin Gece"
 msgstr ""
 
+msgid "Sandık instancing"
+msgstr ""
+
 msgid "Saniye başına ortalama ve en kötü kare süresi. Düşük ve düz eğri akıcı oyun demektir, terakota tepeler takılmalardır."
 msgstr ""
 
@@ -1956,6 +1989,9 @@ msgstr ""
 msgid "Temamı seç"
 msgstr ""
 
+msgid "Temporal upscale"
+msgstr ""
+
 msgid "Tikliyken sayfa kayması ve tema renk geçişi kapanır, yalnızca kısa solma kalır."
 msgstr ""
 
@@ -2020,6 +2056,9 @@ msgid "Uyumlu"
 msgstr ""
 
 msgid "Uzak Ufuk"
+msgstr ""
+
+msgid "Uzak mob ayrıntısı"
 msgstr ""
 
 msgid "VRR sınırı (tazeleme - 3)"
@@ -2431,6 +2470,9 @@ msgid "Çökmenin nedeni tanınamadı. Çökme raporunu açıp bakabilirsin."
 msgstr ""
 
 msgid "Çöpe taşı"
+msgstr ""
+
+msgid "Ölçek %100'ün altındayken dünya her karede alt piksel kaydırılarak çizilir ve önceki karelerle birleştirilerek tam çözünürlüğe büyütülür. Aynı ölçekte CAS'tan çok daha net görüntü verir, bu yüzden ölçeği daha da düşürüp FPS kazanabilirsin. El ve arayüz her zaman tam çözünürlükte. 1.21.7-1.21.8."
 msgstr ""
 
 msgid "Önerilen bellek uygulandı"

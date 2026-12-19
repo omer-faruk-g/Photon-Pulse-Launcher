@@ -78,6 +78,14 @@ void page_perf(App& a) {
     ImGui::EndDisabled();
     hint(T("CAS, ölçek %100'ün altındayken büyütme adımında uygulanır. 1.21.7-1.21.8'de F7 ile açılıp kapanır."));
 
+    // 7.5: render.upscale=cas|temporal (mod: RenderScale + TemporalUpscale). F7: CAS > Temporal > Bilinear.
+    bool temporal = r.get("render.upscale", "cas") == "temporal";
+    row(T("Temporal upscale"));
+    if (ImGui::Checkbox("##taau", &temporal)) commit_prop(a, r, a.render_path(), "render.upscale", temporal ? "temporal" : "cas");
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", temporal ? T("Açık") : T("Kapalı"));
+    hint(T("Ölçek %100'ün altındayken dünya her karede alt piksel kaydırılarak çizilir ve önceki karelerle birleştirilerek tam çözünürlüğe büyütülür. Aynı ölçekte CAS'tan çok daha net görüntü verir, bu yüzden ölçeği daha da düşürüp FPS kazanabilirsin. El ve arayüz her zaman tam çözünürlükte. 1.21.7-1.21.8."));
+
     bool autoBias = r.get("render.lodBias", "0") == "auto";
     float bias = autoBias ? 0.f : std::clamp(parse_float(r.get("render.lodBias", "0"), 0.f), 0.f, kBiasMax);
     row(T("Mipmap LOD bias"));
@@ -151,6 +159,35 @@ void page_perf(App& a) {
     if (commit) commit_prop(a, e, a.eng_path(), "framegen.factor", std::to_string(factor));
     ImGui::EndDisabled();
     hint(T("Ek kareler girdi gecikmesini azaltmaz ve her biri gerçek kare süresine bir sunum maliyeti ekler. x4 üstünde ek kareler kare içinde eşit aralıklı dağıtılamaz."));
+    card_end();
+
+    // 7.5 (mod varsayılanları HybridEngineClient ile aynı: texture.compress=auto, feature.beInstancing/itemClump/mobLod=true).
+    card_begin("##fps75", T("Ek FPS kazançları"),
+               T("Görüntüyü bozmadan çizim işini azaltan HybridEngine özellikleri. Değişiklik oyun yeniden açılınca geçerli olur."));
+    static const char* tcVals[] = {"auto", "on", "off"};
+    const char* tcNames[] = {T("Otomatik (büyük paketler)"), T("Her zaman"), T("Kapalı")};
+    const std::string curTc = e.get("texture.compress", "auto");
+    int tci = 0;
+    for (int i = 0; i < 3; ++i)
+        if (curTc == tcVals[i]) tci = i;
+    row(T("Doku sıkıştırma (BC7)"));
+    ImGui::SetNextItemWidth(kCtrlW);
+    if (ImGui::Combo("##bc7", &tci, tcNames, 3)) commit_prop(a, e, a.eng_path(), "texture.compress", tcVals[tci]);
+    hint(T("Büyük doku paketlerinde blok atlası BC7 ile 4'te 1 VRAM'e indirilir. VRAM yetmiyorsa en büyük seviye hiç yüklenmez. Vanilla 16x dokular birebir kalır."));
+    struct Flag { const char* key; const char* id; const char* label; const char* help; };
+    const Flag flags[] = {
+        {"feature.beInstancing", "##bei", T("Sandık instancing"), T("Kapalı sandık ve ender sandıkları tek GPU çizimiyle çizilir. Çok sandıklı depolarda büyük fark yapar. Açılan sandık normal çizilir.")},
+        {"feature.itemClump", "##clump", T("Eşya yığını sınırı"), T("Aynı blokta yığılmış yer eşyası ve XP kürelerinden yalnızca birkaçı çizilir. Mob çiftliklerinde fark yapar.")},
+        {"feature.mobLod", "##moblod", T("Uzak mob ayrıntısı"), T("32 bloktan uzak moblarda zırh ve eldeki eşya, 48 bloktan uzakta isim etiketi çizilmez. Oyunculara dokunulmaz.")},
+    };
+    for (const Flag& f : flags) {
+        bool on = e.get(f.key, "true") != "false";
+        row(f.label);
+        if (ImGui::Checkbox(f.id, &on)) commit_prop(a, e, a.eng_path(), f.key, on ? "true" : "false");
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", on ? T("Açık") : T("Kapalı"));
+        hint(f.help);
+    }
     card_end();
 
     // Mod varsayılanı present.limit=auto (HybridEngineClient). Listede olmayan elle yazılmış Hz değeri korunur.
