@@ -1,6 +1,6 @@
 /* Site settings. Edit this file only; pages read it at load time. */
 window.PPL_CONFIG = {
-  version: "7.4.0",
+  version: "7.5.0",
   repo: "omer-faruk-g/Photon-Pulse-Launcher",
 
   // URL of the Cloudflare Worker in bridge/ (for example "https://ppl-build.<account>.workers.dev").
