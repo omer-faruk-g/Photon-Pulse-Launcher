@@ -25,7 +25,7 @@
 <a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="tr">İçeriğe geç</span></a>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="index.html"><img class="brand-mark" src="assets/img/favicon.svg" alt="" width="30" height="30">Photon Pulse <small>v<span data-version>7.1.2</span></small></a>
+    <a class="brand" href="index.html"><img class="brand-mark" src="assets/img/favicon.svg" alt="" width="30" height="30">Photon Pulse <small>v<span data-version>7.4.0</span></small></a>
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="site-nav"><svg class="icon"><use href="assets/icons/sprite.svg#i-menu"/></svg><span class="skip">Menu</span></button>
     <nav class="nav" id="site-nav" aria-label="Main">
       <a class="nav-hub" href="https://omer-faruk-g.github.io/" title="omer-faruk-g.github.io"><span lang="en">&larr; All projects</span><span lang="tr">&larr; Tüm Projeler</span></a>
@@ -495,7 +495,7 @@
 <h3>Part 1: Categories</h3>
 <p>A category is a complete, separate Minecraft setup that you can switch to with one click. On a fresh install you get three: <strong>PvP</strong>, <strong>Survival</strong> and <strong>SMP</strong>. Each category keeps its own:</p>
 <ul>
-<li>Minecraft version and loader (Fabric or Quilt);</li>
+<li>Minecraft version and loader (Fabric, Quilt, Forge or NeoForge);</li>
 <li>mods folder;</li>
 <li>game folder, which means its own worlds, <code>options.txt</code>, resource packs and screenshots;</li>
 <li>memory setting (the <code>-Xmx</code> value);</li>
@@ -508,11 +508,11 @@
 <ol class="steps">
 <li>On the Home screen, press <strong>+</strong> on the category bar at the top.</li>
 <li>Give it a name, for example "Bedwars" or "Create SMP".</li>
-<li>Choose a Minecraft version. PPL installs 1.21.4 and every later release, including 26.4 and newer. Game files and the matching Java runtime are downloaded on the first PLAY.</li>
+<li>Choose a Minecraft version. PPL installs every release from the first alpha to 26.4 and newer, snapshots included. Game files and the matching Java runtime are downloaded on the first PLAY.</li>
 <li>Pick the loader and set the memory. The welcome wizard's hardware summary suggests a sensible <code>-Xmx</code> for your RAM.</li>
 <li>Right-click a category to rename it, move it left or right, export it, or delete it.</li>
 </ol>
-<p>The category bar has a download icon that exports the selected category as a Modrinth <code>.mrpack</code> file into <code>.minecraft/photonpulse/exports</code>. Mods that are on Modrinth are linked, everything else and your configs go inside. You can import that file in Zalith Launcher or PojavLauncher on Android, or in Prism or the Modrinth App. Installing a pack from the Catalog Market also creates a new category with the pack's settings.</p>
+<p>The category bar has a download icon that exports the selected category as a Modrinth <code>.mrpack</code> file into <code>.minecraft/photonpulse/exports</code>. Mods that are on Modrinth are linked, everything else and your configs go inside. You can import that file in Zalith Launcher or PojavLauncher on Android, or in Prism or the Modrinth App. Installing a pack from the Catalog Market also creates a new category with the pack's settings. Since v7.4 the Catalog page can also import a <code>.mrpack</code>, a CurseForge <code>.zip</code> or a Prism export, or move an instance over from Prism, the CurseForge app, the Modrinth App or the official launcher. Each one becomes a new category, and the original files are only read, never changed.</p>
 
 <h3>Which HybridEngine features work on which version</h3>
 <p>One universal HybridEngine jar works across versions. Only the adapter for the running version is loaded. The amount of features differs, because some hooks depend on how each Minecraft version renders:</p>
@@ -523,11 +523,12 @@
 <tr><td>1.21.7 - 1.21.8</td><td>OpenGL</td><td>Full set: render scale, CAS, frame generation, Hi-Z and player culling, zoom, Fair-Play</td></tr>
 <tr><td>1.21.11</td><td>OpenGL, or Vulkan via VulkanMod</td><td>Engine, HUD, quick commands, Mod FPS Analysis</td></tr>
 <tr><td>26.4+</td><td>Vulkan (default) or OpenGL</td><td>Engine, HUD, quick commands, Mod FPS Analysis, render scale and CAS</td></tr>
+<tr><td>HybridEngine Lite: other Fabric 1.14+ and Legacy Fabric 1.3 - 1.13.2</td><td>As the version ships</td><td>Engine, FPS, CPS and ping HUD, quick commands (1.14+), Mod FPS Analysis</td></tr>
 </tbody></table></div>
-<p>Other versions start without HybridEngine. A good pattern is a competitive category on 1.21.8 for the full feature set and Fair-Play, and a Survival category on the newest release for new content.</p>
+<p>Since v7.2 other versions also open with HybridEngine Lite: every Fabric 1.14+ release and the 36 Legacy Fabric versions from 1.3.1 to 1.13.2 (engine, FPS, CPS and ping HUD, quick commands, Mod FPS Analysis; the game starts on Java 21). Forge, NeoForge and Quilt categories start without HybridEngine. A good pattern is a competitive category on 1.21.8 for the full feature set and Fair-Play, and a Survival category on the newest release for new content.</p>
 
 <h3>Mods per category</h3>
-<p>Drop Fabric or Quilt jars into <code>.minecraft/photonpulse/mods</code>, or install them from the built-in Modrinth store. On PLAY, the launcher scans the jars, can switch to the newest version that fits all of them, downloads missing dependencies from Modrinth and syncs everything into the active category's profile. Forge and NeoForge mods are not supported and are left out. If a mod crashes the game, the crash doctor names the likely cause and offers a one-click fix, such as moving that mod aside into <code>.disabled_by_ppl</code>, which you can undo on the Mods page.</p>
+<p>Drop Fabric or Quilt jars into <code>.minecraft/photonpulse/mods</code>, or install them from the built-in Modrinth store. On PLAY, the launcher scans the jars, can switch to the newest version that fits all of them, downloads missing dependencies from Modrinth and syncs everything into the active category's profile. In a Forge or NeoForge category, the store and imported modpacks put Forge or NeoForge mods there instead, and PPL runs the official loader installer for you. If a mod crashes the game, the crash doctor names the likely cause and offers a one-click fix, such as moving that mod aside into <code>.disabled_by_ppl</code>, which you can undo on the Mods page.</p>
 
 <h3>Protecting worlds when you change versions</h3>
 <p>Minecraft upgrades a world's files the first time a newer version opens it, and there is no official way back. A world that was opened once in 26.4 will not load correctly in 1.21.8 again. Categories make this much less likely, but it is still worth a habit:</p>
@@ -610,7 +611,7 @@
 <h3>1. bölüm: Kategoriler</h3>
 <p>Kategori, tek tıkla geçebildiğin, eksiksiz ve ayrı bir Minecraft kurulumudur. Yeni bir kurulumda üç tane gelir: <strong>PvP</strong>, <strong>Survival</strong> ve <strong>SMP</strong>. Her kategori kendine ait şunları tutar:</p>
 <ul>
-<li>Minecraft sürümü ve yükleyicisi (Fabric ya da Quilt);</li>
+<li>Minecraft sürümü ve yükleyicisi (Fabric, Quilt, Forge ya da NeoForge);</li>
 <li>mods klasörü;</li>
 <li>oyun klasörü, yani kendi dünyaları, <code>options.txt</code> dosyası, kaynak paketleri ve ekran görüntüleri;</li>
 <li>bellek ayarı (<code>-Xmx</code> değeri);</li>
@@ -623,11 +624,11 @@
 <ol class="steps">
 <li>Ana ekranda en üstteki kategori çubuğunda <strong>+</strong> düğmesine bas.</li>
 <li>Bir ad ver, örneğin "Bedwars" ya da "Create SMP".</li>
-<li>Bir Minecraft sürümü seç. PPL, 1.21.4'ü ve 26.4 ile daha yenileri dahil sonraki her sürümü kurar. Oyun dosyaları ve uygun Java sürümü ilk OYNA'da indirilir.</li>
+<li>Bir Minecraft sürümü seç. PPL ilk alfadan 26.4 ve sonrasına kadar her sürümü, snapshot'lar dahil kurar. Oyun dosyaları ve uygun Java sürümü ilk OYNA'da indirilir.</li>
 <li>Yükleyiciyi seç ve belleği ayarla. Karşılama sihirbazındaki donanım özeti, RAM'ine uygun bir <code>-Xmx</code> değeri önerir.</li>
 <li>Bir kategoriye sağ tıklayarak adını değiştirebilir, sola ya da sağa taşıyabilir, dışa aktarabilir ya da silebilirsin.</li>
 </ol>
-<p>Kategori çubuğundaki indirme simgesi, seçili kategoriyi bir Modrinth <code>.mrpack</code> dosyası olarak <code>.minecraft/photonpulse/exports</code> içine aktarır. Modrinth'te bulunan modlar bağlantı olarak eklenir, geri kalan her şey ve ayarların dosyanın içine girer. Bu dosyayı Android'de Zalith Launcher'a ya da PojavLauncher'a, bilgisayarda Prism'e ya da Modrinth App'e aktarabilirsin. Katalog Pazarı'ndan bir paket kurmak da paketin ayarlarıyla yeni bir kategori oluşturur.</p>
+<p>Kategori çubuğundaki indirme simgesi, seçili kategoriyi bir Modrinth <code>.mrpack</code> dosyası olarak <code>.minecraft/photonpulse/exports</code> içine aktarır. Modrinth'te bulunan modlar bağlantı olarak eklenir, geri kalan her şey ve ayarların dosyanın içine girer. Bu dosyayı Android'de Zalith Launcher'a ya da PojavLauncher'a, bilgisayarda Prism'e ya da Modrinth App'e aktarabilirsin. Katalog Pazarı'ndan bir paket kurmak da paketin ayarlarıyla yeni bir kategori oluşturur. v7.4'ten beri Katalog sayfası bir <code>.mrpack</code>, CurseForge <code>.zip</code> ya da Prism dışa aktarımını içe alabilir veya Prism, CurseForge uygulaması, Modrinth App ya da resmi launcher'daki bir kurulumu taşıyabilir. Her biri yeni bir kategori olur, asıl dosyalar yalnızca okunur, hiç değiştirilmez.</p>
 
 <h3>Hangi HybridEngine özelliği hangi sürümde çalışır</h3>
 <p>Tek bir evrensel HybridEngine jar'ı tüm sürümlerde çalışır. Yalnızca çalışan sürümün adaptörü yüklenir. Özelliklerin kapsamı farklıdır, çünkü bazı kancalar her Minecraft sürümünün çizim yöntemine bağlıdır:</p>
@@ -638,11 +639,12 @@
 <tr><td>1.21.7 - 1.21.8</td><td>OpenGL</td><td>Tam set: render ölçeği, CAS, kare üretimi, Hi-Z ve oyuncu culling, yakınlaştırma, Fair-Play</td></tr>
 <tr><td>1.21.11</td><td>OpenGL ya da VulkanMod ile Vulkan</td><td>Motor, HUD, hızlı komutlar, Mod FPS Analizi</td></tr>
 <tr><td>26.4+</td><td>Vulkan (varsayılan) ya da OpenGL</td><td>Motor, HUD, hızlı komutlar, Mod FPS Analizi, render ölçeği ve CAS</td></tr>
+<tr><td>HybridEngine Lite: diğer Fabric 1.14+ ve Legacy Fabric 1.3 - 1.13.2</td><td>Sürümün kendi çizicisi</td><td>Motor, FPS, CPS ve ping HUD'u, kısa komutlar (1.14+), Mod FPS Analizi</td></tr>
 </tbody></table></div>
 <p>v7.2'den beri diğer sürümler de HybridEngine Lite ile açılır: tüm Fabric 1.14+ sürümleri ve Legacy Fabric ile 1.3.1 - 1.13.2 arasındaki 36 sürüm (motor, FPS/CPS/ping HUD'u, kısa komutlar, Mod FPS Analizi; oyun Java 21 ile açılır). İyi bir düzen şöyledir: tam özellik seti ve Fair-Play için 1.21.8'de rekabetçi bir kategori, yeni içerik için en yeni sürümde bir Survival kategorisi.</p>
 
 <h3>Kategori başına modlar</h3>
-<p>Fabric ya da Quilt jar'larını <code>.minecraft/photonpulse/mods</code> içine bırak ya da yerleşik Modrinth mağazasından kur. OYNA'ya bastığında launcher jar'ları tarar, hepsine uyan en yeni sürüme geçebilir, eksik bağımlılıkları Modrinth'ten indirir ve her şeyi etkin kategorinin profiline eşitler. Forge ve NeoForge modları desteklenmez ve dışarıda bırakılır. Bir mod oyunu çökertirse çökme doktoru olası nedeni söyler ve tek tıkla bir çözüm sunar. Örneğin o modu <code>.disabled_by_ppl</code> içine kenara taşır. Bunu Modlar sayfasından geri alabilirsin.</p>
+<p>Fabric ya da Quilt jar'larını <code>.minecraft/photonpulse/mods</code> içine bırak ya da yerleşik Modrinth mağazasından kur. OYNA'ya bastığında launcher jar'ları tarar, hepsine uyan en yeni sürüme geçebilir, eksik bağımlılıkları Modrinth'ten indirir ve her şeyi etkin kategorinin profiline eşitler. Forge ya da NeoForge kategorisinde ise mağaza ve içe aktarılan modpack'ler oraya Forge ya da NeoForge modlarını koyar ve PPL resmi yükleyiciyi senin için çalıştırır. Bir mod oyunu çökertirse çökme doktoru olası nedeni söyler ve tek tıkla bir çözüm sunar. Örneğin o modu <code>.disabled_by_ppl</code> içine kenara taşır. Bunu Modlar sayfasından geri alabilirsin.</p>
 
 <h3>Sürüm değiştirirken dünyaları korumak</h3>
 <p>Minecraft, daha yeni bir sürüm bir dünyayı ilk kez açtığında o dünyanın dosyalarını yükseltir ve bunun resmi bir geri dönüş yolu yoktur. 26.4'te bir kez açılmış bir dünya 1.21.8'de bir daha düzgün yüklenmez. Kategoriler bunun olma ihtimalini çok azaltır, ama yine de bir alışkanlık edinmeye değer:</p>
