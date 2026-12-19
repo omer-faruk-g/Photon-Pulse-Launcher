@@ -293,6 +293,7 @@ bool config_load(Config& c, std::string& err) {
     if (c.graphicsBackend != "vulkan" && c.graphicsBackend != "opengl") c.graphicsBackend = "auto";
     c.gfxVulkanBad = j["gfxVulkanBad"].str();
     c.hudBackend = !(j["hudBackend"].type == Json::Bool && !j["hudBackend"].b);
+    c.hudWatermark = !(j["hudWatermark"].type == Json::Bool && !j["hudWatermark"].b);
     c.gfxEngine = j["gfxEngine"].str("auto");
     if (c.gfxEngine != "hybridvk" && c.gfxEngine != "opengl") c.gfxEngine = "auto";
     auto flag = [&](const char* k, bool def) {
@@ -389,6 +390,7 @@ bool config_save(const Config& cur) {
     s += "  \"graphicsBackend\": \"" + json_escape(c.graphicsBackend) + "\",\n";
     s += "  \"gfxVulkanBad\": \"" + json_escape(c.gfxVulkanBad) + "\",\n";
     s += std::string("  \"hudBackend\": ") + (c.hudBackend ? "true" : "false") + ",\n";
+    s += std::string("  \"hudWatermark\": ") + (c.hudWatermark ? "true" : "false") + ",\n";
     s += "  \"gfxEngine\": \"" + json_escape(c.gfxEngine) + "\",\n";
     for (const auto& [k, v] : {std::pair<const char*, bool>{"gpuHigh", c.gpuHigh}, {"zgc", c.zgc}, {"perfAdaptiveCap", c.perfAdaptive},
                                {"perfBattery", c.perfBattery}, {"perfVrr", c.perfVrr}})

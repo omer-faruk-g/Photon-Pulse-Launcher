@@ -49,6 +49,10 @@ class class_332 {
     void method_51433(class_327 font, String text, int x, int y, int color, boolean shadow) {
         FakeMc.LOG.add("ciz " + text + " " + x + "," + y + " " + Integer.toHexString(color) + " " + shadow);
     }
+
+    void method_25294(int x1, int y1, int x2, int y2, int color) {  // fill (7.6 filigran)
+        FakeMc.LOG.add("doldur " + x1 + "," + y1 + "-" + x2 + "," + y2 + " " + Integer.toHexString(color));
+    }
 }
 
 class class_640 {
@@ -76,6 +80,10 @@ class class_329 {
 class class_1041 {
     long method_4490() {
         return 77L;
+    }
+
+    int method_4502() {  // getScaledHeight (7.6 filigran)
+        return 240;
     }
 }
 

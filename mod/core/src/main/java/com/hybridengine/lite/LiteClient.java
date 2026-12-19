@@ -12,6 +12,7 @@ import com.hybridengine.core.EngineCore;
 import com.hybridengine.core.Features;
 import com.hybridengine.core.Host;
 import com.hybridengine.core.HudLines;
+import com.hybridengine.core.Watermark;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
@@ -33,6 +34,8 @@ public final class LiteClient implements ClientModInitializer, Host {
     private LiteNames names;
     private boolean legacy;
     private HudLines hud;
+    /** 7.6 PPL filigranı (Lite ölçeksiz çizer: sürümlerin matris API'si farklı). */
+    private boolean watermark;
     private Object mcCache;
     private boolean tickEvent;
     private long lastTickNs;
@@ -49,6 +52,7 @@ public final class LiteClient implements ClientModInitializer, Host {
         EngineCore.start();
         Features.init(this, true);
         hud = new HudLines(Features.config());
+        watermark = Features.config().watermark;
         tickEvent = register("net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents", "END_CLIENT_TICK",
                 "net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents$EndTick", false)
                 || register("net.fabricmc.fabric.api.event.client.ClientTickCallback", "EVENT",
@@ -168,11 +172,33 @@ public final class LiteClient implements ClientModInitializer, Host {
         if (legacy && ctx != null && mcCache == null) mcCache = ctx;  // Legacy HudRenderCallback(MinecraftClient, float)
         if (!tickEvent && System.nanoTime() - lastTickNs >= 50_000_000L) tick();  // tick olayı yoksa ~20 Hz
         Features.frame();
+        if (watermark) watermark(ctx);
         if (debugShown()) return;
         int n = hud.any() ? hud.update(this) : 0;
         int y = 4;
         for (int i = 0; i < n; i++, y += 10) draw(ctx, hud.line(i), 4, y);
         if (!toast.isEmpty() && System.currentTimeMillis() < toastUntil) draw(ctx, toast, 4, y);
+    }
+
+    /** Sol alt köşe "PPL": 1.20+ ve 26.x'te noktalı dolgu (core.Watermark), daha eskide yazı tipiyle. GUI yüksekliği
+     *  tabloda yoksa (Legacy) çizilmez. */
+    private void watermark(Object ctx) {
+        Object w = names.call("mc.window", mc());
+        if (w == null) w = names.get("mc.window", mc());
+        Object h = w == null ? null : names.call("win.gh", w);
+        if (!(h instanceof Integer gh) || gh <= 0) return;
+        Method fill = names.method("fill");
+        if (fill != null && fill.getDeclaringClass().isInstance(ctx)) {
+            Watermark.draw((x1, y1, x2, y2, c) -> {
+                try {
+                    fill.invoke(ctx, x1, y1, x2, y2, c);
+                } catch (Throwable ignored) {
+                    // bir karelik çizim hatası önemsiz
+                }
+            }, gh);
+        } else {
+            draw(ctx, Watermark.TEXT, Watermark.x(), gh - Watermark.MARGIN - 9, Watermark.COLOR);
+        }
     }
 
     private boolean debugShown() {
@@ -184,6 +210,10 @@ public final class LiteClient implements ClientModInitializer, Host {
 
     /** Sürümün metin çizim yöntemiyle tek satır: DrawContext (1.20+), MatrixStack (1.16-1.19) ya da düz (1.15, Legacy). */
     private void draw(Object ctx, String text, int x, int y) {
+        draw(ctx, text, x, y, WHITE);
+    }
+
+    private void draw(Object ctx, String text, int x, int y, int color) {
         Method m = names.method("draw");
         Object font = names.get("mc.font", mc());
         if (m == null || font == null) return;
@@ -196,7 +226,7 @@ public final class LiteClient implements ClientModInitializer, Host {
             if (t == String.class) a[i] = text;
             else if (t == boolean.class) a[i] = Boolean.TRUE;  // gölgeli
             else if (t == int.class || t == float.class) {
-                int v = num == 0 ? x : num == 1 ? y : WHITE;
+                int v = num == 0 ? x : num == 1 ? y : color;
                 num++;
                 a[i] = t == int.class ? (Object) v : (Object) (float) v;
             } else if (t.isInstance(font)) a[i] = font;
@@ -352,6 +382,7 @@ public final class LiteClient implements ClientModInitializer, Host {
         legacy = isLegacy;
         mcCache = mc;
         hud = lines;
+        watermark = true;
     }
 
     void frameForTest(Object[] args) {

@@ -739,6 +739,9 @@ void page_music(App& a) {
     ensure(a);
     MusicUi& m = a.mus;
     page_header(T("Müzik"), T("Oyundan çıkmadan müzik: hazır radyolar, kendi müzik klasörün ya da Spotify ve YouTube."));
+    // 7.6 sorumluluk notu: kayıt/yayındaki müziğin telifi kullanıcıya aittir (her kaynakta görünür).
+    muted_wrapped(T("Telif sorumluluğu: Çalınan müziklerin hakları sahiplerine aittir. Bu müzikleri video, canlı yayın ya da kayıtlarda kullanmanın tüm sorumluluğu kullanıcıya aittir. Photon Pulse Launcher (PPL) bu kullanımdan sorumlu değildir."));
+    ImGui::Dummy(ImVec2(0, 4));
     const char* srcs[3] = {T("Radyo / Vibe"), T("Yerel Müzik"), T("YouTube ve Spotify")};
     const Icon sic[3] = {Icon::Radio, Icon::Folder, Icon::Globe};
     int sel = m.source;

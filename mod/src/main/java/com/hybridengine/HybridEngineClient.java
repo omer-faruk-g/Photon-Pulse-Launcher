@@ -187,6 +187,8 @@ public final class HybridEngineClient implements ClientModInitializer {
         HudRenderCallback.EVENT.register((g, delta) -> {
             if (RenderScale.skyOnly && Minecraft.getInstance().options.hideGui) renderHud(g, delta);
         });
+        // 7.6 PPL filigranı: Gui.render sonu, F1'de de çizilir (videoya gömülsün). Kapalıysa hiç kaydedilmez.
+        if (hud.watermark) HudRenderCallback.EVENT.register((g, delta) -> com.hybridengine.core.Watermark.draw(g::fill, g.guiHeight()));
         if (shared != null) {  // engine.dll yüklü
             WorldRenderEvents.END.register(ctx -> {
                 long t0 = FrameProfile.ON ? System.nanoTime() : 0;

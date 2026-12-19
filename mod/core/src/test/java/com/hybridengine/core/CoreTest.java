@@ -53,6 +53,37 @@ public final class CoreTest {
         CoreConfig none = CoreConfig.load(dir.resolve("yok"));
         check(none.quick.isEmpty() && !none.analysis && none.hudFps && none.benchKey == 298, "dosya yok: varsayilanlar");
         check(none.hudBackend && none.gfxPref.equals("auto") && c.hudBackend, "v5.0: backend satiri varsayilan acik, tercih auto");
+        check(none.watermark && c.watermark, "7.6: PPL filigrani varsayilan acik");
+        java.util.Properties wp = new java.util.Properties();
+        wp.setProperty("hud.watermark", " FALSE ");
+        check(!Watermark.enabled(wp) && Watermark.enabled(new java.util.Properties()), "7.6: hud.watermark=false kapatir");
+        check((Watermark.COLOR >>> 24) > 0 && (Watermark.SHADOW >>> 24) > 0 && Watermark.TEXT.equals("PPL"), "7.6: filigran alfasi > 0 (1.21.6+ gorunur)");
+        {  // nokta harfler: 3x5 "P P L", çakışmasız, gölge dahil ekranın içinde, sol altta
+            boolean[][] px = new boolean[Watermark.H][Watermark.W];
+            boolean overlap = false;
+            int[] box = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+            int[] n = {0};
+            Watermark.draw((x1, y1, x2, y2, argb) -> {
+                n[0]++;
+                box[0] = Math.min(box[0], x1); box[1] = Math.min(box[1], y1); box[2] = Math.max(box[2], x2); box[3] = Math.max(box[3], y2);
+            }, 240);
+            for (int i = 0; i < Watermark.RECTS.length; i += 4)
+                for (int y = 0; y < Watermark.RECTS[i + 3]; y++)
+                    for (int x = 0; x < Watermark.RECTS[i + 2]; x++) {
+                        int yy = Watermark.RECTS[i + 1] + y, xx = Watermark.RECTS[i] + x;
+                        overlap |= px[yy][xx];
+                        px[yy][xx] = true;
+                    }
+            StringBuilder art = new StringBuilder();
+            for (boolean[] row : px) {
+                for (boolean b : row) art.append(b ? '#' : '.');
+                art.append('/');
+            }
+            check(art.toString().equals("###.###.#../#.#.#.#.#../###.###.#../#...#...#../#...#...###/") && !overlap,
+                    "7.6: filigran harfleri PPL, dikdortgenler cakismiyor: " + art);
+            check(n[0] == 20 && box[0] == 2 && box[1] == 240 - 2 - 6 && box[2] == 2 + 12 && box[3] == 240 - 2,
+                    "7.6: filigran sol alt kosede, golge dahil ekranin icinde");
+        }
 
         FrameClock fc = new FrameClock();
         check(fc.stats(60) == null, "kare yokken istatistik yok");

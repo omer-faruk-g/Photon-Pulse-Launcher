@@ -1656,6 +1656,9 @@ msgstr ""
 msgid "Oyunda bu tuşa basınca HUD düzenleyici açılır: modülleri fareyle sürükle, tekerlekle büyüt/küçült, sağ tıkla otomatik konuma al. Konumlar kaydedilir. Sürükle-bırak, zırh, iksir ve tuş göstergesi 1.21.7-1.21.8'de çalışır. Metin modülleri diğer HybridEngine sürümlerinde sol üst sütunda görünür."
 msgstr ""
 
+msgid "Oyunda sol alt köşede çok küçük, yarı saydam bir PPL yazısı. Kayıtlara ve yayınlara gömülür, F1'de de görünür."
+msgstr ""
+
 msgid "Oyunda tek tuşla sunucu komutu gönderir (bu kategori). Tuş atanmamış satır çalışmaz. Hiç komut yoksa oyuna hiçbir şey yüklenmez."
 msgstr ""
 
@@ -1696,6 +1699,9 @@ msgid "PPL Guard isteğe bağlı bir tarayıcıdır: kendi Minecraft kural setin
 msgstr ""
 
 msgid "PPL Guard kuralları (YARA) uygulanıyor"
+msgstr ""
+
+msgid "PPL filigranı"
 msgstr ""
 
 msgid "PPL müziği çalarken %25'e kıs"
@@ -2134,6 +2140,9 @@ msgid "Tekrar: kapalı"
 msgstr ""
 
 msgid "Tekrar: liste"
+msgstr ""
+
+msgid "Telif sorumluluğu: Çalınan müziklerin hakları sahiplerine aittir. Bu müzikleri video, canlı yayın ya da kayıtlarda kullanmanın tüm sorumluluğu kullanıcıya aittir. Photon Pulse Launcher (PPL) bu kullanımdan sorumlu değildir."
 msgstr ""
 
 msgid "Tema: "

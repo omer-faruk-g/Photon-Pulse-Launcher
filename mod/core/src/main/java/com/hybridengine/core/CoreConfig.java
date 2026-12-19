@@ -23,6 +23,8 @@ public final class CoreConfig {
     public final int benchKey;  // Integer.MIN_VALUE: kapalı
     public final String category;
     public final boolean hudFps, hudCps, hudPing, hudBackend;
+    /** 7.6 sol alttaki küçük PPL filigranı (varsayılan açık). */
+    public final boolean watermark;
     /** v5.0 launcher tercihi: "auto", "vulkan" ya da "opengl" (yalnızca rapor için; asıl seçim oyun ayarında). */
     public final String gfxPref;
     /** v7.1 yerleşik grafik motoru: auto | hybridvk | opengl (launcher "Yerleşik Grafik Motoru" seçimi). */
@@ -51,6 +53,7 @@ public final class CoreConfig {
         hudCps = Boolean.parseBoolean(p.getProperty("hud.cps", "false").trim());
         hudPing = Boolean.parseBoolean(p.getProperty("hud.ping", "false").trim());
         hudBackend = Boolean.parseBoolean(p.getProperty("hud.backend", "true").trim());
+        watermark = Watermark.enabled(p);
         String g = p.getProperty("gfx.backend", "auto").trim().toLowerCase(java.util.Locale.ROOT);
         gfxPref = g.equals("vulkan") || g.equals("opengl") ? g : "auto";
         String e = p.getProperty("gfx.engine", "auto").trim().toLowerCase(java.util.Locale.ROOT);
