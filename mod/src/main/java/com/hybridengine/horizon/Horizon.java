@@ -19,6 +19,7 @@ import com.hybridengine.core.horizon.HorizonRegion;
 import com.hybridengine.core.horizon.HorizonStore;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientChunkEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -133,7 +134,17 @@ public final class Horizon {
         });
         ClientChunkEvents.CHUNK_LOAD.register(Horizon::onChunkLoad);
         ClientPlayConnectionEvents.JOIN.register((h, s, mc) -> onJoin(mc));
-        ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> closeWorld(false));
+        // Tek oyunculuda DISCONNECT Netty iş parçacığında gelir: GL çağrısı orada JVM'i düşürür (çıkışta çökme).
+        // Kapanış render thread'ine taşınır.
+        ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> {
+            if (RenderSystem.isOnRenderThread()) closeWorld(false);
+            else {
+                HorizonStore was = store;  // sıradaki iş geç çalışırsa yeni dünyanın deposunu kapatmasın
+                mc.execute(() -> {
+                    if (store == was) closeWorld(false);
+                });
+            }
+        });
         ClientTickEvents.END_CLIENT_TICK.register(Horizon::tick);
         // kapanışta G/Ç iş parçacığı (daemon) beklenmez: son değişiklikler burada eşzamanlı yazılır
         ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> closeWorld(true));
@@ -151,7 +162,11 @@ public final class Horizon {
 
     /** Dünya/boyut değişince doğru depoyu seçer (render thread). */
     private static HorizonStore storeFor(ClientLevel level) {
-        if (level.dimensionType().hasCeiling()) return null;  // Nether: üst sınır tavan, ufuk anlamsız
+        if (level.dimensionType().hasCeiling()) {  // Nether: üst sınır tavan, ufuk anlamsız
+            // Önceki boyutun (Overworld) deposu bırakılır; yoksa Nether'da Overworld ufku ve uzatılmış sis çizilirdi.
+            if (store != null) closeWorld(false);
+            return null;
+        }
         String key = worldId(Minecraft.getInstance()) + "/" + level.dimension().location().toString().replaceAll("[^a-zA-Z0-9._-]", "_");
         if (store != null && key.equals(storeKey)) return store;
         closeWorld(false);
@@ -216,8 +231,6 @@ public final class Horizon {
     }
 
     // Ufuk yarıçapındaki bölgeleri diskten bir kez yükler; uzaktakileri bellekten atar.
-    private static final java.util.Set<Long> REQUESTED = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
     private static void requestRegions(HorizonStore s, int bx, int bz) {
         int span = HorizonRegion.CELLS * HorizonRegion.CELL_BLOCKS;  // 512 blok
         int r = (int) Math.ceil(horizonBlocks() / span);
@@ -225,8 +238,7 @@ public final class Horizon {
         for (int dz = -r; dz <= r; dz++) {
             for (int dx = -r; dx <= r; dx++) {
                 int rx = crx + dx, rz = crz + dz;
-                long k = HorizonStore.key(rx, rz) ^ ((long) s.hashCode() << 48);
-                if (!REQUESTED.add(k)) continue;
+                if (!s.requestLoad(rx, rz)) continue;
                 io.execute(() -> {
                     if (store == s) s.load(rx, rz);
                 });

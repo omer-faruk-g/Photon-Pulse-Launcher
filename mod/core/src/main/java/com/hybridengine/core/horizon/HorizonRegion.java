@@ -73,6 +73,11 @@ public final class HorizonRegion {
         return dirty;
     }
 
+    /** Diske yazılamadı: değişiklikler kaybolmasın diye yeniden kirli işaretlenir. */
+    public synchronized void markDirty() {
+        dirty = true;
+    }
+
     /** Dosyadan okunanı yalnızca boş hücrelere yazar (bu oturumda örneklenen daha yenidir). */
     public synchronized void mergeOlder(HorizonRegion old) {
         short[] oh;

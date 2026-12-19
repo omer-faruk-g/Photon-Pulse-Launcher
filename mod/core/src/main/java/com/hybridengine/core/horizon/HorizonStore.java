@@ -21,6 +21,9 @@ public final class HorizonStore {
     public static final int TILE_BLOCKS = TILE_CELLS * HorizonRegion.CELL_BLOCKS;  // 64
     private final Map<Long, HorizonRegion> regions = new ConcurrentHashMap<>();
     private final Map<Long, Integer> tileVersions = new ConcurrentHashMap<>();
+    // Diskten yükleme isteği gönderilmiş bölgeler. Bölge bellekten atılınca buradan da düşer, yoksa oyuncu geri
+    // döndüğünde dosyası bir daha okunmaz ve ufuk o bölgede boş kalır.
+    private final java.util.Set<Long> requested = ConcurrentHashMap.newKeySet();
     private final Path dir;  // null = yalnız bellek (testler)
 
     public HorizonStore(Path dir) {
@@ -45,6 +48,11 @@ public final class HorizonStore {
 
     private HorizonRegion regionOrCreate(int rx, int rz) {
         return regions.computeIfAbsent(key(rx, rz), k -> new HorizonRegion());
+    }
+
+    /** true: bu bölge için diskten yükleme daha önce istenmedi (çağıran şimdi yüklemeli). */
+    public boolean requestLoad(int rx, int rz) {
+        return requested.add(key(rx, rz));
     }
 
     /** Dünya hücre koordinatı (blok >> 2). */
@@ -122,10 +130,19 @@ public final class HorizonStore {
             Files.createDirectories(dir);
             int rx = (int) (e.getKey() >> 32), rz = (int) (long) e.getKey();
             Path f = file(rx, rz), tmp = dir.resolve(f.getFileName() + ".tmp");
-            try (OutputStream out = Files.newOutputStream(tmp)) {
-                r.write(out);
+            try {
+                try (OutputStream out = Files.newOutputStream(tmp)) {
+                    r.write(out);
+                }
+                try {
+                    Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (java.nio.file.AtomicMoveNotSupportedException ame) {
+                    Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING);  // bazı dosya sistemleri (ağ, FAT)
+                }
+            } catch (IOException ioe) {
+                r.markDirty();  // yazılamadı: bellekten atılmasın, sonraki kayıtta yeniden denensin
+                throw ioe;
             }
-            Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             n++;
         }
         return n;
@@ -137,6 +154,8 @@ public final class HorizonStore {
             int rx = (int) (e.getKey() >> 32), rz = (int) (long) e.getKey();
             return (Math.abs(rx - crx) > keepRadius || Math.abs(rz - crz) > keepRadius) && !e.getValue().dirty();
         });
+        // Bellekte olmayan bölgelerin yükleme işaretleri kalkar: oyuncu geri dönünce dosyadan yeniden okunur.
+        requested.removeIf(k -> !regions.containsKey(k));
     }
 
     public int regionCount() {

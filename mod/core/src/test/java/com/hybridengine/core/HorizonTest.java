@@ -82,6 +82,23 @@ public final class HorizonTest {
         check(st2.load(0, 0) && st2.region(0, 0).height(5, 5) == 70 && st2.region(0, 0).height(6, 5) == 99
                 && st2.tileVersion(0, 0) > 1, "ufuk: dosya bos hucrelere katilir, yenisi korunur");
         check(!st2.load(9, 9), "ufuk: dosyasi olmayan bolge");
+        // bellekten atılan bölge geri dönüldüğünde yeniden yüklenebilmeli
+        HorizonStore st3 = new HorizonStore(dir);
+        check(st3.requestLoad(0, 0) && !st3.requestLoad(0, 0) && st3.load(0, 0), "ufuk: bolge bir kez istenir");
+        st3.evictBeyond(20, 20, 1);
+        check(!st3.hasRegion(0, 0) && st3.requestLoad(0, 0), "ufuk: atilan bolge yeniden istenebilir");
+        // yazılamayan bölge kirli kalır (atılmaz, sonra yeniden denenir)
+        HorizonStore unw = new HorizonStore(dir.resolve("dosya-degil"));
+        Files.writeString(dir.resolve("dosya-degil"), "x");
+        unw.setCell(1, 1, 5, 0x111111);
+        boolean threw = false;
+        try {
+            unw.saveDirty();
+        } catch (java.io.IOException e) {
+            threw = true;
+        }
+        unw.evictBeyond(50, 50, 1);
+        check(threw && unw.hasRegion(0, 0) && unw.region(0, 0).dirty(), "ufuk: yazilamayan bolge kirli kalir");
 
         // ağ
         HorizonStore m = new HorizonStore(null);

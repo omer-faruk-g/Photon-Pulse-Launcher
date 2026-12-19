@@ -200,8 +200,8 @@ public final class HybridEngineClient implements ClientModInitializer {
         }
         ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
             com.hybridengine.vkt.VktTerrain.shutdown();  // v7.1: pipeline önbelleği + Safe-Boot bayrağı
-            if (sessionRdOriginal > 0) client.options.renderDistance().set(sessionRdOriginal);
             lod.restore(client.options);  // kullanıcının ayarları bizim düşürdüğümüz değerlerle kalmasın
+            restoreSessionRenderDistance(client);  // LOD geri yüklendikten sonra: kaydedilen dosyada düşük değer kalmaz
             if (shared != null) {  // worker'ı durdurur, öncelik/zamanlayıcıyı geri bırakır
                 int m = NativeBridge.shutdown();
                 LOG.info("hwRestore maske=0x{} | timeEndPeriod(1):{} zamanlayici 0.5ms:{} oncelik:{}",
@@ -465,12 +465,28 @@ public final class HybridEngineClient implements ClientModInitializer {
         return ctlState != null && !ctlFailed && NativeBridge.readStats(ctlState, out) != 0;
     }
 
-    private static int sessionRdOriginal = -1;
+    private static int sessionRdOriginal = -1, sessionRdApplied = -1;
 
     /** v7.1 düşük RAM: görüş mesafesini yalnızca bu oturum için düşürür (çıkışta kullanıcının değeri geri yazılır). */
     public static void sessionRenderDistance(Minecraft mc, int rd) {
         if (sessionRdOriginal < 0) sessionRdOriginal = mc.options.renderDistance().get();
         mc.options.renderDistance().set(rd);
+        sessionRdApplied = mc.options.renderDistance().get();
+    }
+
+    /**
+     * Çıkışta kullanıcının görüş mesafesini geri yazar ve options.txt'ye kaydeder. Oyun oturum ortasında ayarları
+     * kaydederse (herhangi bir ayar değişince) düşürülmüş değer dosyaya girer; kaydetmeden geri yazmak onu düzeltmezdi.
+     * Kullanıcı oturumda mesafeyi kendisi değiştirdiyse onun seçimine dokunulmaz.
+     */
+    private static void restoreSessionRenderDistance(Minecraft mc) {
+        if (sessionRdOriginal <= 0 || mc.options.renderDistance().get() != sessionRdApplied) return;
+        mc.options.renderDistance().set(sessionRdOriginal);
+        try {
+            mc.options.save();
+        } catch (Throwable t) {
+            LOG.warn("Gorus mesafesi geri yazilamadi: {}", t.toString());
+        }
     }
 
     // 10 s'de bir log satırı (önce/sonra karşılaştırması için). Kare başına yalnızca bir int okuması.
