@@ -35,6 +35,9 @@ public final class ExtraHud {
     private static final long PERIOD_NS = 250_000_000L;
     private static final int WHITE = 0xFFFFFFFF;
     private static HudLayout layout;
+    /** Ana blok modülü (her karede listede aranmasın) ve açık ek modül var mı (açık/kapalı yalnızca açılışta okunur). */
+    private static HudLayout.Module main;
+    private static boolean anyExtra;
     private static Path cfgFile;
     private static long nextNs;
     private static final HudLayout.Speedometer speedo = new HudLayout.Speedometer();
@@ -46,6 +49,8 @@ public final class ExtraHud {
 
     public static void init(HudLayout l, Path cfg) {
         layout = l;
+        main = l.get(HudLayout.MAIN);
+        anyExtra = l.anyExtra();
         cfgFile = cfg;
         int key = l.editKey >= 0 ? l.editKey : GLFW.GLFW_KEY_RIGHT_SHIFT;
         KeyMapping edit = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.hybridengine.hudEdit", key, "key.categories.hybridengine"));
@@ -62,20 +67,25 @@ public final class ExtraHud {
 
     /** Ana blok (FPS/CPS/Ping satırları) için sol üst köşe; HybridEngineClient.renderHud çağırır. */
     public static int mainX(int screenW) {
-        HudLayout.Module m = layout == null ? null : layout.get(HudLayout.MAIN);
+        HudLayout.Module m = main;
+        if (m == null || !m.placed()) return 4;  // varsayılan konum: karede arama/tahsis yok
         int[] b = bounds.get(HudLayout.MAIN);
-        return m != null && m.placed() ? HudLayout.toPx(m.x, screenW, b == null ? 100 : b[2]) : 4;
+        return HudLayout.toPx(m.x, screenW, b == null ? 100 : b[2]);
     }
 
     public static int mainY(int screenH) {
-        HudLayout.Module m = layout == null ? null : layout.get(HudLayout.MAIN);
+        HudLayout.Module m = main;
+        if (m == null || !m.placed()) return 4;
         int[] b = bounds.get(HudLayout.MAIN);
-        return m != null && m.placed() ? HudLayout.toPx(m.y, screenH, b == null ? 10 : b[3]) : 4;
+        return HudLayout.toPx(m.y, screenH, b == null ? 10 : b[3]);
     }
 
     private static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (layout == null || mc.player == null) return;
+        // Hiçbir ek modül açık değilse, ana blok taşınmamışsa ve düzenleyici kapalıysa bu öğe karede hiç iş yapmaz
+        // (FPS kapısı: varsayılan ayarlarla 7.3.0'a göre sıfır ek maliyet).
+        if (!editing && !anyExtra && !main.placed()) return;
         if (mc.getDebugOverlay().showDebugScreen() && !editing) return;
         long now = System.nanoTime();
         if (now - nextNs >= 0) {
@@ -89,7 +99,7 @@ public final class ExtraHud {
         int mainH = Math.max(10, HybridEngineClient.hudNextY - my + PvpHud.lineCount() * 10);
         bounds.put(HudLayout.MAIN, new int[] {mx, my, 110, mainH});
         int autoY = HybridEngineClient.hudNextY + PvpHud.lineCount() * 10;  // otomatik modüller ana bloğun altına
-        if (layout.get(HudLayout.MAIN).placed()) autoY = 4;
+        if (main.placed()) autoY = 4;
         for (int i = 0; i < HudLayout.TEXT.length; i++) {
             HudLayout.Module m = layout.get(HudLayout.TEXT[i]);
             String t = text[i];
