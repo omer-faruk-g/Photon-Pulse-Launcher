@@ -10,6 +10,8 @@ mc.get	i	sm	class_310	method_1551	()
 mc.window	i	m	class_310	method_22683	()
 mc.window	i	f	class_310	field_1704	Lnet/minecraft/class_1041;
 win.handle	i	m	class_1041	method_4490	()
+win.gh	i	m	class_1041	method_4502	()
+fill	i	m	class_332	method_25294	(IIIII)
 mc.screen	i	f	class_310	field_1755	Lnet/minecraft/class_437;
 mc.player	i	f	class_310	field_1724	Lnet/minecraft/class_746;
 mc.net	i	m	class_310	method_1562	()
@@ -52,6 +54,8 @@ mc.get	o	sm	net.minecraft.client.Minecraft	getInstance	()
 mc.window	o	m	net.minecraft.client.Minecraft	getWindow	()
 win.handle	o	m	com.mojang.blaze3d.platform.Window	handle	()
 win.handle	o	m	com.mojang.blaze3d.platform.Window	getWindow	()
+win.gh	o	m	com.mojang.blaze3d.platform.Window	getGuiScaledHeight	()
+fill	o	m	net.minecraft.client.gui.GuiGraphicsExtractor	fill	(IIIII)
 mc.screen	o	f	net.minecraft.client.Minecraft	screen	Lnet/minecraft/client/gui/screens/Screen;
 mc.player	o	f	net.minecraft.client.Minecraft	player	Lnet/minecraft/client/player/LocalPlayer;
 mc.net	o	m	net.minecraft.client.Minecraft	getConnection	()

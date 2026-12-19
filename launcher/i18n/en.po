@@ -1581,6 +1581,9 @@ msgstr "Open the world in game with Pause > Open to LAN and the launcher finds i
 msgid "Oyunda bu tuşa basınca HUD düzenleyici açılır: modülleri fareyle sürükle, tekerlekle büyüt/küçült, sağ tıkla otomatik konuma al. Konumlar kaydedilir. Sürükle-bırak, zırh, iksir ve tuş göstergesi 1.21.7-1.21.8'de çalışır. Metin modülleri diğer HybridEngine sürümlerinde sol üst sütunda görünür."
 msgstr "Press this key in game to open the HUD editor: drag modules with the mouse, resize with the wheel, right-click to put one back in its automatic spot. Positions are saved. Drag and drop, armor, potions and keystrokes work on 1.21.7-1.21.8. Text modules show in the top-left column on the other HybridEngine versions."
 
+msgid "Oyunda sol alt köşede çok küçük, yarı saydam bir PPL yazısı. Kayıtlara ve yayınlara gömülür, F1'de de görünür."
+msgstr "A very small, semi-transparent PPL label in the bottom-left corner of the game. It is embedded in recordings and streams, and stays visible with F1."
+
 msgid "Oyunda tek tuşla sunucu komutu gönderir (bu kategori). Tuş atanmamış satır çalışmaz. Hiç komut yoksa oyuna hiçbir şey yüklenmez."
 msgstr "Sends a server command with one key in game (this category). A row with no key does nothing. If there are no commands, nothing is loaded into the game."
 
@@ -1622,6 +1625,9 @@ msgstr "PPL Guard is an optional scanner: it uses its own Minecraft rule set tog
 
 msgid "PPL Guard kuralları (YARA) uygulanıyor"
 msgstr "Applying PPL Guard rules (YARA)"
+
+msgid "PPL filigranı"
+msgstr "PPL watermark"
 
 msgid "PPL müziği çalarken %25'e kıs"
 msgstr "Lower to 25% while PPL music plays"
@@ -1982,6 +1988,9 @@ msgstr "Separate game and mods folder for singleplayer and long sessions."
 
 msgid "Tek tık: tarayıcıda Microsoft hesabınla giriş yaparsın, launcher şifreni hiç görmez. Oyun satın alınmış bir Microsoft hesabı gerekir."
 msgstr "One click: you sign in with your Microsoft account in the browser, the launcher never sees your password. A Microsoft account that owns the game is required."
+
+msgid "Telif sorumluluğu: Çalınan müziklerin hakları sahiplerine aittir. Bu müzikleri video, canlı yayın ya da kayıtlarda kullanmanın tüm sorumluluğu kullanıcıya aittir. Photon Pulse Launcher (PPL) bu kullanımdan sorumlu değildir."
+msgstr "Copyright notice: The rights to the music played belong to their owners. Using this music in videos, live streams or recordings is entirely the user's responsibility. Photon Pulse Launcher (PPL) is not responsible for such use."
 
 msgid "Tema: "
 msgstr "Theme: "

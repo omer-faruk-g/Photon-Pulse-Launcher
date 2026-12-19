@@ -21,6 +21,7 @@ void write_hud_props(App& a) {
         {"hud.ping", a.cfg.hudPing ? "true" : "false"}, {"hud.zoom", a.cfg.hudZoom ? "true" : "false"},
         {"hud.zoomKey", a.cfg.zoomKey},                 {"hud.zoomFactor", zf},
         {"hud.backend", a.cfg.hudBackend ? "true" : "false"}, {"gfx.backend", a.cfg.graphicsBackend},  // v5.0
+        {"hud.watermark", a.cfg.hudWatermark ? "true" : "false"},  // 7.6 sol alttaki küçük PPL filigranı
         {"fairplay.enabled", a.cfg.fairPlay ? "true" : "false"},  // v6.3 PPL Fair-Play
         {"gfx.engine", a.cfg.gfxEngine},  // v7.1 Yerleşik Grafik Motoru + donanım bekçisi
         {"perf.adaptiveCap", a.cfg.perfAdaptive ? "true" : "false"}, {"perf.batteryGuard", a.cfg.perfBattery ? "true" : "false"},
@@ -68,6 +69,10 @@ void hud_card(App& a) {
     changed |= ImGui::Checkbox(T("Mod FPS Analizi"), &a.cfg.analysis);  // v4.0: sonuç Ayarlar > Performans
     ImGui::SameLine(0, 28);
     changed |= ImGui::Checkbox(T("Grafik Motoru"), &a.cfg.hudBackend);  // v5.0: "Backend: Vulkan" satırı
+    ImGui::SameLine(0, 28);
+    changed |= ImGui::Checkbox(T("PPL filigranı"), &a.cfg.hudWatermark);  // 7.6: sol alt köşede küçük "PPL"
+    if (ImGui::IsItemHovered())
+        ImGui::SetTooltip("%s", T("Oyunda sol alt köşede çok küçük, yarı saydam bir PPL yazısı. Kayıtlara ve yayınlara gömülür, F1'de de görünür."));
     {  // v7.4 genişletilmiş HUD: metin + grafik modülleri, oyun içinde sürükle-bırak
         ImGui::Spacing();
         ImGui::TextDisabled("%s", T("Ek modüller"));

@@ -75,6 +75,7 @@ struct Config {
     std::vector<std::string> hudExtra;  // coords, dir, clock, day, speed, mem, armor, potions, keys
     std::string hudEditKey = "RIGHT_SHIFT";
     bool        hudBackend = true;  // HUD'da "Backend: Vulkan / OpenGL" satırı
+    bool        hudWatermark = true;  // 7.6 oyun içi sol altta küçük "PPL" filigranı (hybridengine.properties hud.watermark)
     bool        autoUpdate = true;  // v6.5 otomatik güncelleme (updater.h); launcher.json "autoUpdate": false kapatır
     bool        fairPlay = false;   // v6.3 PPL Fair-Play: LAN'a açılan dünyada adil oyun kilidi (varsayılan kapalı)
     // v7.1 Yerleşik Grafik Motoru (1.21.7-1.21.8 + Sodium): auto | hybridvk | opengl. hybridengine.properties gfx.engine.

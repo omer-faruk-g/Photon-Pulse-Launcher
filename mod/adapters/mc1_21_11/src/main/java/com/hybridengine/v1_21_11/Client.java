@@ -7,6 +7,7 @@ import com.hybridengine.core.GlQuery;
 import com.hybridengine.core.GraphicsBackendDetector;
 import com.hybridengine.core.Host;
 import com.hybridengine.core.HudLines;
+import com.hybridengine.core.Watermark;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -27,6 +28,7 @@ import org.lwjgl.opengl.GL11;
  */
 public final class Client implements ClientModInitializer, Host {
     private HudLines hud;
+    private boolean watermark;
     private String gpu;
 
     @Override
@@ -34,6 +36,7 @@ public final class Client implements ClientModInitializer, Host {
         EngineCore.start();
         Features.init(this, true);
         hud = new HudLines(Features.config());
+        watermark = Features.config().watermark;
         ClientTickEvents.END_CLIENT_TICK.register(mc -> Features.tick());
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("hybridengine", "v4_hud"), (g, delta) -> frame(g));
     }
@@ -41,6 +44,7 @@ public final class Client implements ClientModInitializer, Host {
     private void frame(GuiGraphics g) {
         Features.frame();
         Minecraft mc = Minecraft.getInstance();
+        if (watermark) Watermark.draw(g::fill, g.guiHeight());  // 7.6 PPL filigranı: sol alt köşe
         if (!hud.any()) return;
         int n = hud.update(this);
         for (int i = 0; i < n; i++) g.drawString(mc.font, hud.line(i), 4, 4 + i * 10, 0xFFFFFFFF);

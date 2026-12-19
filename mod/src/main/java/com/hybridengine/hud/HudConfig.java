@@ -17,6 +17,8 @@ public final class HudConfig {
     public final boolean fps, cps, ping, zoom;
     /** v7.4 tuş göstergesi: CPS sayacının mixin'ine de ihtiyaç duyar (LMB/RMB tık sayısı). */
     public final boolean keys;
+    /** 7.6 sol alttaki küçük PPL filigranı (varsayılan açık). */
+    public final boolean watermark;
     public final String zoomKeyName;
     /** GLFW tuş kodu; fare düğmesi -(düğme + 1). */
     public final int zoomKey;
@@ -30,6 +32,7 @@ public final class HudConfig {
         ping = "true".equalsIgnoreCase(p.getProperty("hud.ping", "false").trim());
         zoom = "true".equalsIgnoreCase(p.getProperty("hud.zoom", "false").trim());
         keys = "true".equalsIgnoreCase(p.getProperty("hud.keys", "false").trim());
+        watermark = com.hybridengine.core.Watermark.enabled(p);
         String k = p.getProperty("hud.zoomKey", "C").trim().toUpperCase(Locale.ROOT);
         int code = keyCode(k);
         if (code == Integer.MIN_VALUE) {
