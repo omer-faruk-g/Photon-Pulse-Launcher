@@ -107,6 +107,7 @@ public final class CoreTest {
 
         fail += MusicLinkTest.run();  // v7.3 Müzik Merkezi köprüsü
         fail += HudLayoutTest.run();  // v7.4 genişletilmiş HUD
+        fail += HorizonTest.run();  // 7.5 Uzak Ufuk
         System.out.println("core: " + (fail == 0 ? "tum testler gecti" : "BASARISIZ") + " (" + fail + " hata)");
         System.exit(fail == 0 ? 0 : 1);
     

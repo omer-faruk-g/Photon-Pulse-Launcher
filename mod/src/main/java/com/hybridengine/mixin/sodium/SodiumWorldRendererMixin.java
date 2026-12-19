@@ -37,7 +37,11 @@ public abstract class SodiumWorldRendererMixin {
     @Inject(method = "drawChunkLayer", at = @At("HEAD"))
     private void hybridengine$vktFrame(ChunkSectionLayerGroup group, ChunkRenderMatrices m, double x, double y, double z,
                                        CallbackInfo ci) {
-        if (group == ChunkSectionLayerGroup.OPAQUE) com.hybridengine.vkt.VktTerrain.frame(m, x, y, z, lastFogParameters);
+        if (group != ChunkSectionLayerGroup.OPAQUE) return;
+        // 7.5 Uzak Ufuk: gerçek mesafenin ötesi, gerçek araziden önce kendi derinliğiyle (sonra derinlik temizlenir)
+        com.hybridengine.horizon.Horizon.frame(m.projection(), m.modelView(), x, y, z,
+                net.caffeinemc.mods.sodium.client.render.chunk.terrain.DefaultTerrainRenderPasses.SOLID.getTarget());
+        com.hybridengine.vkt.VktTerrain.frame(m, x, y, z, lastFogParameters);
     }
 
     @Inject(method = "drawChunkLayer", at = @At("TAIL"))

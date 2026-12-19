@@ -38,6 +38,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
+    /** 7.5 Uzak Ufuk (Sodium yokken): vanilla opak grubu için bu karenin matrisleri ve kamera konumu. */
+    @Inject(method = "renderLevel", at = @At("HEAD"))
+    private void hybridengine$horizonView(GraphicsResourceAllocator allocator, DeltaTracker delta, boolean outline,
+                                          Camera camera, Matrix4f frustumMatrix, Matrix4f projection, GpuBufferSlice fog,
+                                          Vector4f fogColor, boolean sky, CallbackInfo ci) {
+        net.minecraft.world.phys.Vec3 p = camera.getPosition();
+        com.hybridengine.horizon.Horizon.captureView(frustumMatrix, projection, p.x, p.y, p.z);
+    }
+
     /** 6.2: dünya bitti (el ve GUI'den önce): aday nokta 2, sonra GUI'siz dünya rengi kopyası. */
     @Inject(method = "renderLevel", at = @At("TAIL"))
     private void hybridengine$worldDone(GraphicsResourceAllocator allocator, DeltaTracker delta, boolean outline,

@@ -762,6 +762,9 @@ msgstr "Could not restore: "
 msgid "Gerçek kareler arasına dönüş reprojeksiyonuyla ek kare sunar. Yalnızca VSync kapalıyken çalışır. Oyunda F8 ile açılıp kapanır."
 msgstr "Shows extra frames between real frames using rotational reprojection. Only works with VSync off. Toggle in game with F8."
 
+msgid "Gerçek mesafe sınırı"
+msgstr "Real distance cap"
+
 msgid "Geçerli bir e-posta adresi yaz"
 msgstr "Enter a valid email address"
 
@@ -800,6 +803,9 @@ msgstr "Appearance and theme"
 
 msgid "Görüş mesafesi önerisi (oyun ayarlarından):"
 msgstr "Suggested render distance (from game settings):"
+
+msgid "Görüş mesafesinin ötesini hafif, renkli bir arazi ağıyla çizer. Açıkken gerçek görüş mesafesi bu oturumda düşürülür, uzak manzara kaybolmaz. Sonuç: daha yüksek FPS."
+msgstr "Draws everything beyond your render distance as a light, colored terrain mesh. While it is on, the real render distance is lowered for the session and the far landscape stays visible. Result: higher FPS."
 
 msgid "Güncelle"
 msgstr "Update"
@@ -1989,6 +1995,12 @@ msgstr "Update all"
 msgid "Tür"
 msgstr "Type"
 
+msgid "Ufuk mesafesi"
+msgstr "Horizon distance"
+
+msgid "Ufuk yalnızca daha önce gördüğün yerleri gösterir, sunucuya ek yük bindirmez. Minecraft 1.21.7-1.21.8 ve Sodium gerekir. Sınır 0 ise görüş mesafene dokunulmaz."
+msgstr "The horizon only shows places you have already seen and puts no extra load on the server. Needs Minecraft 1.21.7-1.21.8 and Sodium. With the cap at 0 your render distance is left alone."
+
 msgid "Ultra"
 msgstr "Ultra"
 
@@ -2006,6 +2018,9 @@ msgstr "Application ID"
 
 msgid "Uyumlu"
 msgstr "Compatible"
+
+msgid "Uzak Ufuk"
+msgstr "Far Horizon"
 
 msgid "VRR sınırı (tazeleme - 3)"
 msgstr "VRR limit (refresh - 3)"
@@ -2573,5 +2588,3 @@ msgstr "SUSPICIOUS"
 
 msgid "şüpheli"
 msgstr "suspicious"
-
-

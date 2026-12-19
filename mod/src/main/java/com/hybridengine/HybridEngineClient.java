@@ -132,6 +132,11 @@ public final class HybridEngineClient implements ClientModInitializer {
         } catch (Throwable t) {
             LOG.error("Hibrit Vulkan hazirlanamadi", t);
         }
+        try {  // 7.5 Uzak Ufuk (kapalıyken hiçbir olay kaydedilmez)
+            com.hybridengine.horizon.Horizon.init(dir);
+        } catch (Throwable t) {
+            LOG.error("Uzak Ufuk baslatilamadi", t);
+        }
         LauncherInstaller.init(dir);  // motor yüklenemese de skin + tek seferlik launcher önerisi çalışır
         // v3.3 PvP HUD: yalnızca işaretli modüller (hepsi kapalıysa hud paketinden hiçbir sınıf yüklenmez).
         HudConfig hud = HudConfig.get();

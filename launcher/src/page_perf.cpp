@@ -113,6 +113,28 @@ void page_perf(App& a) {
     res_combo(a);
     card_end();
 
+    // 7.5 Uzak Ufuk. Mod varsayılanları (HorizonConfig): horizon.enabled=false, horizon.distance=32, horizon.rdCap=8.
+    card_begin("##ufuk", T("Uzak Ufuk"),
+               T("Görüş mesafesinin ötesini hafif, renkli bir arazi ağıyla çizer. Açıkken gerçek görüş mesafesi bu oturumda düşürülür, uzak manzara kaybolmaz. Sonuç: daha yüksek FPS."));
+    bool hz = e.get("horizon.enabled", "false") == "true";
+    row(T("Durum"));
+    if (ImGui::Checkbox("##ufukon", &hz)) commit_prop(a, e, a.eng_path(), "horizon.enabled", hz ? "true" : "false");
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", hz ? T("Açık") : T("Kapalı"));
+    ImGui::BeginDisabled(!hz);
+    int hdist = std::clamp(parse_int(e.get("horizon.distance", "32"), 32), 12, 96);
+    row(T("Ufuk mesafesi"));
+    if (slider_int_step("ufukmesafe", &hdist, 12, 96, "%d chunk", commit)) e.set("horizon.distance", std::to_string(hdist));
+    if (commit) commit_prop(a, e, a.eng_path(), "horizon.distance", std::to_string(hdist));
+    int hcap = std::clamp(parse_int(e.get("horizon.rdCap", "8"), 8), 0, 16);
+    row(T("Gerçek mesafe sınırı"));
+    if (slider_int_step("ufuksinir", &hcap, 0, 16, hcap == 0 ? T("Dokunma") : "%d chunk", commit))
+        e.set("horizon.rdCap", std::to_string(hcap));
+    if (commit) commit_prop(a, e, a.eng_path(), "horizon.rdCap", std::to_string(hcap));
+    ImGui::EndDisabled();
+    hint(T("Ufuk yalnızca daha önce gördüğün yerleri gösterir, sunucuya ek yük bindirmez. Minecraft 1.21.7-1.21.8 ve Sodium gerekir. Sınır 0 ise görüş mesafene dokunulmaz."));
+    card_end();
+
     // Varsayılanlar modunkiyle aynı (HybridEngineClient: framegen.enabled=true, framegen.factor=3).
     card_begin("##kare", T("Kare üretimi"),
                T("Gerçek kareler arasına dönüş reprojeksiyonuyla ek kare sunar. Yalnızca VSync kapalıyken çalışır. Oyunda F8 ile açılıp kapanır."));
