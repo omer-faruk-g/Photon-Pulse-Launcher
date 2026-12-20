@@ -28,6 +28,8 @@ if (!launcherExe.exists()) logger.warn("UYARI: ${launcherExe} yok -> jar Windows
 if (!engineSo.exists()) logger.warn("UYARI: ${engineSo} yok -> jar yalnizca Windows motoru icerecek (wsl -e bash tools/build_native_linux.sh)")
 
 processResources {
+	// fabric.mod.json UTF-8 (yazar adı: Ö, ü, ö); Windows varsayılan kodlaması bozmasın.
+	filteringCharset = "UTF-8"
 	def version = project.version
 	inputs.property "version", version
 	// v6.0: Android istemcisi (PPL-Android CI) jar'ı Windows motoru olmadan da derleyebilsin diye engine.dll isteğe bağlı.

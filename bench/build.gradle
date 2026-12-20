@@ -22,6 +22,8 @@ dependencies {
 }
 
 processResources {
+	// fabric.mod.json UTF-8 (yazar adı: Ö, ü, ö); Windows varsayılan kodlaması bozmasın.
+	filteringCharset = "UTF-8"
 	// Yapılandırma önbelleği: kapanış içinde project'e erişilmez (mod/build.gradle ile aynı kalıp).
 	def version = project.version
 	inputs.property "version", version

@@ -5,6 +5,20 @@
 	"name": "PPL Bench",
 	"description": "Photon Pulse Launcher FPS ölçeri: sabit seed dünyası, sabit kamera yolu, kare süresi kaydı (pplbench/*.json). Yalnız -Dpplbench.auto=true ya da /pplbench ile çalışır.",
 	"license": "AGPL-3.0-only",
+	"authors": [
+		{
+			"name": "Ömer Faruk Güngör",
+			"contact": {
+				"homepage": "https://omer-faruk-g.github.io/Photon-Pulse-Launcher/"
+			}
+		}
+	],
+	"contributors": ["PhotonPulse"],
+	"contact": {
+		"homepage": "https://omer-faruk-g.github.io/Photon-Pulse-Launcher/",
+		"sources": "https://github.com/omer-faruk-g/Photon-Pulse-Launcher",
+		"issues": "https://github.com/omer-faruk-g/Photon-Pulse-Launcher/issues"
+	},
 	"environment": "client",
 	"mixins": ["pplbench.mixins.json"],
 	"entrypoints": {
