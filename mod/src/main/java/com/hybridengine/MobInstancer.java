@@ -72,6 +72,12 @@ public final class MobInstancer {
     /** Render thread: LevelRenderer.renderEntities içindeyiz (GUI'deki varlık çizimleri hariç tutulur). */
     public static boolean inWorld;
     public static int lastFrameInstances, lastFrameDraws;
+    /**
+     * Az mobda (önceki karede {@link #MIN_CANDIDATES} altı uygun gövde) instancing'in sabit maliyeti (GL durum kaydı,
+     * tampon yüklemesi) kazancı aşar: o karede vanilla yol. FPS kapısının mobsuz sahnesinde ek iş sıfır kalır.
+     */
+    public static final int MIN_CANDIDATES = 8;
+    private static int candidates, lastCandidates;
     public static long totalInstances;
 
     // ---- pişmiş modeller
@@ -120,6 +126,8 @@ public final class MobInstancer {
         else if (type == RenderType.entityCutout(texture)) flags = FLAG_CUTOUT | FLAG_CULL;
         else if (type == RenderType.entitySolid(texture)) flags = FLAG_CULL;
         else return false;
+        candidates++;
+        if (lastCandidates < MIN_CANDIDATES) return false;
         if (state == 0 && !init()) return false;
         AbstractTexture at = mc.getTextureManager().getTexture(texture);
         if (!(at.getTexture() instanceof GlTexture gt)) return false;
@@ -249,6 +257,8 @@ public final class MobInstancer {
 
     /** LevelRenderer.renderEntities sonu: bu karenin örnekleri çizilir. */
     public static void flush() {
+        lastCandidates = candidates;
+        candidates = 0;
         int total = 0;
         for (Group g : active) total += g.n;
         lastFrameInstances = total;
