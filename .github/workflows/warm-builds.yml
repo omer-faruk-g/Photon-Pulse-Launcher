@@ -1,8 +1,13 @@
-# v7.4 warm builds: the website's "Live Build & Download" no longer makes the first visitor wait ~30 minutes.
-# After every push to main and once a day, this starts on-demand-build for each desktop platform unless a build of
-# the same commit is already running or finished in the last 20 hours. The bridge (bridge/worker.js) reuses those
-# runs, so the download is instant. Project rule unchanged: the files are only 1-day workflow artifacts, never
-# committed and never attached to a Release.
+# Ready-made downloads for the website (and the launcher's updater): the "Download" button never waits for a build.
+#   * Every night at 00:00 Istanbul time (21:00 UTC) the newest main is built again, whether or not it changed.
+#     The bridge's Cloudflare cron (bridge/worker.js, scheduled) starts this on the minute; the GitHub cron below is
+#     only a backup, because GitHub often starts scheduled runs late. Whichever comes second sees tonight's build and
+#     does nothing.
+#   * As soon as a new version lands on main (a push here, or the FPS gate's promote job, which starts this file
+#     because its own push cannot trigger workflows) the new version is built at once.
+# These builds keep their files for 3 days, so yesterday's build is still there while tonight's one runs, and the
+# bridge always hands out the newest finished build. Project rule unchanged: the files are only workflow artifacts,
+# never committed and never attached to a Release.
 name: warm-builds
 
 on:
@@ -10,8 +15,13 @@ on:
     branches: [main]
     paths-ignore: ["docs/**", "**/*.md", "site/**"]
   schedule:
-    - cron: "17 3 * * *"
+    - cron: "0 21 * * *"
   workflow_dispatch:
+    inputs:
+      nightly:
+        description: "Nightly rebuild (true) or only build what is missing (false)"
+        type: boolean
+        default: false
 
 permissions:
   actions: write
@@ -19,27 +29,48 @@ permissions:
 
 concurrency:
   group: warm-builds
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   warm:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Start missing builds
+      - name: Start builds
         env:
           GH_TOKEN: ${{ github.token }}
+          PLATFORMS: "windows linux macos"
+          NIGHTLY: ${{ github.event_name == 'schedule' || inputs.nightly == true }}
+          KEEP_DAYS: "3"
         run: |
           set -euo pipefail
           head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          since=$(date -u -d '20 hours ago' +%s)
-          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/on-demand-build.yml/runs?branch=main&event=workflow_dispatch&per_page=50")
-          for p in windows linux macos; do
-            fresh=$(echo "$runs" | jq --arg t "PPL $p build" --arg h "$head" --argjson s "$since" \
-              '[.workflow_runs[] | select(.display_title == $t and .head_sha == $h and (.created_at | fromdateiso8601) > $s
-                and (.status != "completed" or .conclusion == "success"))] | length')
-            if [ "$fresh" -gt 0 ]; then echo "$p: ready or running for $head"; continue; fi
+          now=$(date -u +%s)
+          # Tonight's window starts at the latest 20:55 UTC (00:00 Istanbul is 21:00 UTC, Turkey has no DST).
+          tonight=$(date -u -d "$(date -u +%F) 20:55" +%s)
+          [ "$tonight" -le "$now" ] || tonight=$((tonight - 86400))
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/on-demand-build.yml/runs?branch=main&event=workflow_dispatch&per_page=60")
+          for p in $PLATFORMS; do
+            mine=$(echo "$runs" | jq -c --arg t "PPL $p build" --arg h "$head" \
+              '[.workflow_runs[] | select(.display_title == $t and .head_sha == $h)]')
+            if [ "$(echo "$mine" | jq '[.[] | select(.status != "completed")] | length')" -gt 0 ]; then
+              echo "$p: a build of ${head:0:7} is already running"; continue
+            fi
+            if [ "$NIGHTLY" = true ]; then
+              done_tonight=$(echo "$mine" | jq --argjson s "$tonight" \
+                '[.[] | select(.conclusion == "success" and (.created_at | fromdateiso8601) >= $s)] | length')
+              if [ "$done_tonight" -gt 0 ]; then echo "$p: tonight's build of ${head:0:7} already done"; continue; fi
+            else
+              # New version or manual run: skip only if a finished build of this commit stays downloadable 6+ hours.
+              ok=0
+              for id in $(echo "$mine" | jq -r '.[] | select(.conclusion == "success") | .id'); do
+                left=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts" --jq \
+                  '[.artifacts[] | select((.name | startswith("PPL-")) and (.expired | not)) | (.expires_at | fromdateiso8601)] | max // 0')
+                if [ "$left" -gt $((now + 6 * 3600)) ]; then ok=1; break; fi
+              done
+              if [ "$ok" = 1 ]; then echo "$p: ${head:0:7} is already built and downloadable"; continue; fi
+            fi
             gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/on-demand-build.yml/dispatches" \
-              -f ref=main -f "inputs[platform]=$p"
-            echo "$p: started"
+              -f ref=main -f "inputs[platform]=$p" -f "inputs[keep_days]=$KEEP_DAYS"
+            echo "$p: started a build of ${head:0:7}" | tee -a "$GITHUB_STEP_SUMMARY"
           done

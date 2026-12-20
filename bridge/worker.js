@@ -5,10 +5,15 @@
 // carry a workflow file with the same name and the same run-name pattern.
 //
 // Routes:  POST /build {platform, turnstile}   GET /build/<runId>?platform=   GET /download/<runId>?platform=
-//          GET /latest?platform=
+//          GET /latest?platform=   GET /get?platform=  (instant download of the newest ready build)
+//
+// Ready-made builds: the Cloudflare cron below (wrangler.toml [triggers]) starts warm-builds.yml in both repositories
+// every night at 00:00 Istanbul time, and warm-builds.yml also runs when a new version lands on main. Those builds
+// keep their files for 3 days, so /get always has a finished build to hand out without waiting.
 //
 // Bindings (wrangler.toml / secrets): GH_TOKEN (secret), IP_SALT (secret), TURNSTILE_SECRET (secret, optional),
-// RATE (KV namespace), REPO, ANDROID_REPO, WORKFLOW, ALLOWED_ORIGINS, MAX_CONCURRENT, PER_IP_HOUR.
+// RATE (KV namespace), REPO, ANDROID_REPO, WORKFLOW, ALLOWED_ORIGINS, MAX_CONCURRENT, PER_IP_HOUR,
+// SITE_URL (where /get sends the browser when no build is ready), WARM_WORKFLOW (default warm-builds.yml).
 
 const DESKTOP_STAGES = ["queued", "tools", "launcher", "engine", "mod", "package", "ready"];
 const DESKTOP_PERCENT = [3, 12, 35, 55, 75, 92, 100];
@@ -16,9 +21,15 @@ const ANDROID_STAGES = ["queued", "tools", "jar", "apk", "package", "ready"];
 const ANDROID_PERCENT = [3, 15, 40, 70, 92, 100];
 const PLATFORMS = new Set(["windows", "linux", "macos", "android"]); // v7.0: macOS Universal (desktop repo)
 const repoFor = (env, platform) => (platform === "android" ? env.ANDROID_REPO || "omer-faruk-g/PPL-Android" : env.REPO);
-const REUSE_HOURS = 23; // artifacts live 24 h; leave a margin so a download never hits an expired file
+const MARGIN_MS = 15 * 60 * 1000; // never hand out a file that GitHub deletes within the next 15 minutes
+const SITE_URL = "https://omer-faruk-g.github.io/Photon-Pulse-Launcher";
 
 export default {
+  // Cloudflare cron (wrangler.toml): the nightly 00:00 (Istanbul) rebuild in every repository.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(nightly(env));
+  },
+
   async fetch(req, env, ctx) {
     const origin = req.headers.get("Origin") || "";
     const allowed = (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -49,6 +60,10 @@ export default {
       if (req.method === "GET" && (m = url.pathname.match(/^\/download\/(\d{1,20})$/))) {
         if (!PLATFORMS.has(qp)) return json({ error: "platform" }, 400);
         return await download(env, qp, m[1], json);
+      }
+      if (req.method === "GET" && url.pathname === "/get") {
+        if (!PLATFORMS.has(qp)) return json({ error: "platform" }, 400);
+        return await getReady(req, env, ctx, qp);
       }
       if (req.method === "GET" && url.pathname === "/latest") {
         const platform = url.searchParams.get("platform") || "windows";
@@ -136,15 +151,14 @@ async function startBuild(req, env, json) {
   const head = await ghJson(env, repo, `/commits/main`);
   const runsPath = `/actions/workflows/${env.WORKFLOW}/runs?branch=main&event=workflow_dispatch&per_page=50`;
   const runs = await ghJson(env, repo, runsPath);
-  const since = Date.now() - REUSE_HOURS * 3600 * 1000;
-  const mine = (runs.workflow_runs || []).filter((r) =>
-    r.display_title === titleFor(platform) && r.head_sha === head.sha && Date.parse(r.created_at) > since);
-  const running = mine.find((r) => r.status !== "completed");
+  const since = Date.now() - 24 * 3600 * 1000;
+  const mine = (runs.workflow_runs || []).filter((r) => r.display_title === titleFor(platform) && r.head_sha === head.sha);
+  const running = mine.find((r) => r.status !== "completed" && Date.parse(r.created_at) > since);
   if (running) return json({ id: running.id, reused: "running" });
   for (const r of mine) {
     if (r.conclusion !== "success") continue;
     const art = await runArtifact(env, repo, r.id);
-    if (art && !art.expired) return json({ id: r.id, reused: "ready" });
+    if (usable(art)) return json({ id: r.id, reused: "ready" });
   }
 
   // Limits: per network per hour, and a global cap on parallel builds.
@@ -243,22 +257,83 @@ async function download(env, platform, id, json) {
   if (run.status !== "completed" || run.conclusion !== "success") return json({ error: "not ready" }, 409);
   const art = await runArtifact(env, repo, id);
   if (!art || art.expired) return json({ error: "expired" }, 410);
-  const r = await gh(env, repo, `/actions/artifacts/${art.id}/zip`, { redirect: "manual" });
-  const loc = r.headers.get("Location");
-  if (r.status !== 302 || !loc) return json({ error: "download", status: r.status }, 502);
+  const loc = await signedUrl(env, repo, art.id);
+  if (!loc) return json({ error: "download" }, 502);
   return new Response(null, { status: 302, headers: { "Location": loc, "Cache-Control": "no-store" } });
 }
 
-async function latest(env, platform, json) {
+// GitHub's signed download URL of an artifact (valid about one minute, so it is fetched for every download).
+async function signedUrl(env, repo, artifactId) {
+  const r = await gh(env, repo, `/actions/artifacts/${artifactId}/zip`, { redirect: "manual" });
+  const loc = r.headers.get("Location");
+  return r.status === 302 && loc ? loc : null;
+}
+
+const usable = (art) => !!art && !art.expired && (!art.expires_at || Date.parse(art.expires_at) > Date.now() + MARGIN_MS);
+
+// Newest successful build of main for this platform whose files are still there for a while.
+async function readyBuild(env, platform) {
   const repo = repoFor(env, platform);
   const runs = await ghJson(env, repo, `/actions/workflows/${env.WORKFLOW}/runs?branch=main&status=success&per_page=30`);
   for (const r of runs.workflow_runs || []) {
     if (r.display_title !== titleFor(platform)) continue;
     const art = await runArtifact(env, repo, r.id);
-    if (!art || art.expired) continue;
-    return json({ id: r.id, commit: r.head_sha, repo, sums: await sums(env, repo, r.id) }, 200, { "Cache-Control": "max-age=300" });
+    if (!usable(art)) continue;
+    return { repo, run: r, art };
   }
-  return json({ sums: {} }, 200, { "Cache-Control": "max-age=300" });
+  return null;
+}
+
+// GET /get?platform= : one click, no waiting. Redirects to the newest ready build's file; when nothing is ready
+// (should only happen before the very first nightly build) it opens the build page, which starts a build at once.
+async function getReady(req, env, ctx, platform) {
+  const cache = caches.default;
+  const key = new Request(`https://ppl-bridge.internal/ready/${platform}`);
+  let pick = null;
+  const hit = await cache.match(key);
+  if (hit) pick = await hit.json();
+  if (!pick) {
+    const b = await readyBuild(env, platform);
+    if (b) {
+      pick = { repo: b.repo, art: b.art.id };
+      ctx.waitUntil(cache.put(key, new Response(JSON.stringify(pick), { headers: { "Cache-Control": "max-age=120" } })));
+    }
+  }
+  const loc = pick ? await signedUrl(env, pick.repo, pick.art) : null;
+  if (loc) return new Response(null, { status: 302, headers: { "Location": loc, "Cache-Control": "no-store" } });
+  if (pick) ctx.waitUntil(cache.delete(key));
+  const site = (env.SITE_URL || SITE_URL).replace(/\/+$/, "");
+  return new Response(null, {
+    status: 302,
+    headers: { "Location": `${site}/build.html?platform=${platform}&auto=1#live`, "Cache-Control": "no-store" },
+  });
+}
+
+// Cron: start warm-builds.yml (nightly mode) in each repository. A repository without the file is skipped.
+async function nightly(env) {
+  const wf = env.WARM_WORKFLOW || "warm-builds.yml";
+  const out = {};
+  for (const repo of new Set([env.REPO, repoFor(env, "android")])) {
+    const r = await gh(env, repo, `/actions/workflows/${wf}/dispatches`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ref: "main", inputs: { nightly: true } }),
+    }).catch((e) => ({ status: String(e) }));
+    out[repo] = r.status;
+    console.log(`nightly ${repo}: ${r.status}`);
+  }
+  return out;
+}
+
+async function latest(env, platform, json) {
+  const b = await readyBuild(env, platform);
+  if (!b) return json({ sums: {} }, 200, { "Cache-Control": "max-age=120" });
+  const { repo, run: r, art } = b;
+  const version = (art.name.match(/-(\d+(?:\.\d+)+)-[a-z]+$/) || [])[1] || "";
+  return json({
+    id: r.id, commit: r.head_sha, repo, version, built: r.updated_at || r.created_at, expires: art.expires_at,
+    size: art.size_in_bytes, sums: await sums(env, repo, r.id),
+  }, 200, { "Cache-Control": "max-age=120" });
 }
 
 // ---------- small utilities ----------

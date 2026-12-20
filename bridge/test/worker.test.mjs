@@ -12,7 +12,7 @@ const env = {
   MAX_CONCURRENT: "3", PER_IP_HOUR: "2",
   RATE: { get: async (k) => kv.get(k) ?? null, put: async (k, v) => { kv.set(k, v); } },
 };
-globalThis.caches = { default: { match: async () => undefined, put: async () => {} } };
+globalThis.caches = { default: { match: async () => undefined, put: async () => {}, delete: async () => true } };
 const ctx = { waitUntil() {} };
 
 const reply = (body, status = 200, headers = {}) => new Response(body === null ? null : JSON.stringify(body), { status, headers });
@@ -27,6 +27,12 @@ globalThis.fetch = async (input, init = {}) => {
     let runs = state.runs;
     if (u.searchParams.get("status") === "success") runs = runs.filter((r) => r.conclusion === "success");
     return reply({ workflow_runs: runs });
+  }
+  if (p === "/actions/workflows/warm-builds.yml/dispatches") {
+    const b = JSON.parse(init.body);
+    assert.deepEqual(b, { ref: "main", inputs: { nightly: true } });
+    state.warm = (state.warm || 0) + 1;
+    return new Response(null, { status: 204 });
   }
   if (p === `/actions/workflows/${WF}/dispatches`) {
     const b = JSON.parse(init.body);
@@ -166,4 +172,40 @@ assert.deepEqual([mj.stages[mj.stage], mj.sums], ["ready", { "PhotonPulseLaunche
 assert.equal((await call("GET", `/download/${j.id}?platform=macos`)).headers.get("Location"), "https://blob.example/77?sig=x");
 assert.equal((await call("POST", "/build", { platform: "mac" }, "6.6.6.7")).status, 400);
 
-console.log("bridge worker: 10/10 OK");
+// 11. /get: one click, newest ready build, no waiting. Runs are listed newest first.
+const site = "https://omer-faruk-g.github.io/Photon-Pulse-Launcher";
+const soon = new Date(Date.now() + 5 * 60e3).toISOString(), later = new Date(Date.now() + 50 * 3600e3).toISOString();
+const winRun = (rid, art) => ({ id: rid, display_title: "PPL windows build", head_sha: "abc", status: "completed", conclusion: "success",
+  created_at: new Date().toISOString(), updated_at: "2026-12-20T21:14:00Z", path: `.github/workflows/${WF}`, _art: art });
+state.runs = [winRun(301), winRun(300)];
+state.artifacts[301] = [{ id: 91, name: "PPL-7.7.0-windows", expired: false, expires_at: soon, size_in_bytes: 5 }]; // about to vanish
+state.artifacts[300] = [{ id: 90, name: "PPL-7.6.0-windows", expired: false, expires_at: later, size_in_bytes: 5 }];
+r = await call("GET", "/get?platform=windows");
+assert.deepEqual([r.status, r.headers.get("Location")], [302, "https://blob.example/90?sig=x"]);
+state.artifacts[301][0].expires_at = later;                     // the newer build is now the one handed out
+r = await call("GET", "/get");                                  // platform defaults to windows
+assert.equal(r.headers.get("Location"), "https://blob.example/91?sig=x");
+j = await (await call("GET", "/latest?platform=windows")).json();
+assert.deepEqual([j.id, j.version, j.built, j.expires], [301, "7.7.0", "2026-12-20T21:14:00Z", later]);
+state.runs = [];                                                // nothing ready: build page, which starts a build
+r = await call("GET", "/get?platform=linux");
+assert.deepEqual([r.status, r.headers.get("Location")], [302, `${site}/build.html?platform=linux&auto=1#live`]);
+assert.equal((await call("GET", "/get?platform=ios")).status, 400);
+astate.runs = [{ id: 401, display_title: "PPL android build", head_sha: "abc", status: "completed", conclusion: "success",
+  created_at: new Date().toISOString(), path: `.github/workflows/${WF}` }];
+astate.artifacts[401] = [{ id: 99, name: "PPL-Android-7.4.0-android", expired: false, expires_at: later, size_in_bytes: 5 }];
+assert.equal((await call("GET", "/get?platform=android")).headers.get("Location"), "https://blob.example/99?sig=x");
+// A ready build of the same commit is reused by POST /build even when it is older than 23 hours (3-day files).
+state.runs = [winRun(302)];
+state.runs[0].created_at = new Date(Date.now() - 40 * 3600e3).toISOString();
+state.artifacts[302] = [{ id: 92, name: "PPL-7.7.0-windows", expired: false, expires_at: later, size_in_bytes: 5 }];
+j = await (await call("POST", "/build", { platform: "windows" }, "4.4.4.4")).json();
+assert.deepEqual([j.id, j.reused], [302, "ready"]);
+
+// 12. Cloudflare cron: nightly warm builds in both repositories.
+const waits = [];
+await worker.scheduled({ cron: "0 21 * * *" }, env, { waitUntil: (p) => waits.push(p) });
+await Promise.all(waits);
+assert.deepEqual([state.warm, astate.warm], [1, 1]);
+
+console.log("bridge worker: 12/12 OK");

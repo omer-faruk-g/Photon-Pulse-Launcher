@@ -251,4 +251,4 @@ jobs:
       - name: main iş akışlarını başlat
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          for w in android.yml ci-macos.yml pages.yml; do gh workflow run "$w" --ref main || echo "$w başlatılamadı"; done
+          for w in android.yml ci-macos.yml pages.yml warm-builds.yml; do gh workflow run "$w" --ref main || echo "$w başlatılamadı"; done

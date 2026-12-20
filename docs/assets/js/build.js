@@ -28,6 +28,45 @@
       .catch(function () { /* keep the placeholder */ });
   }
 
+  // Ready-made downloads: every button goes straight to the bridge's /get (newest finished build, no waiting).
+  // Without a bridge the buttons keep their build-page links. Under each button: version and build date.
+  var gets = document.querySelectorAll("a[data-get]");
+  if (bridge && gets.length) {
+    Array.prototype.forEach.call(gets, function (a) {
+      var p = a.getAttribute("data-get");
+      a.href = bridge + "/get?platform=" + encodeURIComponent(p);
+      a.rel = "nofollow noopener";
+      var info = a.querySelector("[data-get-info]");
+      if (!info) return;
+      fetch(bridge + "/latest?platform=" + encodeURIComponent(p), { headers: { "Accept": "application/json" } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j) return;
+          var en, trt;
+          if (j.id) {
+            var d = j.built ? new Date(j.built) : null;
+            var when = function (loc) {
+              return d && !isNaN(d) ? d.toLocaleString(loc, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+            };
+            var v = j.version ? "v" + j.version : "";
+            en = [v, when("en-GB")].filter(Boolean).join(" \u00b7 ") || "Ready";
+            trt = [v, when("tr-TR")].filter(Boolean).join(" \u00b7 ") || "Hazır";
+          } else {
+            en = "First build starts when you press";
+            trt = "Basınca ilk derleme başlar";
+          }
+          info.innerHTML = "";
+          [["en", en], ["tr", trt]].forEach(function (x) {
+            var s = document.createElement("span");
+            s.setAttribute("lang", x[0]);
+            s.textContent = x[1];
+            info.appendChild(s);
+          });
+        })
+        .catch(function () { /* keep the placeholder */ });
+    });
+  }
+
   var box = document.getElementById("live-build");
   if (!box) return;
   var startBtn = document.getElementById("build-start");
@@ -53,18 +92,18 @@
   var TXT = {
     en: {
       queued: "Waiting for a free cloud runner...", running: "Building", done: "Build finished. Your download starts now.",
-      reused: "A build of the same source from the last 24 hours is ready. No waiting.",
+      reused: "A finished build of the same source is ready. No waiting.",
       joined: "Someone started this build a moment ago. Joining it.",
       busy: "The build service is busy right now. Try again in a few minutes.",
       limit: "Build limit reached for your network (2 per hour). Try again later.",
       failed: "The build failed. Nothing was downloaded. Details: ", net: "Could not reach the build service.",
-      captcha: "Please complete the check above first.", again: "Download again", expired: "This build has expired (1 day). Start a new one.",
+      captcha: "Please complete the check above first.", again: "Download again", expired: "This build has expired. Start a new one.",
       elapsed: "elapsed",
       stages: { queued: "Queued", tools: "Toolchain", launcher: "Launcher + tests", engine: "Native engine", mod: "Mod (Gradle)", jar: "HybridEngine jar (arm64)", apk: "APK + checks", "package": "Packaging", ready: "Ready" }
     },
     tr: {
       queued: "Boş bir bulut makinesi bekleniyor...", running: "Derleniyor", done: "Derleme bitti. İndirme şimdi başlıyor.",
-      reused: "Aynı kaynağın son 24 saatte yapılmış bir derlemesi hazır. Beklemen gerekmiyor.",
+      reused: "Aynı kaynağın bitmiş bir derlemesi hazır. Beklemen gerekmiyor.",
       joined: "Bu derlemeyi az önce başka biri başlattı. Ona katılıyorsun.",
       busy: "Derleme hizmeti şu an yoğun. Birkaç dakika sonra tekrar dene.",
       limit: "Ağın için derleme sınırına ulaşıldı (saatte 2). Daha sonra tekrar dene.",
@@ -191,7 +230,11 @@
       });
   }
 
-  startBtn.addEventListener("click", function () {
+  startBtn.addEventListener("click", startBuild);
+  // build.html?platform=x&auto=1 (from a ready-download button when no finished build exists yet): start at once.
+  if (wanted && /[?&]auto=1\b/.test(location.search) && !cfg.turnstileSiteKey) startBuild();
+
+  function startBuild() {
     if (cfg.turnstileSiteKey && !turnstileToken) { setStatus(t("captcha"), true); return; }
     startBtn.disabled = true;
     resultEl.hidden = true;
@@ -213,5 +256,5 @@
         poll(res.j.id);
       })
       .catch(function () { setStatus(t("net"), true); startBtn.disabled = false; });
-  });
+  }
 })();

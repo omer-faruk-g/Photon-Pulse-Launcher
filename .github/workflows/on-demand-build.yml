@@ -1,6 +1,6 @@
 # On-demand build for the website's "Live Build & Download" button (bridge/worker.js starts it).
 # Project rule: no compiled file is ever committed or attached to a GitHub Release. This workflow only produces a
-# short-lived workflow artifact (deleted by GitHub after 1 day). Intermediate artifacts are deleted at the end.
+# short-lived workflow artifact (deleted by GitHub after 1 day, or after keep_days for warm-builds.yml). Intermediate artifacts are deleted at the end.
 name: on-demand-build
 run-name: "PPL ${{ inputs.platform }} build"
 
@@ -13,6 +13,11 @@ on:
         options: [windows, linux, macos]
         default: windows
         required: true
+      keep_days:
+        description: "Days GitHub keeps the final files (website visitors: 1, nightly/new-version warm builds: 3)"
+        type: string
+        default: "1"
+        required: false
 
 permissions:
   contents: read
@@ -346,7 +351,7 @@ jobs:
         with:
           name: ${{ steps.pack.outputs.name }}
           path: dist/
-          retention-days: 1
+          retention-days: ${{ fromJSON(inputs.keep_days || '1') }}
           if-no-files-found: error
       - name: Delete intermediate artifacts
         if: always()

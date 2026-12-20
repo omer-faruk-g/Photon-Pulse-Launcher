@@ -9,8 +9,16 @@ The website's **Live Build & Download** button talks to this small Worker. The W
    (or, for Android, the HybridEngine jar and the APK),
 3. redirects the browser to GitHub's short-lived signed download URL of the finished artifact.
 
+**Ready-made builds (no waiting).** A Cloudflare cron (`[triggers]` in `wrangler.toml`, 21:00 UTC = 00:00 Istanbul)
+starts `warm-builds.yml` in both repositories every night, and `warm-builds.yml` also runs as soon as a new version
+lands on `main`. Those builds keep their files for 3 days. The website's download buttons point at
+`GET /get?platform=windows|linux|macos|android`, which redirects straight to the newest finished build (or, before the
+very first build exists, to the build page, which starts one). `GET /latest` also returns `version`, `built` and
+`expires` for the text under each button.
+
 The GitHub token lives only in the Worker's secrets. The browser never sees it. Build files exist only as a workflow
-artifact that GitHub deletes after one day: nothing is committed and nothing is attached to a Release.
+artifact that GitHub deletes after one day (visitor builds) or three days (nightly and new-version builds): nothing is
+committed and nothing is attached to a Release.
 
 Limits: 2 new builds per network per hour (IP stored only as a daily-salted SHA-256 hash for 1 hour), at most 3 builds
 at the same time across both repositories, optional Cloudflare Turnstile bot check.
@@ -55,7 +63,10 @@ Until `bridgeUrl` is set, the website shows "coming soon" and links to the build
 Web sitesindeki **Canlı Derle ve İndir** butonu bu küçük Worker ile konuşur. Worker; aynı commit'in son 23 saatteki
 derlemesini yeniden kullanır ya da `on-demand-build.yml` iş akışını başlatır, ilerlemeyi bildirir ve bitince tarayıcıyı
 GitHub'ın kısa ömürlü imzalı indirme adresine yönlendirir. GitHub token'ı yalnızca Worker'ın gizli değişkenlerinde durur.
-Derleme dosyaları yalnızca GitHub'ın bir gün sonra sildiği bir iş akışı artifact'ı olarak bulunur.
+Derleme dosyaları yalnızca GitHub'ın bir gün (ziyaretçi derlemesi) ya da üç gün (gece ve yeni sürüm derlemesi)
+sonra sildiği bir iş akışı artifact'ı olarak bulunur. Her gece 00:00'da (İstanbul) Cloudflare zamanlayıcısı iki depoda
+`warm-builds.yml`'i başlatır, yeni sürüm main'e gelince de hemen derlenir. Sitedeki İndir butonları `GET /get` ile en
+yeni bitmiş derlemeyi beklemeden indirir.
 
 Android (APK) derlemesi PPL-Android deposundaki aynı adlı iş akışında yapılır.
 

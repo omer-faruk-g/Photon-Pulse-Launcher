@@ -12,6 +12,14 @@ WORKFLOW = "on-demand-build.yml"
 ALLOWED_ORIGINS = "https://omer-faruk-g.github.io"
 MAX_CONCURRENT = "3"
 PER_IP_HOUR = "2"
+# /get sends the browser here (build page, starts a build) when no ready-made build exists yet.
+SITE_URL = "https://omer-faruk-g.github.io/Photon-Pulse-Launcher"
+WARM_WORKFLOW = "warm-builds.yml"
+
+# Nightly ready-made builds: 21:00 UTC = 00:00 Istanbul (Turkey has no daylight saving time).
+# Starts warm-builds.yml in both repositories; the GitHub cron in that file is only a late backup.
+[triggers]
+crons = ["0 21 * * *"]
 
 # Rate-limit counters (hashed IPs, 1 hour TTL). Create with: npx wrangler kv namespace create RATE
 [[kv_namespaces]]
