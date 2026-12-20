@@ -258,6 +258,9 @@ msgstr "Median of players who measured with the same graphics card. Varies with 
 msgid "Aynı mod birden fazla kez yüklü."
 msgstr "The same mod is installed more than once."
 
+msgid "Aynı türdeki mobların gövdeleri tek GPU çizimiyle çizilir. Mob çiftliklerinde ve kalabalık köylerde büyük fark yapar. Zırh, eşya ve diğer katmanlar normal çizilir."
+msgstr "Bodies of mobs of the same kind are drawn with a single GPU draw. Makes a big difference in mob farms and crowded villages. Armor, items and other layers are drawn normally."
+
 msgid "Ayrık ekran kartı ve yeterli işlemci/RAM."
 msgstr "Dedicated graphics card and enough CPU/RAM."
 
@@ -597,6 +600,9 @@ msgstr "Language"
 msgid "Dil dosyası hazırlanıyor"
 msgstr "Preparing language file"
 
+msgid "Dinamik çözünürlük"
+msgstr "Dynamic resolution"
+
 msgid "Discord"
 msgstr "Discord"
 
@@ -785,6 +791,9 @@ msgstr "Checking the graphics card and Vulkan support. This takes a few seconds.
 
 msgid "Ekran kartı ve grafik motoru"
 msgstr "Graphics card and graphics engine"
+
+msgid "Ekran kartı yetişemediğinde dünya çözünürlüğü kendiliğinden %50'ye kadar düşer, rahatlayınca geri yükselir. Hedef FPS sınırın ya da ekran yenileme hızın. Darboğaz işlemcideyse çözünürlüğe dokunulmaz. Yukarıdaki ölçek tavandır. Temporal upscale ile en net sonucu verir. 1.21.7-1.21.8."
+msgstr "When the graphics card can't keep up, world resolution drops by itself down to 50% and rises again when there is headroom. The target is your FPS limit or your display refresh rate. If the bottleneck is the CPU, resolution is left alone. The scale above is the ceiling. Looks sharpest with temporal upscale. 1.21.7-1.21.8."
 
 msgid "Ekran kartı, işlemci ve RAM'e göre başlangıç ayarı önerir. Yalnızca Uygula'ya basınca yazılır. Son kararı oyundaki F9 ölçümü verir."
 msgstr "Suggests starting settings based on your graphics card, CPU and RAM. They are written only when you press Apply. The in-game F9 measurement has the final say."
@@ -1176,6 +1185,9 @@ msgstr "The Java version is too old for this game or these mods. Clear the Java 
 msgid "Java ve oyun yolları. Değerler kurulumda otomatik yazılır. Yalnızca gerekirse değiştir."
 msgstr "Java and game paths. Values are filled in automatically during setup. Change them only if needed."
 
+msgid "Kalabalık sahnelerde mobların çizime hazırlanması birkaç işlemci çekirdeğine paylaştırılır. 2 çekirdekli işlemcilerde kendiliğinden kapalıdır."
+msgstr "In crowded scenes, preparing mobs for drawing is spread across several CPU cores. Turned off automatically on 2-core CPUs."
+
 msgid "Kalan modlar birbirine bağlı, ayrı ayrı denenemiyor."
 msgstr "The remaining mods depend on each other and cannot be tried separately."
 
@@ -1499,6 +1511,9 @@ msgstr "MineSkin API key (optional)"
 
 msgid "Mipmap LOD bias"
 msgstr "Mipmap LOD bias"
+
+msgid "Mob instancing"
+msgstr "Mob instancing"
 
 msgid "Mobil"
 msgstr "Mobile"
@@ -2861,6 +2876,9 @@ msgstr "Dual GPU: high performance"
 
 msgid "Çizici"
 msgstr "Renderer"
+
+msgid "Çok çekirdekli hazırlık"
+msgstr "Multi-core preparation"
 
 msgid "Çökme Doktoru"
 msgstr "Crash Doctor"

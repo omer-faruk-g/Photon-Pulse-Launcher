@@ -323,6 +323,8 @@ public final class HybridEngineClient implements ClientModInitializer {
             dirty |= def(p, "feature.beInstancing", "true");  // 7.5 kapali sandiklar tek cizimde (instanced)
             dirty |= def(p, "feature.itemClump", "true");     // 7.5 ayni yerde yigilmis esya/XP kure cizim siniri
             dirty |= def(p, "feature.mobLod", "true");        // 7.5 uzak moblarda zirh/eldeki esya/isim/golge
+            dirty |= def(p, "feature.mobInstancing", "true");   // 7.8 mob govdeleri GPU instancing
+            dirty |= def(p, "feature.parallelExtract", "true"); // 7.8 varlik durumlari birkac cekirdekte
             if (dirty) {
                 AtomicProps.store(cfg, p, "HybridEngine | targetFrameMs: LOD hedefi (ms; 0.28 = 3500 FPS, 6.94 = 144, 16.67 = 60)"
                         + " | feature.*: true/false | bg.ecoqos: oyun ondeyken EcoQoS + dusuk oncelik verilecek exe'ler"
@@ -341,7 +343,9 @@ public final class HybridEngineClient implements ClientModInitializer {
                         + " | texture.compress: auto = buyuk doku paketlerinde blok atlasi BC7 (VRAM 4'te 1), on = her zaman, off = hic"
                         + " | feature.beInstancing: kapali sandik/ender sandigi tek GPU cizimiyle (acilan sandik vanilla)"
                         + " | feature.itemClump: ayni blokta yigilmis yer esyasi ve XP kuresinden en cok birkac tanesi cizilir"
-                        + " | feature.mobLod: uzak moblarda zirh, eldeki esya, isim etiketi ve golge cizilmez (oyuncular haric)");
+                        + " | feature.mobLod: uzak moblarda zirh, eldeki esya, isim etiketi ve golge cizilmez (oyuncular haric)"
+                        + " | feature.mobInstancing: ayni model ve dokudaki mob govdeleri tek GPU cizimiyle (katmanlar vanilla)"
+                        + " | feature.parallelExtract: kalabalik sahnede vanilla mob render durumlari birkac cekirdekte hazirlanir");
             }
             hudDetailed = flag(p, "hud.detailed");
             GpuProfile.auto = !"off".equalsIgnoreCase(p.getProperty("gpu.profile", "auto").trim());
@@ -358,6 +362,8 @@ public final class HybridEngineClient implements ClientModInitializer {
             HybridFlags.beInstancing = flag(p, "feature.beInstancing");
             HybridFlags.itemClump = flag(p, "feature.itemClump");
             HybridFlags.mobLod = flag(p, "feature.mobLod");
+            HybridFlags.mobInstancing = flag(p, "feature.mobInstancing");
+            ParallelExtract.enabled = flag(p, "feature.parallelExtract");
             HybridFlags.farFlatLight = flag(p, "feature.farFlatLight");
             HybridFlags.hiz = flag(p, "feature.hiz");
             HybridFlags.farFlatTexture = flag(p, "feature.farFlatTexture");

@@ -3,6 +3,7 @@ package com.hybridengine.render.mixin;
 import com.hybridengine.FrameProfile;
 import com.hybridengine.HybridEngineClient;
 import com.hybridengine.PresentCap;
+import com.hybridengine.render.DynamicRes;
 import com.hybridengine.render.RenderScale;
 import com.hybridengine.render.WorldTarget;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
@@ -33,7 +34,8 @@ public abstract class GameRendererScaleMixin {
             return;
         }
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();  // henüz aktif değil: gerçek ana hedef
-        if (!WorldTarget.begin(main, RenderScale.percent)) {
+        DynamicRes.frame(Minecraft.getInstance(), RenderScale.percent);  // 7.8: yalnızca gerçek dünya kareleri
+        if (!WorldTarget.begin(main, RenderScale.effective())) {
             original.call(self, delta);
             if (FrameProfile.ON) FrameProfile.mark(FrameProfile.WORLD);
             return;

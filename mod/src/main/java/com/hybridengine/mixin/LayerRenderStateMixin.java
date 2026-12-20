@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class LayerRenderStateMixin {
     @ModifyVariable(method = "setFoilType", at = @At("HEAD"), argsOnly = true)
     private ItemStackRenderState.FoilType hybridengine$noFarGlint(ItemStackRenderState.FoilType type) {
-        return HybridFlags.farEntity ? ItemStackRenderState.FoilType.NONE : type;
+        return (HybridFlags.farEntity || com.hybridengine.ParallelExtract.workerFar()) ? ItemStackRenderState.FoilType.NONE : type;
     }
 }

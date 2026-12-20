@@ -19,6 +19,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(EntityRenderDispatcher.class)
 public abstract class EntityRenderDispatcherMixin {
+    /** 7.8 ParallelExtract: bu kare yardımcı thread'de hazırlanmış durum varsa vanilla çıkarım atlanır. */
+    @com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation(
+            method = "render(Lnet/minecraft/world/entity/Entity;DDDFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/client/renderer/entity/EntityRenderer;)V",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/EntityRenderer;createRenderState(Lnet/minecraft/world/entity/Entity;F)Lnet/minecraft/client/renderer/entity/state/EntityRenderState;"))
+    private net.minecraft.client.renderer.entity.state.EntityRenderState hybridengine$prepared(
+            net.minecraft.client.renderer.entity.EntityRenderer<?, ?> renderer, Entity entity, float partialTick,
+            com.llamalad7.mixinextras.injector.wrapoperation.Operation<net.minecraft.client.renderer.entity.state.EntityRenderState> original) {
+        net.minecraft.client.renderer.entity.state.EntityRenderState s = com.hybridengine.ParallelExtract.take(entity, renderer);
+        return s != null ? s : original.call(renderer, entity, partialTick);
+    }
+
     private static final double FAR_SQ = 32.0 * 32.0, FAR_PRESSURE_SQ = 12.0 * 12.0;
 
     @Inject(method = "render(Lnet/minecraft/world/entity/Entity;DDDFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",

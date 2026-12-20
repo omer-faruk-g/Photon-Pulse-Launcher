@@ -105,6 +105,7 @@ public final class RenderScale implements ClientModInitializer {
             long now = System.nanoTime();
             if (now >= nextLogNs) {
                 nextLogNs = now + 10_000_000_000L;
+                if (DynamicRes.enabled && mc.level != null) HybridEngineClient.LOG.info("7.8 dinamik cozunurluk {}", DynamicRes.status());
                 if (percent < 100 && mc.level != null && WorldTarget.srcW > 0) {
                     HybridEngineClient.LOG.info("6.4 | olcek %{} ({}x{} -> {}x{}) | CAS {} {} | temporal {} | CAS GPU {} ms | LOD bias {}",
                             percent, WorldTarget.srcW, WorldTarget.srcH, WorldTarget.dstW, WorldTarget.dstH,
@@ -117,11 +118,16 @@ public final class RenderScale implements ClientModInitializer {
                 skyOnly ? "AKTIF (dunya cizilmez)" : "kapali", ModpackLock.status());
     }
 
+    /** 7.8: bu karede kullanılan ölçek (dinamik çözünürlük açıksa elle seçilenin altına inebilir). */
+    public static int effective() {
+        return DynamicRes.effective(percent);
+    }
+
     /** Action bar satırı: "Ölçek %75 | CAS açık | LOD +0.5 | Modpack: kilitli 34/34". */
     public static String statusLine() {
         String b = autoBias ? "oto " + appliedBias : (bias == 0 ? "0" : "+" + bias);
         String up = temporal ? "Temporal" + (cas ? " + CAS" : "") : cas ? "CAS" : "Bilinear";
-        return "Ölçek %" + percent + (WorldTarget.unavailable() ? " (kullanılamıyor)" : "") + " | Büyütme " + up
+        return "Ölçek %" + percent + (DynamicRes.enabled ? " (dinamik: %" + effective() + ")" : "") + (WorldTarget.unavailable() ? " (kullanılamıyor)" : "") + " | Büyütme " + up
                 + " | LOD " + b + " | Modpack: " + ModpackLock.status();
     }
 
@@ -175,6 +181,18 @@ public final class RenderScale implements ClientModInitializer {
             sharpness = 0.6f;
         }
         setLodBias(p.getProperty("render.lodBias", "0"));
+        DynamicRes.enabled = "true".equalsIgnoreCase(p.getProperty("render.dynamic", "false").trim());
+        try {
+            DynamicRes.min = Math.max(MIN_SCALE, Math.min(MAX_SCALE, Integer.parseInt(p.getProperty("render.dynamicMin", "50").trim())));
+        } catch (NumberFormatException e) {
+            DynamicRes.min = 50;
+        }
+        String tgt = p.getProperty("render.dynamicTarget", "auto").trim();
+        try {
+            DynamicRes.targetFps = "auto".equalsIgnoreCase(tgt) ? 0 : Math.max(0, Math.min(1000, Integer.parseInt(tgt)));
+        } catch (NumberFormatException e) {
+            DynamicRes.targetFps = 0;
+        }
         disableStars = !"false".equalsIgnoreCase(p.getProperty("sky.disableStars", "true").trim());
         skyOnlyCfg = skyOnly = "true".equalsIgnoreCase(p.getProperty("benchmark.skyOnly", "false").trim());
         if (!Files.isRegularFile(file)) save();
@@ -216,12 +234,17 @@ public final class RenderScale implements ClientModInitializer {
         p.setProperty("render.upscale", temporal ? "temporal" : "cas");
         p.setProperty("render.casSharpness", Float.toString(sharpness));
         p.setProperty("render.lodBias", biasKey);
+        p.setProperty("render.dynamic", Boolean.toString(DynamicRes.enabled));
+        p.setProperty("render.dynamicMin", Integer.toString(DynamicRes.min));
+        p.setProperty("render.dynamicTarget", DynamicRes.targetFps > 0 ? Integer.toString(DynamicRes.targetFps) : "auto");
         p.setProperty("sky.disableStars", Boolean.toString(disableStars));
         p.setProperty("benchmark.skyOnly", Boolean.toString(skyOnlyCfg));
         try {
             AtomicProps.store(file, p, "HybridEngine 6.4 | render.scale: 5..100 (dunya; GUI hep %100) | render.cas: true/false"
                     + " | render.casSharpness: 0..1 | render.upscale: cas/temporal (7.5 TAAU, olcek < 100) | render.lodBias: 0..4/auto (auto: baski 0-3) | sky.disableStars: true/false"
-                    + " | benchmark.skyOnly: true/false (yalnizca tavan FPS testi; dunya cizilmez)");
+                    + " | benchmark.skyOnly: true/false (yalnizca tavan FPS testi; dunya cizilmez)"
+                    + " | render.dynamic: true/false (7.8 dinamik cozunurluk: olcek render.dynamicMin ile render.scale arasinda kare suresine gore)"
+                    + " | render.dynamicTarget: auto (FPS siniri ya da ekran Hz) veya FPS");
         } catch (Exception e) {
             HybridEngineClient.LOG.warn("render.properties yazilamadi: {}", e.toString());
         }

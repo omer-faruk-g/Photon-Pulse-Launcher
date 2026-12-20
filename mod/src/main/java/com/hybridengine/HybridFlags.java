@@ -30,6 +30,7 @@ public final class HybridFlags {
     public static boolean beInstancing = true;    // 7.5: kapalı sandıklar instanced (BeInstancer)
     public static boolean itemClump = true;       // 7.5: yığılmış yer eşyası / XP küresi çizim sınırı (ItemClump)
     public static boolean mobLod = true;          // 7.5: uzak mob zırh/eldeki eşya/isim/gölge (MobLod)
+    public static boolean mobInstancing = true;   // 7.8: mob gövdeleri model + doku başına tek instanced çizim (MobInstancer)
     /** 7.5 sayaçları (render thread): instanced çizilen sandık, yığından atlanan eşya, LOD'un kestiği mob. */
     public static int beInstanced, clumpSkipped, mobLodCut;
     /** 7.1.1: LOD'un en az bir parçasını kestiği oyuncu çizimi sayısı (render thread). */

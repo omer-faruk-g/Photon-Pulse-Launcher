@@ -15,6 +15,6 @@ public abstract class EquipmentLayerRendererMixin {
             method = "renderLayers(Lnet/minecraft/client/resources/model/EquipmentClientInfo$LayerType;Lnet/minecraft/resources/ResourceKey;Lnet/minecraft/client/model/Model;Lnet/minecraft/world/item/ItemStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/resources/ResourceLocation;)V",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;hasFoil()Z"))
     private boolean hybridengine$noFarArmorGlint(boolean foil) {
-        return foil && !HybridFlags.farEntity;
+        return foil && !HybridFlags.farEntity && !com.hybridengine.ParallelExtract.workerFar();
     }
 }

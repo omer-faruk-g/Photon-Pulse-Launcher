@@ -140,6 +140,7 @@ public final class CoreTest {
         fail += MusicLinkTest.run();  // v7.3 Müzik Merkezi köprüsü
         fail += HudLayoutTest.run();  // v7.4 genişletilmiş HUD
         fail += HorizonTest.run();  // 7.5 Uzak Ufuk
+        dynRes();  // 7.8 dinamik cozunurluk
         System.out.println("core: " + (fail == 0 ? "tum testler gecti" : "BASARISIZ") + " (" + fail + " hata)");
         System.exit(fail == 0 ? 0 : 1);
     
@@ -250,6 +251,89 @@ public final class CoreTest {
         for (int i = 0; i < 20; i++) allDrawn &= !tiny.over(ClumpCounter.cell(i, 0, 0, 1), 1);
         check(allDrawn, "yigin: tablo dolunca hicbir sey gizlenmez");
         check(ClumpCounter.cell(-1, 0, 0, 1) != ClumpCounter.cell(1, 0, 0, 1) && ClumpCounter.cell(0, -64, 0, 1) != ClumpCounter.cell(0, 64, 0, 1), "yigin: negatif koordinat");
+    }
+
+
+    // 7.8 dinamik cozunurluk karar mantigi. GPU darbogazi modeli: kare = 2 + 28 * (olcek/100)^2 ms.
+    private static double gpuFrame(DynResPolicy p) {
+        double s = p.scale() / 100.0;
+        return 2 + 28 * s * s;
+    }
+
+    private static void dynRes() {
+        DynResPolicy p = new DynResPolicy().configure(100, 50, 60);  // hedef 16.67 ms
+        p.reset();
+        long t = 0;
+        boolean changed = false;
+        for (int i = 0; i < 14; i++) changed |= p.frame(gpuFrame(p), t += 30);
+        check(!changed && p.scale() == 100, "dinres: ilk karelerde karar yok");
+        for (int i = 0; i < 400; i++) p.frame(gpuFrame(p), t += (long) gpuFrame(p));
+        double f = gpuFrame(p);
+        check(p.scale() < 100 && p.scale() >= 50 && f <= 16.67 * 1.05 && p.reverts <= 1,
+                "dinres: GPU darbogazinda hedefe iner (" + p.scale() + ", " + String.format("%.1f", f) + " ms)");
+        int settled = p.scale(), drops = p.drops, rises = p.rises;
+        for (int i = 0; i < 2000; i++) p.frame(gpuFrame(p), t += (long) gpuFrame(p));
+        check(Math.abs(p.scale() - settled) <= DynResPolicy.STEP && p.drops - drops <= 1 && p.rises - rises <= 1,
+                "dinres: oturunca salinmaz (" + settled + " -> " + p.scale() + ")");
+        // Hafif sahne: 1.5 sn'de bir +5, sonunda tavan
+        long start = t;
+        for (int i = 0; i < 100; i++) p.frame(6, t += 6);
+        check(p.scale() <= settled + 5, "dinres: yukselis yavas (" + p.scale() + ")");
+        while (t - start < 30_000) p.frame(6, t += 6);
+        check(p.scale() == 100, "dinres: hafif sahnede tavana doner (" + p.scale() + ")");
+        // CPU darbogazi: kare 30 ms, olcekten bagimsiz -> deneme geri alinir, sonra engellenir
+        DynResPolicy c = new DynResPolicy().configure(100, 50, 60);
+        c.reset();
+        t = 0;
+        for (int i = 0; i < 60; i++) c.frame(30, t += 30);  // 1.8 sn
+        check(c.scale() == 100 && c.reverts == 1 && c.cpuBound(t), "dinres: CPU darbogazinda deneme geri alinir");
+        long cpuStart = t;
+        int lowFrames = 0, frames = 0;
+        while (t - cpuStart < 60_000) {
+            c.frame(30, t += 30);
+            frames++;
+            if (c.scale() < 100) lowFrames++;
+        }
+        check(lowFrames * 20 < frames, "dinres: CPU darbogazinda zamanin %95+'i tam cozunurluk (" + lowFrames + "/" + frames + ")");
+        // Tavan elle secilen olcek
+        DynResPolicy m = new DynResPolicy().configure(80, 50, 60);
+        m.reset();
+        check(m.scale() == 80, "dinres: tavan render.scale");
+        t = 0;
+        for (int i = 0; i < 3000; i++) m.frame(8, t += 8);
+        check(m.scale() == 80, "dinres: tavanin ustune cikmaz");
+        // Taban
+        DynResPolicy h = new DynResPolicy().configure(100, 50, 60);
+        h.reset();
+        t = 0;
+        for (int i = 0; i < 3000; i++) h.frame(60 * (h.scale() / 100.0) * (h.scale() / 100.0) + 40, t += 50);
+        check(h.scale() == 50, "dinres: taban %50 asilmaz (" + h.scale() + ")");
+        check(!h.frame(0, t) && !h.frame(5000, t), "dinres: gecersiz kare suresi yok sayilir");
+        // VSync / FPS siniri: kare suresi hedefe sabit (bekleme dahil). Is yuku 0.5 + 14 * s^2 ms (s=1'de 14.5 < 16.67).
+        DynResPolicy v = new DynResPolicy().configure(100, 50, 60);
+        v.reset();
+        t = 0;
+        for (int i = 0; i < 400; i++) v.frame(gpuFrame(v), t += 30);  // agir sahne: olcek duser
+        int heavy = v.scale();
+        int vs = 0;
+        for (int i = 0; i < 4000; i++) {  // sahne hafifledi ama vsync 16.67'ye kilitli
+            double work = 0.5 + 14 * (v.scale() / 100.0) * (v.scale() / 100.0);
+            v.frame(Math.max(16.67, work), t += 17);
+        }
+        check(heavy < 100 && v.scale() == 100, "dinres: vsync altinda yukari deneme tavana dondurur (" + heavy + " -> " + v.scale() + ")");
+        // VSync, sinirda agir sahne: yukari deneme hedefi kacirinca geri alinir
+        DynResPolicy w = new DynResPolicy().configure(100, 50, 60);
+        w.reset();
+        t = 0;
+        int above = 0;
+        for (int i = 0; i < 6000; i++) {  // is = 16 ms @%80, %85'te 18 ms
+            double s2 = (w.scale() / 100.0) * (w.scale() / 100.0);
+            double work = 25 * s2;
+            double fr = work <= 16.67 ? 16.67 : 33.3;  // kacan vsync = iki kat
+            w.frame(fr, t += (long) fr);
+            if (i > 1000 && fr > 17) above++;
+        }
+        check(above * 10 < 5000, "dinres: vsync sinirinda kacan kare orani dusuk (" + above + "/5000, olcek " + w.scale() + ")");
     }
 
     private static int clamp(int v) {

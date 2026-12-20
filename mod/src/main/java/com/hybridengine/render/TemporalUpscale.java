@@ -63,7 +63,7 @@ public final class TemporalUpscale {
 
     /** Ayar + ölçek + kurulum: bu karede temporal yol mu? */
     public static boolean wanted() {
-        return RenderScale.temporal && RenderScale.percent < 100 && state >= 0 && !WorldTarget.unavailable();
+        return RenderScale.temporal && RenderScale.effective() < 100 && state >= 0 && !WorldTarget.unavailable();
     }
 
     /**
@@ -93,7 +93,7 @@ public final class TemporalUpscale {
     /** Blok atlası için ek mip bias'ı: log2(ölçek), yalnızca temporal etkinken (ör. %50 -> -1). */
     public static float mipBias() {
         if (!wanted()) return 0f;
-        return (float) Math.max(-2.0, Math.log(RenderScale.percent / 100.0) / Math.log(2.0));
+        return (float) Math.max(-2.0, Math.log(RenderScale.effective() / 100.0) / Math.log(2.0));
     }
 
     /**

@@ -63,6 +63,14 @@ void page_perf(App& a) {
     if (commit) commit_prop(a, r, a.render_path(), "render.scale", std::to_string(scale));
     hint(T("Düşük ölçek yalnızca GPU darboğazında kare süresini kısaltır. 1.21.7-1.21.8'de F6 hazır basamaklar arasında geçer. 26.4'te değişiklik oyun yeniden açılınca geçerli olur."));
 
+    // 7.8: render.dynamic (mod: render/DynamicRes + core DynResPolicy). Varsayılan kapalı; tavan yukarıdaki ölçek.
+    bool dyn = r.get("render.dynamic", "false") == "true";
+    row(T("Dinamik çözünürlük"));
+    if (ImGui::Checkbox("##dinamik", &dyn)) commit_prop(a, r, a.render_path(), "render.dynamic", dyn ? "true" : "false");
+    ImGui::SameLine();
+    ImGui::TextDisabled("%s", dyn ? T("Açık") : T("Kapalı"));
+    hint(T("Ekran kartı yetişemediğinde dünya çözünürlüğü kendiliğinden %50'ye kadar düşer, rahatlayınca geri yükselir. Hedef FPS sınırın ya da ekran yenileme hızın. Darboğaz işlemcideyse çözünürlüğe dokunulmaz. Yukarıdaki ölçek tavandır. Temporal upscale ile en net sonucu verir. 1.21.7-1.21.8."));
+
     bool cas = r.get("render.cas", "true") != "false";
     row(T("CAS keskinleştirme"));
     if (ImGui::Checkbox("##cas", &cas)) commit_prop(a, r, a.render_path(), "render.cas", cas ? "true" : "false");
@@ -162,6 +170,7 @@ void page_perf(App& a) {
     card_end();
 
     // 7.5 (mod varsayılanları HybridEngineClient ile aynı: texture.compress=auto, feature.beInstancing/itemClump/mobLod=true).
+    // 7.8: feature.mobInstancing / feature.parallelExtract (varsayılan true).
     card_begin("##fps75", T("Ek FPS kazançları"),
                T("Görüntüyü bozmadan çizim işini azaltan HybridEngine özellikleri. Değişiklik oyun yeniden açılınca geçerli olur."));
     static const char* tcVals[] = {"auto", "on", "off"};
@@ -179,6 +188,8 @@ void page_perf(App& a) {
         {"feature.beInstancing", "##bei", T("Sandık instancing"), T("Kapalı sandık ve ender sandıkları tek GPU çizimiyle çizilir. Çok sandıklı depolarda büyük fark yapar. Açılan sandık normal çizilir.")},
         {"feature.itemClump", "##clump", T("Eşya yığını sınırı"), T("Aynı blokta yığılmış yer eşyası ve XP kürelerinden yalnızca birkaçı çizilir. Mob çiftliklerinde fark yapar.")},
         {"feature.mobLod", "##moblod", T("Uzak mob ayrıntısı"), T("32 bloktan uzak moblarda zırh ve eldeki eşya, 48 bloktan uzakta isim etiketi çizilmez. Oyunculara dokunulmaz.")},
+        {"feature.mobInstancing", "##mobinst", T("Mob instancing"), T("Aynı türdeki mobların gövdeleri tek GPU çizimiyle çizilir. Mob çiftliklerinde ve kalabalık köylerde büyük fark yapar. Zırh, eşya ve diğer katmanlar normal çizilir.")},
+        {"feature.parallelExtract", "##paralel", T("Çok çekirdekli hazırlık"), T("Kalabalık sahnelerde mobların çizime hazırlanması birkaç işlemci çekirdeğine paylaştırılır. 2 çekirdekli işlemcilerde kendiliğinden kapalıdır.")},
     };
     for (const Flag& f : flags) {
         bool on = e.get(f.key, "true") != "false";
