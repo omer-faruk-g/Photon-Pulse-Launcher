@@ -48,6 +48,9 @@ msgstr ""
 msgid "%s modunu Modrinth'ten kur"
 msgstr ""
 
+msgid "%s turda bulundu. Bu modu kapatırsan diğer modların hepsi yerine geri konur."
+msgstr ""
+
 msgid "(tümleşik GPU)"
 msgstr ""
 
@@ -127,6 +130,9 @@ msgid "Adres (ör. play.ornek.net)"
 msgstr ""
 
 msgid "Adres ile katıl"
+msgstr ""
+
+msgid "Adres:"
 msgstr ""
 
 msgid "Adresi Kopyala"
@@ -216,6 +222,15 @@ msgstr ""
 msgid "Aurora"
 msgstr ""
 
+msgid "Avı başlat"
+msgstr ""
+
+msgid "Avı durdur"
+msgstr ""
+
+msgid "Avı durdur (tüm modları geri koy)"
+msgstr ""
+
 msgid "Ayar dosyası: "
 msgstr ""
 
@@ -226,6 +241,9 @@ msgid "Ayarların ve kategorilerin aynen korundu. Açık krem tema kaldırıldı
 msgstr ""
 
 msgid "Aynı blokta yığılmış yer eşyası ve XP kürelerinden yalnızca birkaçı çizilir. Mob çiftliklerinde fark yapar."
+msgstr ""
+
+msgid "Aynı ekran kartıyla ölçen oyuncuların medyanı. Oyun tarzına ve ayarlara göre değişir."
 msgstr ""
 
 msgid "Aynı mod birden fazla kez yüklü."
@@ -285,6 +303,9 @@ msgstr ""
 msgid "Başka launcher'dan taşı (Prism, CurseForge, Modrinth App, resmi)"
 msgstr ""
 
+msgid "Başkaları bu paketi kurmadan önce kendi ekran kartında kaç FPS alacağını görsün. Paylaşılan: paket, ekran kartı adı, sürüm ve FPS."
+msgstr ""
+
 msgid "Başla"
 msgstr ""
 
@@ -324,6 +345,9 @@ msgstr ""
 msgid "Bilgisayarını tanıyalım"
 msgstr ""
 
+msgid "Bilinmeyen bir modla gelen olursa oyunda sana tek soru sorulur: Hile mi? HİLE dersen mod damgalanır ve oyuncu yasaklanır, DEĞİL dersen bir daha sorulmaz. Kararlar: /pplfp liste, geri almak: /pplfp sil ve /pardon."
+msgstr ""
+
 msgid "Bir istasyon seç ya da yerel klasör ekle"
 msgstr ""
 
@@ -357,6 +381,9 @@ msgstr ""
 msgid "Bu bilgisayarda başka launcher kurulumu bulunamadı. Prism'den .zip, CurseForge'dan .zip ya da Modrinth'ten .mrpack dışa aktarıp buraya sürükleyebilirsin."
 msgstr ""
 
+msgid "Bu bilgisayarın yerel ağ adresi bulunamadı. Wi-Fi ya da kabloyla bir ağa bağlı olmalısın."
+msgstr ""
+
 msgid "Bu derlemede Discord uygulama kimliği yok (resmi PPL derlemelerinde var)."
 msgstr ""
 
@@ -364,6 +391,12 @@ msgid "Bu derlemede PPL'in Microsoft uygulama kimliği yok. Resmi PPL derlemeler
 msgstr ""
 
 msgid "Bu dosyalar Modrinth'te doğrulanamadığı için güvenlik gereği pakete eklenmedi. Paketi kuranlarda bu modlar olmayacak."
+msgstr ""
+
+msgid "Bu dünyanın bilgisayardaki eski hâli yedeklendi (photonpulse/backups) ve .ppl_trash klasörüne taşındı."
+msgstr ""
+
+msgid "Bu dünyayı aynı Wi-Fi üzerinden telefondaki PPL'e gönder, orada kaldığın yerden devam et."
 msgstr ""
 
 msgid "Bu filtreye uyan paket yok."
@@ -403,6 +436,15 @@ msgid "Bu mod senin mod klasöründe değil (modpack ya da profil modu)."
 msgstr ""
 
 msgid "Bu modlar .disabled_by_ppl klasöründe, oyuna eklenmez. Sorun çözüldüyse geri al."
+msgstr ""
+
+msgid "Bu modu kapat, diğerlerini geri koy"
+msgstr ""
+
+msgid "Bu paketle bu bilgisayarda aldığın son F9 ölçümü."
+msgstr ""
+
+msgid "Bu pakette başka kartların ölçümü, ikinizin de ölçüldüğü diğer paketlerdeki farka göre ölçeklendi. Kaba tahmindir."
 msgstr ""
 
 msgid "Bu profil (1.21.7) yalnızca OpenGL ile çalışır."
@@ -606,10 +648,25 @@ msgstr ""
 msgid "Dünya .ppl_trash klasörüne taşınacak (geri alınabilir). Emin misin?"
 msgstr ""
 
+msgid "Dünya Devri"
+msgstr ""
+
+msgid "Dünya bu bilgisayara geldi. Kaldığın yerden devam edebilirsin."
+msgstr ""
+
+msgid "Dünya hazırlanıyor..."
+msgstr ""
+
 msgid "Dünya internete açık"
 msgstr ""
 
 msgid "Dünya sahibinin oyunu konukların hızını, uçmasını ve vuruş menzilini hafifçe denetler. İhlalde oyuncu geri çekilir, tekrarlarsa atılır."
+msgstr ""
+
+msgid "Dünya telefona gönderildi. Telefonda kaldığın yerden devam edebilirsin."
+msgstr ""
+
+msgid "Dünya telefona hazırlanıyor"
 msgstr ""
 
 msgid "Dünya yedekleniyor"
@@ -747,6 +804,9 @@ msgstr ""
 msgid "Evet"
 msgstr ""
 
+msgid "Evet, sorun yine oldu"
+msgstr ""
+
 msgid "Evet, taşı"
 msgstr ""
 
@@ -754,6 +814,9 @@ msgid "Eşya yığını sınırı"
 msgstr ""
 
 msgid "FPS Sayacı"
+msgstr ""
+
+msgid "FPS'ini paylaş"
 msgstr ""
 
 msgid "Fabric"
@@ -936,6 +999,9 @@ msgstr ""
 msgid "Hayır"
 msgstr ""
 
+msgid "Hayır, sorun olmadı"
+msgstr ""
+
 msgid "Hazır bir kategori seç. Seçimin yalnızca hangi kategorinin etkin olacağını belirler, hiçbir şey silinmez."
 msgstr ""
 
@@ -964,6 +1030,9 @@ msgid "Henüz favori sunucu yok."
 msgstr ""
 
 msgid "Henüz yedek yok."
+msgstr ""
+
+msgid "Hepsini geri koy"
 msgstr ""
 
 msgid "Her kategori kendi sürümünü, belleğini ve HUD seçimlerini saklar. Daha sonra Ana Ekran'daki kategori çubuğundan değiştirebilirsin."
@@ -1029,6 +1098,9 @@ msgstr ""
 msgid "Hibrit Vulkan: tam blok yüzlerini kendi Vulkan çizicimiz çizer (GPU'da eleme, tek dolaylı çizim), geri kalanını Sodium. Deneysel. Hata olursa oyun kendiliğinden OpenGL'e döner, çökme sonrası açılış güvenli kipte olur."
 msgstr ""
 
+msgid "Hile damgası: her modun içeriğinden bir parmak izi çıkar. Adı, kimliği ya da dosya adı değiştirilmiş bir hile de damgasından tanınır ve konuk bu dünyadan doğrudan yasaklanır."
+msgstr ""
+
 msgid "Hoş geldin. Önce görünümü seçelim"
 msgstr ""
 
@@ -1074,7 +1146,13 @@ msgstr ""
 msgid "Java ve oyun yolları. Değerler kurulumda otomatik yazılır. Yalnızca gerekirse değiştir."
 msgstr ""
 
+msgid "Kalan modlar birbirine bağlı, ayrı ayrı denenemiyor."
+msgstr ""
+
 msgid "Kaldır"
+msgstr ""
+
+msgid "Kaldığın yerden telefonda devam et"
 msgstr ""
 
 msgid "Kalıcı olarak sil"
@@ -1173,6 +1251,9 @@ msgstr ""
 msgid "Kategori ekle"
 msgstr ""
 
+msgid "Kategori modpack'i, Java, bellek ayarı ya da ekran kartı sürücüsü kaynaklı olabilir. Modların hepsi geri konur."
+msgstr ""
+
 msgid "Kategori:"
 msgstr ""
 
@@ -1222,6 +1303,9 @@ msgid "Klasör"
 msgstr ""
 
 msgid "Klasör ya da dosya yolu"
+msgstr ""
+
+msgid "Klasör:"
 msgstr ""
 
 msgid "Klasörde göster"
@@ -1389,6 +1473,18 @@ msgstr ""
 msgid "Mod"
 msgstr ""
 
+msgid "Mod Avcısı"
+msgstr ""
+
+msgid "Mod Avcısı ile çökerteni bul"
+msgstr ""
+
+msgid "Mod Avcısı çalışıyor"
+msgstr ""
+
+msgid "Mod Avcısı: sonuç"
+msgstr ""
+
 msgid "Mod FPS Analizi"
 msgstr ""
 
@@ -1512,6 +1608,9 @@ msgstr ""
 msgid "OYNA'dan önce mod klasöründeki jar'lar Modrinth'te SHA-512 ile aranır. Bulunamayan mod için VirusTotal kendi tarayıcında açılır. API anahtarı ya da ara sunucu kullanılmaz."
 msgstr ""
 
+msgid "OYNA'ya bas ve sorunu tekrar dene. Oyun çökerse sonraki tur kendiliğinden başlar. Kapatılan modlar .ppl_mod_hunt klasöründe bekler."
+msgstr ""
+
 msgid "OYNA'ya basınca otomatik doğrulanır ve onarılır. Fazla jar'lar silinmez: mods/.hybrid_disabled/"
 msgstr ""
 
@@ -1632,7 +1731,13 @@ msgstr ""
 msgid "Oyun çökerken %s modu iş başındaydı. En olası neden bu mod."
 msgstr ""
 
+msgid "Oyun çökmeden kapandı. Sorun bu turda yine oldu mu?"
+msgstr ""
+
 msgid "Oyun çöktü. Olası neden:"
+msgstr ""
+
+msgid "Oyun çöküyor ya da bozuk görünüyor ama hangi mod olduğunu bilmiyor musun? Mod Avcısı modlarını yarı yarıya kapatıp oyunu kendisi yeniden açar. Her turda sorunu tekrar dene, birkaç turda suçlu bulunur. Av bitince her mod yerine geri konur."
 msgstr ""
 
 msgid "Oyun çözünürlüğü"
@@ -1746,6 +1851,9 @@ msgstr ""
 msgid "Paylaşılan dünya yok"
 msgstr ""
 
+msgid "Paylaşıldı"
+msgstr ""
+
 msgid "Paylaşımı Durdur"
 msgstr ""
 
@@ -1804,6 +1912,9 @@ msgid "Profil"
 msgstr ""
 
 msgid "PvP"
+msgstr ""
+
+msgid "QR okunmazsa telefonda elle yaz:"
 msgstr ""
 
 msgid "Quilt"
@@ -1879,6 +1990,12 @@ msgid "Sağ üst"
 msgstr ""
 
 msgid "Sağa taşı"
+msgstr ""
+
+msgid "Senin GPU'nda:"
+msgstr ""
+
+msgid "Senin ölçümün:"
 msgstr ""
 
 msgid "Ses %d%%"
@@ -1971,6 +2088,15 @@ msgstr ""
 msgid "Sonuç yok."
 msgstr ""
 
+msgid "Sorun bazen oluyor olabilir. Modların hepsi geri konur, istersen avı yeniden başlat."
+msgstr ""
+
+msgid "Sorun her turda aynı şekilde tekrarlanmadı, kesin suçlu bulunamadı."
+msgstr ""
+
+msgid "Sorun senin eklediğin modlarda değil: hiç mod yokken de oldu."
+msgstr ""
+
 msgid "Sorunlu mod dosyası:"
 msgstr ""
 
@@ -2058,7 +2184,16 @@ msgstr ""
 msgid "Survival"
 msgstr ""
 
+msgid "Suçlu bulundu: %s"
+msgstr ""
+
+msgid "Suçlu mod kesin değil. Mod Avcısı modlarını yarı yarıya kapatıp oyunu kendisi yeniden açar ve birkaç turda çökerten modu bulur. Av bitince her mod yerine geri konur."
+msgstr ""
+
 msgid "Synthwave"
+msgstr ""
+
+msgid "Süre doldu. Yeniden başlat."
 msgstr ""
 
 msgid "Sürükle: döndür"
@@ -2068,6 +2203,9 @@ msgid "Sürüm"
 msgstr ""
 
 msgid "Sürüm seçimi"
+msgstr ""
+
+msgid "Sürüm:"
 msgstr ""
 
 msgid "Sürümü modlara göre seç"
@@ -2142,6 +2280,24 @@ msgstr ""
 msgid "Tekrar: liste"
 msgstr ""
 
+msgid "Telefona gönder"
+msgstr ""
+
+msgid "Telefonda PPL'i aç, ana ekranda Dünya Devri > Bilgisayardan al'a dokun ve bu kodu okut. Telefon ve bilgisayar aynı Wi-Fi'da olmalı."
+msgstr ""
+
+msgid "Telefonda PPL'i aç, ana ekranda Dünya Devri'ne gir, dünyanın yanındaki PC'ye gönder'e dokun ve bu kodu okut. Telefon ve bilgisayar aynı Wi-Fi'da olmalı."
+msgstr ""
+
+msgid "Telefonda oynadığın dünyayı aynı Wi-Fi üzerinden bu bilgisayara al. Aynı dünya burada da varsa eski hâli önce yedeklenir."
+msgstr ""
+
+msgid "Telefondaki dünyayı bu bilgisayara al"
+msgstr ""
+
+msgid "Telefondan al"
+msgstr ""
+
 msgid "Telif sorumluluğu: Çalınan müziklerin hakları sahiplerine aittir. Bu müzikleri video, canlı yayın ya da kayıtlarda kullanmanın tüm sorumluluğu kullanıcıya aittir. Photon Pulse Launcher (PPL) bu kullanımdan sorumlu değildir."
 msgstr ""
 
@@ -2161,6 +2317,9 @@ msgid "Toplam bellek okunamadı. Güvenli varsayılan:"
 msgstr ""
 
 msgid "Topluluk paketleri. Katalog yalnızca hafif bir liste tutar, modlar doğrudan Modrinth'ten iner ve SHA-512 + SHA-256 ile doğrulanır."
+msgstr ""
+
+msgid "Tur %d / en çok %d. Şüpheli mod: %d, bu turda açık: %d."
 msgstr ""
 
 msgid "Tuş"
@@ -2320,6 +2479,9 @@ msgid "Windows Defender motorunu da kullan"
 msgstr ""
 
 msgid "Windows Defender taraması sürüyor"
+msgstr ""
+
+msgid "Windows güvenlik duvarı sorarsa Özel ağlarda izin ver. Kod 15 dakika ve tek aktarım için geçerli."
 msgstr ""
 
 msgid "Windows: komutlar medya tuşlarıyla gider (Spotify, Chrome, Edge, Firefox). Şarkı adı Spotify penceresinden ya da açık YouTube sekmesinin başlığından okunur. Ses düğmeleri sistem sesini değiştirir."
@@ -2538,6 +2700,9 @@ msgstr ""
 msgid "isteğe bağlı, tek satır"
 msgstr ""
 
+msgid "kişi ölçtü"
+msgstr ""
+
 msgid "kullanılamadı"
 msgstr ""
 
@@ -2581,6 +2746,9 @@ msgid "sürüm otomatik"
 msgstr ""
 
 msgid "sürüyor"
+msgstr ""
+
+msgid "tahmin"
 msgstr ""
 
 msgid "tarandı"
@@ -2812,6 +2980,9 @@ msgid "Şu an çalıyor kutusu"
 msgstr ""
 
 msgid "ŞÜPHELİ"
+msgstr ""
+
+msgid "Şüpheliler: %s"
 msgstr ""
 
 msgid "şüpheli"

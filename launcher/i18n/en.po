@@ -48,6 +48,9 @@ msgstr "The %s mod failed while being added to the game (mixin error). It may be
 msgid "%s modunu Modrinth'ten kur"
 msgstr "Install the %s mod from Modrinth"
 
+msgid "%s turda bulundu. Bu modu kapatırsan diğer modların hepsi yerine geri konur."
+msgstr "Found in %s rounds. If you disable this mod, all the other mods are put back."
+
 msgid "(tümleşik GPU)"
 msgstr "(integrated GPU)"
 
@@ -128,6 +131,9 @@ msgstr "Address (e.g. play.example.net)"
 
 msgid "Adres ile katıl"
 msgstr "Join by address"
+
+msgid "Adres:"
+msgstr "Address:"
 
 msgid "Adresi Kopyala"
 msgstr "Copy Address"
@@ -216,6 +222,15 @@ msgstr "Skip"
 msgid "Aurora"
 msgstr "Aurora"
 
+msgid "Avı başlat"
+msgstr "Start the hunt"
+
+msgid "Avı durdur"
+msgstr "Stop the hunt"
+
+msgid "Avı durdur (tüm modları geri koy)"
+msgstr "Stop the hunt (put all mods back)"
+
 msgid "Ayar dosyası: "
 msgstr "Settings file: "
 
@@ -227,6 +242,9 @@ msgstr "Your settings and categories were kept as they were. The light cream the
 
 msgid "Aynı blokta yığılmış yer eşyası ve XP kürelerinden yalnızca birkaçı çizilir. Mob çiftliklerinde fark yapar."
 msgstr "Only a few of the dropped items and XP orbs piled in the same block are drawn. Makes a difference at mob farms."
+
+msgid "Aynı ekran kartıyla ölçen oyuncuların medyanı. Oyun tarzına ve ayarlara göre değişir."
+msgstr "Median of players who measured with the same graphics card. Varies with play style and settings."
 
 msgid "Aynı mod birden fazla kez yüklü."
 msgstr "The same mod is installed more than once."
@@ -285,6 +303,9 @@ msgstr "Move from another launcher"
 msgid "Başka launcher'dan taşı (Prism, CurseForge, Modrinth App, resmi)"
 msgstr "Move from another launcher (Prism, CurseForge, Modrinth App, official)"
 
+msgid "Başkaları bu paketi kurmadan önce kendi ekran kartında kaç FPS alacağını görsün. Paylaşılan: paket, ekran kartı adı, sürüm ve FPS."
+msgstr "Let others see how many FPS they will get on their graphics card before installing this pack. Shared: pack, graphics card name, version and FPS."
+
 msgid "Başla"
 msgstr "Start"
 
@@ -324,6 +345,9 @@ msgstr "PNG from your computer (or drag and drop onto the window)"
 msgid "Bilgisayarını tanıyalım"
 msgstr "Let's get to know your computer"
 
+msgid "Bilinmeyen bir modla gelen olursa oyunda sana tek soru sorulur: Hile mi? HİLE dersen mod damgalanır ve oyuncu yasaklanır, DEĞİL dersen bir daha sorulmaz. Kararlar: /pplfp liste, geri almak: /pplfp sil ve /pardon."
+msgstr "If someone joins with an unknown mod, you get one question in game: Cheat? Answer CHEAT and the mod is stamped and the player is banned, answer NOT and you are never asked again. Decisions: /pplfp liste, undo: /pplfp sil and /pardon."
+
 msgid "Bir istasyon seç ya da yerel klasör ekle"
 msgstr "Pick a station or add a local folder"
 
@@ -357,6 +381,9 @@ msgstr "No open LAN world was found on this computer."
 msgid "Bu bilgisayarda başka launcher kurulumu bulunamadı. Prism'den .zip, CurseForge'dan .zip ya da Modrinth'ten .mrpack dışa aktarıp buraya sürükleyebilirsin."
 msgstr "No other launcher installation was found on this computer. You can export a .zip from Prism, a .zip from CurseForge or a .mrpack from Modrinth and drag it here."
 
+msgid "Bu bilgisayarın yerel ağ adresi bulunamadı. Wi-Fi ya da kabloyla bir ağa bağlı olmalısın."
+msgstr "This computer's local network address was not found. You must be connected to a network over Wi-Fi or cable."
+
 msgid "Bu derlemede Discord uygulama kimliği yok (resmi PPL derlemelerinde var)."
 msgstr "This build has no Discord application ID (official PPL builds have one)."
 
@@ -365,6 +392,12 @@ msgstr "This build has no PPL Microsoft application ID. In official PPL builds M
 
 msgid "Bu dosyalar Modrinth'te doğrulanamadığı için güvenlik gereği pakete eklenmedi. Paketi kuranlarda bu modlar olmayacak."
 msgstr "These files could not be verified on Modrinth, so for safety they were not added to the pack. People installing the pack will not have these mods."
+
+msgid "Bu dünyanın bilgisayardaki eski hâli yedeklendi (photonpulse/backups) ve .ppl_trash klasörüne taşındı."
+msgstr "The old copy of this world on the PC was backed up (photonpulse/backups) and moved to the .ppl_trash folder."
+
+msgid "Bu dünyayı aynı Wi-Fi üzerinden telefondaki PPL'e gönder, orada kaldığın yerden devam et."
+msgstr "Send this world to PPL on your phone over the same Wi-Fi and continue where you left off."
 
 msgid "Bu filtreye uyan paket yok."
 msgstr "No pack matches this filter."
@@ -404,6 +437,15 @@ msgstr "This mod is not in your mods folder (modpack or profile mod)."
 
 msgid "Bu modlar .disabled_by_ppl klasöründe, oyuna eklenmez. Sorun çözüldüyse geri al."
 msgstr "These mods are in the .disabled_by_ppl folder and are not added to the game. Restore them if the problem is solved."
+
+msgid "Bu modu kapat, diğerlerini geri koy"
+msgstr "Disable this mod, put the others back"
+
+msgid "Bu paketle bu bilgisayarda aldığın son F9 ölçümü."
+msgstr "Your latest F9 measurement with this pack on this computer."
+
+msgid "Bu pakette başka kartların ölçümü, ikinizin de ölçüldüğü diğer paketlerdeki farka göre ölçeklendi. Kaba tahmindir."
+msgstr "Other cards' results on this pack, scaled by the difference on other packs where both were measured. A rough estimate."
 
 msgid "Bu profil (1.21.7) yalnızca OpenGL ile çalışır."
 msgstr "This profile (1.21.7) only works with OpenGL."
@@ -606,11 +648,26 @@ msgstr "World"
 msgid "Dünya .ppl_trash klasörüne taşınacak (geri alınabilir). Emin misin?"
 msgstr "The world will be moved to the .ppl_trash folder (can be undone). Are you sure?"
 
+msgid "Dünya Devri"
+msgstr "World Handoff"
+
+msgid "Dünya bu bilgisayara geldi. Kaldığın yerden devam edebilirsin."
+msgstr "The world arrived on this computer. You can continue where you left off."
+
+msgid "Dünya hazırlanıyor..."
+msgstr "Preparing the world..."
+
 msgid "Dünya internete açık"
 msgstr "World is open to the internet"
 
 msgid "Dünya sahibinin oyunu konukların hızını, uçmasını ve vuruş menzilini hafifçe denetler. İhlalde oyuncu geri çekilir, tekrarlarsa atılır."
 msgstr "The world owner's game lightly checks guests' speed, flying and hit reach. On a violation the player is pulled back, and kicked if it repeats."
+
+msgid "Dünya telefona gönderildi. Telefonda kaldığın yerden devam edebilirsin."
+msgstr "The world was sent to the phone. You can continue on the phone where you left off."
+
+msgid "Dünya telefona hazırlanıyor"
+msgstr "Preparing the world for the phone"
 
 msgid "Dünya yedekleniyor"
 msgstr "Backing up world"
@@ -747,6 +804,9 @@ msgstr "The active account opens with PLAY. For password and Mail accounts the p
 msgid "Evet"
 msgstr "Yes"
 
+msgid "Evet, sorun yine oldu"
+msgstr "Yes, the problem happened again"
+
 msgid "Evet, taşı"
 msgstr "Yes, move it"
 
@@ -755,6 +815,9 @@ msgstr "Item pile limit"
 
 msgid "FPS Sayacı"
 msgstr "FPS Counter"
+
+msgid "FPS'ini paylaş"
+msgstr "Share your FPS"
 
 msgid "Fabric"
 msgstr "Fabric"
@@ -936,6 +999,9 @@ msgstr "Survival"
 msgid "Hayır"
 msgstr "No"
 
+msgid "Hayır, sorun olmadı"
+msgstr "No, no problem"
+
 msgid "Hazır bir kategori seç. Seçimin yalnızca hangi kategorinin etkin olacağını belirler, hiçbir şey silinmez."
 msgstr "Pick a ready-made category. Your choice only decides which category is active, nothing is deleted."
 
@@ -965,6 +1031,9 @@ msgstr "No favorite servers yet."
 
 msgid "Henüz yedek yok."
 msgstr "No backups yet."
+
+msgid "Hepsini geri koy"
+msgstr "Put them all back"
 
 msgid "Her kategori kendi sürümünü, belleğini ve HUD seçimlerini saklar. Daha sonra Ana Ekran'daki kategori çubuğundan değiştirebilirsin."
 msgstr "Each category keeps its own version, memory and HUD choices. You can change it later from the category bar on the Home screen."
@@ -1029,6 +1098,9 @@ msgstr "Hybrid Vulkan probe:"
 msgid "Hibrit Vulkan: tam blok yüzlerini kendi Vulkan çizicimiz çizer (GPU'da eleme, tek dolaylı çizim), geri kalanını Sodium. Deneysel. Hata olursa oyun kendiliğinden OpenGL'e döner, çökme sonrası açılış güvenli kipte olur."
 msgstr "Hybrid Vulkan: our own Vulkan renderer draws full block faces (GPU culling, a single indirect draw), Sodium draws the rest. Experimental. If something goes wrong the game falls back to OpenGL by itself, and after a crash the next start is in safe mode."
 
+msgid "Hile damgası: her modun içeriğinden bir parmak izi çıkar. Adı, kimliği ya da dosya adı değiştirilmiş bir hile de damgasından tanınır ve konuk bu dünyadan doğrudan yasaklanır."
+msgstr "Cheat stamp: a fingerprint is taken from every mod's contents. A cheat with a changed name, id or file name is still recognised by its stamp and the guest is banned from this world right away."
+
 msgid "Hoş geldin. Önce görünümü seçelim"
 msgstr "Welcome. First, let's pick the look"
 
@@ -1074,8 +1146,14 @@ msgstr "The Java version is too old for this game or these mods. Clear the Java 
 msgid "Java ve oyun yolları. Değerler kurulumda otomatik yazılır. Yalnızca gerekirse değiştir."
 msgstr "Java and game paths. Values are filled in automatically during setup. Change them only if needed."
 
+msgid "Kalan modlar birbirine bağlı, ayrı ayrı denenemiyor."
+msgstr "The remaining mods depend on each other and cannot be tried separately."
+
 msgid "Kaldır"
 msgstr "Remove"
+
+msgid "Kaldığın yerden telefonda devam et"
+msgstr "Continue on your phone where you left off"
 
 msgid "Kalıcı olarak sil"
 msgstr "Delete permanently"
@@ -1173,6 +1251,9 @@ msgstr "Category name"
 msgid "Kategori ekle"
 msgstr "Add category"
 
+msgid "Kategori modpack'i, Java, bellek ayarı ya da ekran kartı sürücüsü kaynaklı olabilir. Modların hepsi geri konur."
+msgstr "It may come from the category modpack, Java, the memory setting or the graphics driver. All mods are put back."
+
 msgid "Kategori:"
 msgstr "Category:"
 
@@ -1223,6 +1304,9 @@ msgstr "Folder"
 
 msgid "Klasör ya da dosya yolu"
 msgstr "Folder or file path"
+
+msgid "Klasör:"
+msgstr "Folder:"
 
 msgid "Klasörde göster"
 msgstr "Show in folder"
@@ -1389,6 +1473,18 @@ msgstr "Mobile"
 msgid "Mod"
 msgstr "Mod"
 
+msgid "Mod Avcısı"
+msgstr "Mod Hunter"
+
+msgid "Mod Avcısı ile çökerteni bul"
+msgstr "Find the culprit with Mod Hunter"
+
+msgid "Mod Avcısı çalışıyor"
+msgstr "Mod Hunter is running"
+
+msgid "Mod Avcısı: sonuç"
+msgstr "Mod Hunter: result"
+
 msgid "Mod FPS Analizi"
 msgstr "Mod FPS Analysis"
 
@@ -1512,6 +1608,9 @@ msgstr "PLAY"
 msgid "OYNA'dan önce mod klasöründeki jar'lar Modrinth'te SHA-512 ile aranır. Bulunamayan mod için VirusTotal kendi tarayıcında açılır. API anahtarı ya da ara sunucu kullanılmaz."
 msgstr "Before PLAY, jars in the mods folder are looked up on Modrinth with SHA-512. For a mod that is not found, VirusTotal opens in your own browser. No API key or middle server is used."
 
+msgid "OYNA'ya bas ve sorunu tekrar dene. Oyun çökerse sonraki tur kendiliğinden başlar. Kapatılan modlar .ppl_mod_hunt klasöründe bekler."
+msgstr "Press PLAY and try the problem again. If the game crashes, the next round starts by itself. Disabled mods wait in the .ppl_mod_hunt folder."
+
 msgid "OYNA'ya basınca otomatik doğrulanır ve onarılır. Fazla jar'lar silinmez: mods/.hybrid_disabled/"
 msgstr "Verified and repaired automatically when you press PLAY. Extra jars are not deleted: mods/.hybrid_disabled/"
 
@@ -1632,8 +1731,14 @@ msgstr "The game window's starting size. If the game is set to fullscreen, the w
 msgid "Oyun çökerken %s modu iş başındaydı. En olası neden bu mod."
 msgstr "The %s mod was at work when the game crashed. This mod is the most likely cause."
 
+msgid "Oyun çökmeden kapandı. Sorun bu turda yine oldu mu?"
+msgstr "The game closed without crashing. Did the problem happen again this round?"
+
 msgid "Oyun çöktü. Olası neden:"
 msgstr "The game crashed. Likely cause:"
+
+msgid "Oyun çöküyor ya da bozuk görünüyor ama hangi mod olduğunu bilmiyor musun? Mod Avcısı modlarını yarı yarıya kapatıp oyunu kendisi yeniden açar. Her turda sorunu tekrar dene, birkaç turda suçlu bulunur. Av bitince her mod yerine geri konur."
+msgstr "Is the game crashing or looking broken but you don't know which mod? Mod Hunter disables half of your mods and reopens the game itself. Try the problem again each round and the culprit is found in a few rounds. When the hunt ends every mod is put back."
 
 msgid "Oyun çözünürlüğü"
 msgstr "Game resolution"
@@ -1746,6 +1851,9 @@ msgstr "Paste from Clipboard & Add"
 msgid "Paylaşılan dünya yok"
 msgstr "No shared world"
 
+msgid "Paylaşıldı"
+msgstr "Shared"
+
 msgid "Paylaşımı Durdur"
 msgstr "Stop Sharing"
 
@@ -1805,6 +1913,9 @@ msgstr "Profile"
 
 msgid "PvP"
 msgstr "PvP"
+
+msgid "QR okunmazsa telefonda elle yaz:"
+msgstr "If the QR code won't scan, type this on the phone:"
 
 msgid "Quilt"
 msgstr "Quilt"
@@ -1880,6 +1991,12 @@ msgstr "Top right"
 
 msgid "Sağa taşı"
 msgstr "Move right"
+
+msgid "Senin GPU'nda:"
+msgstr "On your GPU:"
+
+msgid "Senin ölçümün:"
+msgstr "Your result:"
 
 msgid "Ses %d%%"
 msgstr "Volume %d%%"
@@ -1971,6 +2088,15 @@ msgstr "Last card: "
 msgid "Sonuç yok."
 msgstr "No results."
 
+msgid "Sorun bazen oluyor olabilir. Modların hepsi geri konur, istersen avı yeniden başlat."
+msgstr "The problem may only happen sometimes. All mods are put back, restart the hunt if you like."
+
+msgid "Sorun her turda aynı şekilde tekrarlanmadı, kesin suçlu bulunamadı."
+msgstr "The problem did not repeat the same way every round, no certain culprit was found."
+
+msgid "Sorun senin eklediğin modlarda değil: hiç mod yokken de oldu."
+msgstr "The problem is not in the mods you added: it happened with no mods too."
+
 msgid "Sorunlu mod dosyası:"
 msgstr "Problem mod file:"
 
@@ -2058,8 +2184,17 @@ msgstr "If the server has SkinsRestorer, the mod applies the signed skin once on
 msgid "Survival"
 msgstr "Survival"
 
+msgid "Suçlu bulundu: %s"
+msgstr "Culprit found: %s"
+
+msgid "Suçlu mod kesin değil. Mod Avcısı modlarını yarı yarıya kapatıp oyunu kendisi yeniden açar ve birkaç turda çökerten modu bulur. Av bitince her mod yerine geri konur."
+msgstr "The culprit mod is not certain. Mod Hunter disables half of your mods, reopens the game itself and finds the crashing mod in a few rounds. When the hunt ends every mod is put back."
+
 msgid "Synthwave"
 msgstr "Synthwave"
+
+msgid "Süre doldu. Yeniden başlat."
+msgstr "Time ran out. Start again."
 
 msgid "Sürükle: döndür"
 msgstr "Drag: rotate"
@@ -2069,6 +2204,9 @@ msgstr "Version"
 
 msgid "Sürüm seçimi"
 msgstr "Version selection"
+
+msgid "Sürüm:"
+msgstr "Version:"
 
 msgid "Sürümü modlara göre seç"
 msgstr "Pick the version based on the mods"
@@ -2142,6 +2280,24 @@ msgstr "Repeat: off"
 msgid "Tekrar: liste"
 msgstr "Repeat: list"
 
+msgid "Telefona gönder"
+msgstr "Send to phone"
+
+msgid "Telefonda PPL'i aç, ana ekranda Dünya Devri > Bilgisayardan al'a dokun ve bu kodu okut. Telefon ve bilgisayar aynı Wi-Fi'da olmalı."
+msgstr "Open PPL on the phone, tap World Handoff > Get from PC on the home screen and scan this code. The phone and the PC must be on the same Wi-Fi."
+
+msgid "Telefonda PPL'i aç, ana ekranda Dünya Devri'ne gir, dünyanın yanındaki PC'ye gönder'e dokun ve bu kodu okut. Telefon ve bilgisayar aynı Wi-Fi'da olmalı."
+msgstr "Open PPL on the phone, go to World Handoff on the home screen, tap Send to PC next to the world and scan this code. The phone and the PC must be on the same Wi-Fi."
+
+msgid "Telefonda oynadığın dünyayı aynı Wi-Fi üzerinden bu bilgisayara al. Aynı dünya burada da varsa eski hâli önce yedeklenir."
+msgstr "Bring the world you played on the phone to this computer over the same Wi-Fi. If the same world exists here, its old copy is backed up first."
+
+msgid "Telefondaki dünyayı bu bilgisayara al"
+msgstr "Bring the phone's world to this computer"
+
+msgid "Telefondan al"
+msgstr "Get from phone"
+
 msgid "Telif sorumluluğu: Çalınan müziklerin hakları sahiplerine aittir. Bu müzikleri video, canlı yayın ya da kayıtlarda kullanmanın tüm sorumluluğu kullanıcıya aittir. Photon Pulse Launcher (PPL) bu kullanımdan sorumlu değildir."
 msgstr "Copyright notice: The rights to the music played belong to their owners. Using this music in videos, live streams or recordings is entirely the user's responsibility. Photon Pulse Launcher (PPL) is not responsible for such use."
 
@@ -2162,6 +2318,9 @@ msgstr "Total memory could not be read. Safe default:"
 
 msgid "Topluluk paketleri. Katalog yalnızca hafif bir liste tutar, modlar doğrudan Modrinth'ten iner ve SHA-512 + SHA-256 ile doğrulanır."
 msgstr "Community packs. The catalog only keeps a light list, mods download straight from Modrinth and are verified with SHA-512 + SHA-256."
+
+msgid "Tur %d / en çok %d. Şüpheli mod: %d, bu turda açık: %d."
+msgstr "Round %d / at most %d. Suspect mods: %d, enabled this round: %d."
 
 msgid "Tuş"
 msgstr "Key"
@@ -2321,6 +2480,9 @@ msgstr "Also use the Windows Defender engine"
 
 msgid "Windows Defender taraması sürüyor"
 msgstr "Windows Defender scan running"
+
+msgid "Windows güvenlik duvarı sorarsa Özel ağlarda izin ver. Kod 15 dakika ve tek aktarım için geçerli."
+msgstr "If Windows Firewall asks, allow it on Private networks. The code is valid for 15 minutes and one transfer."
 
 msgid "Windows: komutlar medya tuşlarıyla gider (Spotify, Chrome, Edge, Firefox). Şarkı adı Spotify penceresinden ya da açık YouTube sekmesinin başlığından okunur. Ses düğmeleri sistem sesini değiştirir."
 msgstr "Windows: commands go through the media keys (Spotify, Chrome, Edge, Firefox). The track name is read from the Spotify window or from the title of the open YouTube tab. The volume buttons change the system volume."
@@ -2538,6 +2700,9 @@ msgstr "download"
 msgid "isteğe bağlı, tek satır"
 msgstr "optional, one line"
 
+msgid "kişi ölçtü"
+msgstr "players measured"
+
 msgid "kullanılamadı"
 msgstr "unavailable"
 
@@ -2582,6 +2747,9 @@ msgstr "version automatic"
 
 msgid "sürüyor"
 msgstr "in progress"
+
+msgid "tahmin"
+msgstr "estimate"
 
 msgid "tarandı"
 msgstr "scanned"
@@ -2813,6 +2981,9 @@ msgstr "Now playing box"
 
 msgid "ŞÜPHELİ"
 msgstr "SUSPICIOUS"
+
+msgid "Şüpheliler: %s"
+msgstr "Suspects: %s"
 
 msgid "şüpheli"
 msgstr "suspicious"

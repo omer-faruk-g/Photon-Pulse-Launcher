@@ -164,8 +164,8 @@ void handoff_popup(App& a) {
         const HandoffServer::Status s = g_ho.server->status();
         using S = HandoffServer::State;
         if (s.state == S::Waiting || s.state == S::Transferring) {
-            muted_wrapped(send ? T("Telefonda PPL'i aç, Dünyalar > Bilgisayardan al'a dokun ve bu kodu okut. Telefon ve bilgisayar aynı Wi-Fi'da olmalı.")
-                               : T("Telefonda PPL'i aç, dünyanın yanındaki Bilgisayara gönder'e dokun ve bu kodu okut. Telefon ve bilgisayar aynı Wi-Fi'da olmalı."));
+            muted_wrapped(send ? T("Telefonda PPL'i aç, ana ekranda Dünya Devri > Bilgisayardan al'a dokun ve bu kodu okut. Telefon ve bilgisayar aynı Wi-Fi'da olmalı.")
+                               : T("Telefonda PPL'i aç, ana ekranda Dünya Devri'ne gir, dünyanın yanındaki PC'ye gönder'e dokun ve bu kodu okut. Telefon ve bilgisayar aynı Wi-Fi'da olmalı."));
             ImGui::Dummy(ImVec2(0, 6));
             draw_qr(260.f);
             ImGui::SameLine();
