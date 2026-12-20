@@ -51,7 +51,8 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/perf_args.cpp src/modpack.c
   src/music_core.cpp src/music.cpp src/miniaudio_impl.c src/media.cpp src/music_link.cpp src/page_music.cpp src/spotify.cpp
   src/zipread.cpp src/loader_forge.cpp src/modpack_import.cpp src/ui_import.cpp
   src/packstore.cpp src/page_packs.cpp src/ms_loopback.cpp src/discord_rpc.cpp
-  src/worlds.cpp src/page_media.cpp)
+  src/worlds.cpp src/page_media.cpp
+  src/modhunt.cpp src/page_hunt.cpp)
 # v5.0: Vulkan yoklaması native motorla aynı kod (loader dinamik yüklenir, Vulkan bağlantı bağımlılığı yok).
 set(GFX_NATIVE ../native/src/gfx/vk_loader.cpp ../native/src/gfx/vk_backend.cpp ../native/src/gfx/gl_backend.cpp
   ../native/src/gfx/backend_router.cpp)
@@ -167,6 +168,13 @@ foreach(t modstore_test crashdoc_test)
     target_link_libraries(${t} PRIVATE dl)
   endif()
 endforeach()
+# v7.7 Mod Avcısı: ikiye bölme mantığı + gerçek klasörde taşıma (ağ yok).
+add_executable(modhunt_test tests/modhunt_test.cpp src/modhunt.cpp src/json.cpp src/platform.cpp)
+target_include_directories(modhunt_test PRIVATE src)
+target_compile_options(modhunt_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(modhunt_test PRIVATE shell32)
+endif()
 # Birim testi (ağ yok): v3.4 davet kodu (biçim, dağılım, reddetme örneklemesi), LAN duyurusu, UPnP ayrıştırıcıları,
 # arkadaş deposu (accounts.bin gidiş-dönüş, eski dosya uyumu) ve sunucu yanıtı ayrıştırma.
 add_executable(social_test tests/social_test.cpp src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp

@@ -43,6 +43,14 @@ void analyze(App& a, const GameExit& e) {
     const std::string rep = crash_latest_report(P(e.gameDir), e.startAt);
     const bool newReport = !rep.empty() && rep != a.cfg.lastCrashSeen;
     a.cfg.lastGameStart = 0;  // bu çalışma izlendi: sonraki açılışta yeniden aranmaz
+    if (a.hunt.active && !a.hunt.done) {  // v7.7 Mod Avcısı turu: doktor penceresi yerine avın sonraki adımı
+        if (newReport) a.cfg.lastCrashSeen = rep;
+        config_save(a.cfg);
+        const bool crashed = newReport || (e.waited && e.exitCode != 0);
+        if (crashed || e.waited) return hunt_on_exit(a, crashed);
+        a.huntAsk = true;  // çıkış kodu alınamadı: kullanıcıya sorulur
+        return;
+    }
     if (e.waited && e.exitCode == 0 && !newReport) {
         config_save(a.cfg);
         return a.add("Oyun kapandı.");
@@ -114,6 +122,11 @@ void crash_popup(App& a) {
         ImGui::TextDisabled("%s", T("Bu mod senin mod klasöründe değil (modpack ya da profil modu)."));
     if (!d.source.empty()) ImGui::TextDisabled("%s %s", T("Kaynak:"), d.source.c_str());
     gfx_crash_buttons(a);
+    // v7.7: sorunlu jar bulunamadıysa Mod Avcısı modları ikiye bölerek suçluyu kendisi bulur.
+    if (d.jar.empty() && !a.hunt.active && hunt_possible(a)) {
+        ImGui::Dummy(ImVec2(0, 4));
+        muted_wrapped(T("Suçlu mod kesin değil. Mod Avcısı modlarını yarı yarıya kapatıp oyunu kendisi yeniden açar ve birkaç turda çökerten modu bulur. Av bitince her mod yerine geri konur."));
+    }
     ImGui::Dummy(ImVec2(0, 6));
 
     bool close = false;
@@ -148,6 +161,13 @@ void crash_popup(App& a) {
             config_save(a.cfg);
             a.add("Bellek: " + std::to_string(a.cfg.xmxMb) + " MB");
             close = true;
+        }
+        ImGui::SameLine();
+    }
+    if (d.jar.empty() && !a.hunt.active && hunt_possible(a)) {
+        if (accent_button(T("Mod Avcısı ile çökerteni bul"), ImVec2(0, 0))) {
+            close = true;
+            hunt_start(a);
         }
         ImGui::SameLine();
     }

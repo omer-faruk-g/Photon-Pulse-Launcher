@@ -31,6 +31,7 @@
 #include "viaproto.h"
 #include "vtscan.h"
 #include "crashdoc.h"
+#include "modhunt.h"
 #include "gamewatch.h"
 #include "modstore.h"
 #include "engine_inst.h"
@@ -118,6 +119,11 @@ struct App {
     GameWatch watch;                      // oyun süreçlerinin çıkışını bekler (oyun sırasında 0 CPU)
     CrashDiag crash;                      // son çökme analizi
     bool crashOpen = false;               // çökme doktoru penceresi
+    // ---- v7.7 Mod Avcısı (modhunt.h, page_hunt.cpp) ----
+    ModHunt hunt;
+    bool huntAsk = false;          // oyun çökmeden kapandı: "sorun yine oldu mu?"
+    bool huntResultOpen = false;   // av bitti: sonuç penceresi
+    bool huntPlayPending = false;  // sonraki tur: oyun kendiliğinden yeniden açılsın
     StoreUi store;                        // Modrinth mağaza durumu (arama kendi Job'unda)
     // ---- v3.4 arkadaşlar ve LAN paylaşımı (bkz. social.h, page_friends.cpp) ----
     Social social;
@@ -635,6 +641,14 @@ void crash_poll(App& a);       // her kare: biten oyun süreçleri -> çökme an
 void crash_check_previous(App& a);  // açılış: launcher kapalıyken oluşan çökme raporu
 void crash_popup(App& a);      // her kare: çökme doktoru penceresi
 void disabled_by_ppl_card(App& a);  // Modlar sayfası: .disabled_by_ppl
+// v7.7 Mod Avcısı (page_hunt.cpp)
+void hunt_load(App& a);                        // açılış: yarım kalan av (launcher kapanmış olabilir)
+bool hunt_possible(App& a);                    // mod klasöründe en az 2 jar var mı
+void hunt_start(App& a);                       // avı başlat: tur 0 planla, jar'ları taşı, oyunu aç
+void hunt_on_exit(App& a, bool crashed);       // oyun kapandı (av sürerken çökme doktoru yerine)
+void hunt_stop(App& a, const std::string& disableJar = "");  // her jar'ı geri koy (+ isteğe bağlı suçluyu kapat)
+void hunt_popups(App& a);                      // her kare: soru + sonuç pencereleri, sıradaki turu başlatma
+void hunt_card(App& a, bool offerStart = false);  // Oyna + Modlar: av durumu (offerStart: av yokken başlatma kartı)
 void page_perf(App& a);
 void page_look(App& a);  // v3.5 Görünüm: Stüdyo + Editör
 void page_settings(App& a);

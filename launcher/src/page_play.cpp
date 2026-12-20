@@ -216,6 +216,7 @@ void play_main(App& a) {
     hero_card(a);   // vitrin: kategori, rozetler, OYNA, Hızlı Sunucu Girişi
     job_status(a);
     held_mods_card(a);
+    hunt_card(a);  // v7.7 Mod Avcısı (yalnızca av sürerken)
 
     card_begin("##profil", T("Profil"));
     row(T("Hesap"));

@@ -62,6 +62,7 @@ void installed_mods(App& a) {
     card_end();
     held_mods_card(a);
     disabled_by_ppl_card(a);
+    hunt_card(a, true);  // v7.7 Mod Avcısı: başlat ya da süren av
 }
 } // namespace
 

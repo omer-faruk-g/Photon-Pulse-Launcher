@@ -265,6 +265,7 @@ void shell_draw(App& a, Shell& s, bool instant) {
     unlock_popup(a);  // OYNA: kilitli hesap şifresi (hangi sayfada olursa olsun)
     vt_popup(a);      // OYNA: Modrinth'te doğrulanmamış mod sorusu
     crash_popup(a);   // v3.3: oyun çöktüyse çökme doktoru
+    hunt_popups(a);   // v7.7: Mod Avcısı soru/sonuç pencereleri
     ImGui::End();
 }
 

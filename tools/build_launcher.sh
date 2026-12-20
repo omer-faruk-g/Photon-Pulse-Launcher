@@ -48,6 +48,7 @@ sleep 1
 kill $SPF
 "$WORK/import_test" | tail -n 1
 "$WORK/extras_test" | tail -n 1
+"$WORK/modhunt_test" | tail -n 1
 echo "--- bagimliliklar ---"
 objdump -p "$OUT/HybridLauncher" | grep NEEDED
 echo "en yeni glibc surumu: $(objdump -T "$OUT/HybridLauncher" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)"
