@@ -179,6 +179,13 @@ bool catalog_parse_index(const std::string& body, CatalogIndex& out, std::string
         c.broken = e["status"].str("ok") != "ok";
         c.bench.avgFps = e["bench"]["avgFps"].num(0), c.bench.low1Fps = e["bench"]["low1Fps"].num(0);
         c.bench.gpu = one_line(e["bench"]["gpu"].str(), 48);
+        for (const Json& f : e["fps"].a) {  // v7.7: en çok 40 satır; anahtarı launcher kendisi yeniden üretir
+            if (c.fps.size() >= 40) break;
+            CatalogFps r;
+            r.gpu = one_line(f["gpu"].str(), 48), r.key = catalog_gpu_key(r.gpu);
+            r.avg = f["avg"].num(0), r.low1 = f["low1"].num(0), r.n = static_cast<int>(f["n"].num(0));
+            if (r.key.size() >= 3 && r.avg > 0 && r.avg <= 5000 && r.low1 >= 0 && r.n > 0) c.fps.push_back(std::move(r));
+        }
         // Bozuk ya da tanımsız kayıt atlanır, liste yine gösterilir.
         if (!catalog_valid_id(c.id) || !catalog_valid_name(c.name) || !catalog_valid_tag(c.tag) || !catalog_valid_mc(c.mc) ||
             c.manifest != "packs/" + c.id + ".pplpack.json" || !catalog_valid_hex(c.sha256, 64) || c.bytes <= 0 ||
@@ -370,6 +377,107 @@ std::string catalog_issue_url(const CatalogPack& p, const std::string& code, boo
     const std::string full = base + "&code=" + url_encode(code);
     fits = full.size() <= kCatMaxIssueUrl;
     return fits ? full : base;
+}
+
+// ---- v7.7 "Senin GPU'nda kaç FPS?" ----
+std::string catalog_gpu_key(const std::string& gpu) {
+    std::string s = gpu.substr(0, gpu.find('/'));
+    // Parantez içleri atılır ("(R)", "(TM)", "(radeonsi, navi23, ...)"). JS'deki /\([^()]*\)/g ile aynı: içinde başka parantez
+    // olmayan her "(...)" bir boşluk olur, eşleşmeyen parantez metinde kalır.
+    std::string t;
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        if (s[i] == '(') {
+            const std::size_t j = s.find_first_of("()", i + 1);
+            if (j != std::string::npos && s[j] == ')') {
+                t += ' ', i = j;
+                continue;
+            }
+        }
+        t += s[i];
+    }
+    static const std::set<std::string> drop = {"nvidia", "amd", "ati", "intel", "mesa", "apple", "qualcomm", "arm", "corporation", "inc", "tm", "r", "gpu"};
+    std::string out, w;
+    auto flush = [&] {
+        if (!w.empty() && !drop.count(w)) out += (out.empty() ? "" : " ") + w;
+        w.clear();
+    };
+    for (char c : t) {
+        const unsigned char u = static_cast<unsigned char>(c);
+        if (std::isalnum(u) && u < 128) w += static_cast<char>(std::tolower(u));
+        else flush();
+    }
+    flush();
+    if (out.size() > 40) out.resize(40);
+    while (!out.empty() && out.back() == ' ') out.pop_back();
+    return out;
+}
+
+bool catalog_gpu_software(const std::string& key) {
+    for (const char* s : {"llvmpipe", "softpipe", "swiftshader", "software"})
+        if (key.find(s) != std::string::npos) return true;
+    return false;
+}
+
+namespace {
+double median(std::vector<double> v) {
+    if (v.empty()) return 0;
+    std::sort(v.begin(), v.end());
+    const std::size_t m = v.size() / 2;
+    return v.size() % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
+}
+const CatalogFps* fps_row(const CatalogEntry& e, const std::string& key) {
+    for (const auto& r : e.fps)
+        if (r.key == key) return &r;
+    return nullptr;
+}
+} // namespace
+
+FpsEstimate catalog_fps_estimate(const CatalogIndex& idx, const CatalogEntry& e, const std::string& myKey, const std::vector<FpsMine>& mine) {
+    FpsEstimate out;
+    for (const auto& m : mine)
+        if (m.packId == e.id && m.avg > 0) {
+            out.kind = FpsEstimate::Own, out.avg = m.avg, out.low1 = m.low1, out.n = 1;
+            return out;
+        }
+    if (myKey.size() < 3) return out;
+    if (const CatalogFps* r = fps_row(e, myKey)) {
+        out.kind = FpsEstimate::Same, out.avg = r->avg, out.low1 = r->low1, out.n = r->n;
+        return out;
+    }
+    // Bu kartın (benim) diğer paketlerdeki FPS'i: önce kendi ölçümüm, yoksa topluluk medyanı.
+    auto my_fps = [&](const CatalogEntry& p) -> double {
+        for (const auto& m : mine)
+            if (m.packId == p.id && m.avg > 0) return m.avg;
+        const CatalogFps* r = fps_row(p, myKey);
+        return r ? r->avg : 0;
+    };
+    std::vector<double> avg, low;
+    for (const auto& g : e.fps) {
+        if (g.key == myKey || catalog_gpu_software(g.key)) continue;
+        for (const auto& p : idx.packs) {
+            if (p.id == e.id) continue;
+            const double mf = my_fps(p);
+            const CatalogFps* gr = mf > 0 ? fps_row(p, g.key) : nullptr;
+            if (!gr || gr->avg <= 0) continue;
+            const double ratio = mf / gr->avg;
+            avg.push_back(g.avg * ratio), low.push_back(g.low1 * ratio);
+        }
+    }
+    if (avg.empty()) return out;
+    out.kind = FpsEstimate::Scaled, out.avg = median(avg), out.low1 = median(low), out.n = static_cast<int>(avg.size());
+    return out;
+}
+
+std::string catalog_fps_code(const std::string& packId, const std::string& manifestSha256, const std::string& gpu, const std::string& mc,
+                             double avg, double low1, double seconds) {
+    char nums[96];
+    std::snprintf(nums, sizeof(nums), "avg=%.1f\nlow1=%.1f\nsec=%.0f", avg, std::min(low1, avg), seconds);
+    return "PPLFPS1\npack=" + packId + "\nsha=" + lower(manifestSha256).substr(0, 16) + "\ngpu=" + one_line(gpu, 48) + "\nmc=" + mc + "\n" + nums;
+}
+
+std::string catalog_fps_issue_url(const std::string& packName, const std::string& code) {
+    return "https://github.com/" + std::string(kCatalogRepo) + "/issues/new?template=fps.yml&title=" + url_encode("[FPS] " + one_line(packName, 40)) +
+           "&code=" + url_encode(code);
 }
 
 } // namespace hl

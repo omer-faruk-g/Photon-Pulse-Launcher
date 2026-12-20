@@ -396,7 +396,61 @@ static void test_wizard(const fs::path& tmp) {
     check(catalog_pack_id("Çok   Güzel -- Paket") == "cok-guzel-paket" && catalog_pack_id("!!") == "paket", "kimlik uretimi");
 }
 
+// v7.7 "Senin GPU'nda kaç FPS?": anahtar kuralı PPL-Catalog scripts/test/catalog.test.mjs GPU_KEYS ile birebir aynı örnekler.
+static void test_fps() {
+    const char* keys[][2] = {
+        {"NVIDIA GeForce RTX 3060/PCIe/SSE2", "geforce rtx 3060"},
+        {"NVIDIA GeForce RTX 3060", "geforce rtx 3060"},
+        {"NVIDIA GeForce RTX 3060 Laptop GPU/PCIe/SSE2", "geforce rtx 3060 laptop"},
+        {"AMD Radeon RX 6600 (radeonsi, navi23, LLVM 15.0.7, DRM 3.49, 6.1.0)", "radeon rx 6600"},
+        {"Radeon RX 580 Series", "radeon rx 580 series"},
+        {"Mesa Intel(R) UHD Graphics 620 (KBL GT2)", "uhd graphics 620"},
+        {"Intel(R) UHD Graphics 620", "uhd graphics 620"},
+        {"Adreno (TM) 830", "adreno 830"},
+        {"Mali-G715", "mali g715"},
+        {"", ""},
+    };
+    bool all = true;
+    for (auto& k : keys)
+        if (catalog_gpu_key(k[0]) != k[1]) all = false, std::printf("  anahtar: '%s' -> '%s'\n", k[0], catalog_gpu_key(k[0]).c_str());
+    check(all, "ekran karti anahtari JS ile ayni");
+    check(catalog_gpu_software(catalog_gpu_key("llvmpipe (LLVM 15.0.7, 256 bits)")), "yazilimsal cizici taninir");
+
+    // Index'te fps satırları okunur, bozuk satır atlanır.
+    const std::string sha(64, 'a');
+    std::string body = R"({"format":"ppl-catalog/1","updated":"x","packs":[{"id":"paket-a","name":"A","tag":"pvp","mc":"1.21.8","mods":3,
+      "manifest":"packs/paket-a.pplpack.json","sha256":")" + sha + R"(","bytes":900,
+      "fps":[{"gpu":"NVIDIA GeForce RTX 3060","avg":300,"low1":150,"n":4},{"gpu":"Intel(R) UHD Graphics 620","avg":60,"low1":30,"n":2},
+             {"gpu":"","avg":1,"low1":1,"n":1},{"gpu":"Radeon RX 6600","avg":-5,"low1":1,"n":1}]},
+     {"id":"paket-b","name":"B","tag":"pvp","mc":"1.21.8","mods":3,"manifest":"packs/paket-b.pplpack.json","sha256":")" + sha + R"(","bytes":900,
+      "fps":[{"gpu":"Intel(R) UHD Graphics 620","avg":40,"low1":20,"n":3}]}]})";
+    CatalogIndex idx;
+    std::string err;
+    check(catalog_parse_index(body, idx, err) && idx.packs.size() == 2 && idx.packs[0].fps.size() == 2, "fps satirlari okunur, bozuklar atlanir");
+    const CatalogEntry& a = idx.packs[0];
+    const CatalogEntry& b = idx.packs[1];
+
+    FpsEstimate e = catalog_fps_estimate(idx, a, "geforce rtx 3060", {});
+    check(e.kind == FpsEstimate::Same && e.avg == 300 && e.n == 4, "ayni kart: topluluk medyani");
+    e = catalog_fps_estimate(idx, a, "radeon rx 6600", {});
+    check(e.kind == FpsEstimate::None, "karti hic olculmemis: tahmin yok");
+    // RX 6600 kullanıcısı B'yi kendisi ölçtü: 80 FPS. Intel B'de 40 -> RX 6600 = 2x Intel; Intel A'da 60 -> tahmin 120.
+    e = catalog_fps_estimate(idx, a, "radeon rx 6600", {{"paket-b", 80, 40}});
+    check(e.kind == FpsEstimate::Scaled && e.avg > 119.9 && e.avg < 120.1 && e.low1 > 59.9 && e.n == 1, "oranla tahmin");
+    e = catalog_fps_estimate(idx, b, "geforce rtx 3060", {{"paket-b", 250, 120}});
+    check(e.kind == FpsEstimate::Own && e.avg == 250, "kendi olcumu once gelir");
+    // Kod ve adres: Issue formuna giden metin, sha ilk 16, %1 düşük ortalamayı aşmaz.
+    const std::string code = catalog_fps_code("paket-a", std::string(64, 'B'), "NVIDIA GeForce RTX 3060/PCIe/SSE2", "1.21.8", 241.46, 300, 60.2);
+    check(code == "PPLFPS1\npack=paket-a\nsha=bbbbbbbbbbbbbbbb\ngpu=NVIDIA GeForce RTX 3060/PCIe/SSE2\nmc=1.21.8\navg=241.5\nlow1=241.5\nsec=60",
+          "PPLFPS1 kodu");
+    const std::string url = catalog_fps_issue_url("A", code);
+    check(url.rfind("https://github.com/omer-faruk-g/PPL-Catalog/issues/new?template=fps.yml&title=", 0) == 0 &&
+              url.find('\n') == std::string::npos && url.size() < kCatMaxIssueUrl,
+          "fps Issue adresi");
+}
+
 int main() {
+    test_fps();
     const fs::path tmp = fs::temp_directory_path() / "ppl_catalog_test";
     std::error_code ec;
     fs::remove_all(tmp, ec);

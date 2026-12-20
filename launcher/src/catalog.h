@@ -35,11 +35,19 @@ struct CatalogBench {
     bool        any() const { return avgFps > 0; }
 };
 
+// v7.7 topluluk ölçümü: ekran kartı başına medyan (PPL-Catalog fps/<paket>.json'dan bot üretir).
+struct CatalogFps {
+    std::string gpu, key;  // key: catalog_gpu_key(gpu)
+    double      avg = 0, low1 = 0;
+    int         n = 0;     // ölçüm sayısı
+};
+
 struct CatalogEntry {
     std::string  id, name, author, tag, mc, loader, manifest, sha256, updated;
     int          mods = 0;
     long long    bytes = 0;
     CatalogBench bench;
+    std::vector<CatalogFps> fps;  // v7.7
     bool         broken = false;  // haftalık kontrolde Modrinth'ten silinmiş bir sürüm bulundu
 };
 
@@ -99,6 +107,30 @@ std::vector<std::string> catalog_mc_list(const CatalogIndex& idx);  // yeniden e
 // ---- Gönderim kodu (Issue formuna giden kısa metin; bot tam manifesti Modrinth'ten üretir) ----
 std::string catalog_submit_code(const CatalogPack& p);
 std::string catalog_issue_url(const CatalogPack& p, const std::string& code, bool& fits);  // fits=false: kod panoya
+
+// ---- v7.7 "Senin GPU'nda kaç FPS?" ----
+// Ekran kartı adını sürücüden bağımsız anahtara çevirir (PPL-Catalog scripts/lib/fps.mjs gpuKey ile birebir aynı kural):
+// "NVIDIA GeForce RTX 3060/PCIe/SSE2" -> "geforce rtx 3060", "Mesa Intel(R) UHD Graphics 620 (KBL GT2)" -> "uhd graphics 620".
+std::string catalog_gpu_key(const std::string& gpu);
+bool        catalog_gpu_software(const std::string& key);  // llvmpipe/softpipe/swiftshader: ölçüm paylaşılmaz
+
+struct FpsMine {  // bu bilgisayarda bir katalog paketiyle alınmış son ölçüm
+    std::string packId;
+    double      avg = 0, low1 = 0;
+};
+struct FpsEstimate {
+    enum Kind { None, Own, Same, Scaled } kind = None;
+    double avg = 0, low1 = 0;
+    int    n = 0;  // Same: ölçüm sayısı, Scaled: karşılaştırmada kullanılan ortak paket ölçümü sayısı
+};
+// Own: bu pakette kendi ölçümün. Same: aynı ekran kartında topluluk medyanı. Scaled: başka kartların bu paketteki
+// ölçümü x (senin kartın / o kart) oranı; oran ikinizin de ölçüldüğü diğer paketlerden (medyan). Veri yoksa None.
+FpsEstimate catalog_fps_estimate(const CatalogIndex& idx, const CatalogEntry& e, const std::string& myKey, const std::vector<FpsMine>& mine);
+
+// Ölçüm paylaşımı: PPLFPS1 kodu ve PPL-Catalog "fps" Issue formu adresi (sunucu yok; bot kodu okur).
+std::string catalog_fps_code(const std::string& packId, const std::string& manifestSha256, const std::string& gpu, const std::string& mc,
+                             double avg, double low1, double seconds);
+std::string catalog_fps_issue_url(const std::string& packName, const std::string& code);
 
 // ---- Kurulum (catalog_install.cpp) ----
 // Jar'lar <modsDir>/.ppl_dl/ altına iner (en çok 4 paralel), boyut + SHA-1 + SHA-512 + SHA-256 doğrulanınca

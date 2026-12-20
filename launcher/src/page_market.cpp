@@ -2,7 +2,9 @@
 // Mantık catalog.cpp / catalog_install.cpp'de; burada yalnızca arayüz ve Job'lar. Oyun açıkken sayfa hiçbir şey
 // çizmez ve ağa çıkmaz; Kur düğmeleri kapalıdır (0 FPS).
 #include "app.h"
+#include "benchcard.h"
 #include "catalog.h"
+#include "gfx_select.h"
 #include "ui_fx.h"
 #include "ui_icons.h"
 
@@ -26,8 +28,56 @@ struct MarketUi {
     CatalogEntry sel;
     CatalogPack  pack;
     std::string  raw, updateId;  // updateId: güncellenen kategori ("" = yeni kurulum)
+    // v7.7 "Senin GPU'nda kaç FPS?": bu bilgisayarın ölçümleri (bench/*.json), en çok 20 saniyede bir okunur.
+    double                   mineAt = -1e9;
+    std::string              myKey, myGpu;
+    std::vector<FpsMine>     mine;
+    std::vector<BenchResult> mineBench;  // mine ile aynı sırada: paylaşım kodu için
+    std::vector<std::string> mineFile;   // ölçüm dosyasının adı (paylaşıldı mı?)
+    std::string              shared;     // data_file("fps-paylasilan.txt"): paylaşılan dosya adları, satır satır
 };
 MarketUi g_m;
+
+// v7.7: kategori oyun klasörlerindeki en yeni geçerli F9 ölçümü (en az 30 saniye, yazılımsal çizici değil).
+bool latest_bench(const fs::path& gameDir, BenchResult& out, std::string& file) {
+    const auto files = bench_new_files(gameDir, "");
+    for (auto it = files.rbegin(); it != files.rend(); ++it) {
+        std::string text, err;
+        BenchResult r;
+        if (!read_text(*it, text) || !bench_parse(text, r, err)) continue;
+        const std::string key = catalog_gpu_key(r.gpu);
+        if (r.avgFps <= 0 || r.seconds < 30 || key.size() < 3 || catalog_gpu_software(key)) continue;
+        out = r, file = U(it->filename());
+        return true;
+    }
+    return false;
+}
+
+void refresh_mine(const App& a) {
+    if (ImGui::GetTime() - g_m.mineAt < 20.0) return;
+    g_m.mineAt = ImGui::GetTime();
+    g_m.mine.clear(), g_m.mineBench.clear(), g_m.mineFile.clear(), g_m.myKey.clear(), g_m.myGpu.clear();
+    std::string newest;
+    for (const auto& k : a.cfg.categories) {
+        BenchResult r;
+        std::string file;
+        if (k.legacy || !latest_bench(category_root(a.cfg, k.id) / "game", r, file)) continue;
+        if (file > newest) newest = file, g_m.myGpu = r.gpu;
+        if (k.catalogId.empty() || k.catalogPending) continue;
+        g_m.mine.push_back({k.catalogId, r.avgFps, r.low1Fps});
+        g_m.mineBench.push_back(r), g_m.mineFile.push_back(file);
+    }
+    BenchResult r;
+    std::string file;
+    if (latest_bench(P(a.cfg.gameDir), r, file) && file > newest) g_m.myGpu = r.gpu;
+    GfxProbe probe;  // hiç ölçüm yoksa açılış yoklamasındaki ekran kartı adı
+    if (g_m.myGpu.empty() && gfx_probe_ready(probe) && probe.ok() && !probe.software) g_m.myGpu = probe.device;
+    g_m.myKey = catalog_gpu_key(g_m.myGpu);
+    if (catalog_gpu_software(g_m.myKey)) g_m.myKey.clear(), g_m.myGpu.clear();
+    read_text(data_file("fps-paylasilan.txt"), g_m.shared);
+}
+
+bool was_shared(const std::string& file) { return g_m.shared.find(file + "\n") != std::string::npos; }
 
 ImVec4 tag_color(const std::string& t) {
     if (t == "pvp") return ImVec4(0.902f, 0.361f, 0.420f, 1);       // yakut
@@ -288,10 +338,27 @@ void pack_card(App& a, const CatalogEntry& e, float w) {
                         e.mods, T("mod"), e.updated.c_str());
     ImGui::SetCursorScreenPos(ImVec2(p.x + 18, p.y + 64));
     if (e.broken) ImGui::TextColored(kWarn, "%s", T("Bozuk: bir mod Modrinth'ten kaldırılmış, kurulamaz."));
-    else if (e.bench.any())
-        ImGui::TextDisabled("%s %.0f FPS  |  %s %.0f FPS  |  %s  (%s)", T("Ortalama"), e.bench.avgFps, T("%1 düşük"), e.bench.low1Fps,
-                            e.bench.gpu.c_str(), T("yapımcı ölçümü"));
-    else ImGui::TextDisabled("%s", T("Benchmark bilgisi yok"));
+    else {
+        // v7.7: önce "senin GPU'nda", sonra yapımcının ölçümü (aynı satırda, sığmayan kısım kırpılır)
+        const FpsEstimate est = catalog_fps_estimate(g_m.idx, e, g_m.myKey, g_m.mine);
+        if (est.kind != FpsEstimate::None) {
+            char line[160];
+            if (est.kind == FpsEstimate::Own) std::snprintf(line, sizeof(line), "%s ~%.0f FPS", T("Senin ölçümün:"), est.avg);
+            else if (est.kind == FpsEstimate::Same)
+                std::snprintf(line, sizeof(line), "%s ~%.0f FPS  (%d %s)", T("Senin GPU'nda:"), est.avg, est.n, T("kişi ölçtü"));
+            else std::snprintf(line, sizeof(line), "%s ~%.0f FPS  (%s)", T("Senin GPU'nda:"), est.avg, T("tahmin"));
+            ImGui::TextColored(kLight ? kAccentInk : kAccentHi, "%s", line);
+            if (ImGui::IsItemHovered())
+                ImGui::SetTooltip("%s", est.kind == FpsEstimate::Own    ? T("Bu paketle bu bilgisayarda aldığın son F9 ölçümü.")
+                                        : est.kind == FpsEstimate::Same ? T("Aynı ekran kartıyla ölçen oyuncuların medyanı. Oyun tarzına ve ayarlara göre değişir.")
+                                                                        : T("Bu pakette başka kartların ölçümü, ikinizin de ölçüldüğü diğer paketlerdeki farka göre ölçeklendi. Kaba tahmindir."));
+            ImGui::SameLine(0, 14);
+        }
+        if (e.bench.any())
+            ImGui::TextDisabled("%s %.0f FPS  |  %s %.0f FPS  |  %s  (%s)", T("Ortalama"), e.bench.avgFps, T("%1 düşük"), e.bench.low1Fps,
+                                e.bench.gpu.c_str(), T("yapımcı ölçümü"));
+        else if (est.kind == FpsEstimate::None) ImGui::TextDisabled("%s", T("Benchmark bilgisi yok"));
+    }
     ImGui::PopClipRect();
 
     const Category* k = installed_from(a, e.id);
@@ -307,6 +374,29 @@ void pack_card(App& a, const CatalogEntry& e, float w) {
         fetch_pack(a, e, "");
     }
     ImGui::EndDisabled();
+    // v7.7 ölçüm paylaşımı: kurulu, güncel paket + bu kategoride F9 ölçümü varsa. Tarayıcıda PPL-Catalog'un "fps"
+    // formu açılır (yalnızca paket, ekran kartı, sürüm ve FPS); gönderen GitHub'da Submit'e basar, bot gerisini yapar.
+    if (k && !update && !k->catalogPending) {
+        for (std::size_t i = 0; i < g_m.mine.size(); ++i) {
+            if (g_m.mine[i].packId != e.id) continue;
+            const BenchResult& r = g_m.mineBench[i];
+            if (r.mc != e.mc) break;
+            const bool done = was_shared(g_m.mineFile[i]);
+            ImGui::SetCursorScreenPos(ImVec2(q.x - 140, p.y + (kCardH - 8) * 0.5f + 21));
+            ImGui::BeginDisabled(done);
+            if (fx::button(done ? T("Paylaşıldı##fps") : T("FPS'ini paylaş##fps"), ImVec2(122, 24), false)) {
+                const std::string code = catalog_fps_code(e.id, e.sha256, r.gpu, r.mc, r.avgFps, r.low1Fps, r.seconds);
+                if (open_url(catalog_fps_issue_url(e.name, code))) {
+                    g_m.shared += g_m.mineFile[i] + "\n";
+                    write_text(data_file("fps-paylasilan.txt"), g_m.shared);
+                } else a.add("Tarayıcı açılamadı. Ölçüm kodu panoya kopyalandı."), ImGui::SetClipboardText(code.c_str());
+            }
+            ImGui::EndDisabled();
+            if (ImGui::IsItemHovered() && !done)
+                ImGui::SetTooltip("%s", T("Başkaları bu paketi kurmadan önce kendi ekran kartında kaç FPS alacağını görsün. Paylaşılan: paket, ekran kartı adı, sürüm ve FPS."));
+            break;
+        }
+    }
     ImGui::PopID();
     ImGui::SetCursorScreenPos(ImVec2(base.x, base.y + kCardH));
 }
@@ -329,6 +419,7 @@ void page_market(App& a) {
         if (read_text(cache_file(a), text) && catalog_parse_index(text, idx, err)) g_m.idx = idx, g_m.loaded = true, g_m.fromCache = true;
     }
     if (!g_m.job.busy() && ImGui::GetTime() - g_m.fetchedAt > kRefreshSec) fetch_index(a);
+    refresh_mine(a);
     pending_card(a);
     import_card(a);  // v7.4: .mrpack / CurseForge / Prism içe aktarma + başka launcher'dan taşıma
     filters(a);
