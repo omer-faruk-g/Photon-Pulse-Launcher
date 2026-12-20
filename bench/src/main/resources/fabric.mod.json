@@ -13,7 +13,14 @@
 			}
 		}
 	],
-	"contributors": ["PhotonPulse"],
+	"contributors": [
+		{
+			"name": "PhotonPulse",
+			"contact": {
+				"modrinth": "https://modrinth.com/organization/ND5NmOem"
+			}
+		}
+	],
 	"contact": {
 		"homepage": "https://omer-faruk-g.github.io/Photon-Pulse-Launcher/",
 		"sources": "https://github.com/omer-faruk-g/Photon-Pulse-Launcher",
