@@ -23,6 +23,7 @@ cp "$WORK/HybridLauncher" "$OUT/"
 "$WORK/modstore_test" | tail -n 1
 "$WORK/crashdoc_test" | tail -n 1
 "$WORK/social_test" | tail -n 1
+"$WORK/relay_test" | tail -n 1
 "$WORK/skinlib_test" | tail -n 1
 "$WORK/ui_test" | tail -n 1
 "$WORK/category_test" | tail -n 1

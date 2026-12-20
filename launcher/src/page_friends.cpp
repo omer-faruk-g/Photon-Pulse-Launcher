@@ -237,6 +237,8 @@ const SharedWorld* world_of(const App& a, const std::string& friendId) {
 }
 
 void join(App& a, const std::string& address, const std::string& mc) {
+    std::string code;
+    if (relay_code_parse(address, code)) return relay_join(a, code);  // v7.8 "ppl:KOD" ya da yapıştırılan davet kodu
     if (!valid_join_address(address)) return set_err(a, "Geçersiz sunucu adresi: " + address);
     if (!mc.empty() && version_cmp(mc, kMinMc) < 0) {
         ImGui::SetClipboardText(address.c_str());
@@ -301,13 +303,33 @@ void card_friends(App& a) {
                 return {};
             });
     }
-    row(T("Adres ile katıl"));
-    ImGui::SetNextItemWidth(240);
-    ImGui::InputTextWithHint("##katil", "85.100.20.30:25565", g_join, sizeof(g_join));
+    card_end();
+}
+
+// v7.8: her zaman görünen katılma kartı. Davet kodu (PPL Röle) ya da düz adres kabul eder.
+void card_join(App& a) {
+    Social& s = a.social;
+    card_begin("##katil", T("Arkadaşının Dünyasına Katıl"),
+               T("Arkadaşının gönderdiği PPL davet kodunu (PPL-XXXX-XXXX-XXXX-XXXX) ya da sunucu adresini yapıştır. Oyun açılır ve doğrudan dünyaya bağlanır."));
+    row(T("Kod ya da adres"));
+    ImGui::SetNextItemWidth(300);
+    const bool enter = ImGui::InputTextWithHint("##katil", "PPL-XXXX-XXXX-XXXX-XXXX", g_join, sizeof(g_join),
+                                                ImGuiInputTextFlags_EnterReturnsTrue);
     ImGui::SameLine();
-    ImGui::BeginDisabled(a.job.busy() || !g_join[0]);
-    if (ImGui::Button(T("Katıl##adres"))) join(a, g_join, "");
+    ImGui::BeginDisabled(a.job.busy() || !g_join[0] || s.guestJoining);
+    if (accent_button(T("Katıl##adres"), ImVec2(90, 0)) || (enter && g_join[0] && !s.guestJoining)) join(a, g_join, "");
     ImGui::EndDisabled();
+    if (s.guestJoining) ImGui::TextUnformatted(T("Davet kodu PPL Röle'de denetleniyor..."));
+    if (s.guest.active()) {
+        ImGui::TextColored(kOk, "%s", T("PPL Röle bağlantısı açık"));
+        hint((Ts("Oyun bu kapıdan bağlanır: 127.0.0.1:") + std::to_string(s.guest.port()) + "  (" +
+              relay_code_format(s.guest.code()) + ")").c_str());
+        const std::string ge = s.guest.last_error();
+        if (!ge.empty()) ImGui::TextColored(kWarn, "%s", ge.c_str());
+        if (ImGui::Button(T("Röle Bağlantısını Kapat"))) s.guest.stop();
+    }
+    if (!s.err.empty()) ImGui::TextColored(kWarn, "%s", s.err.c_str());
+    muted_wrapped(T("Davet kodları yalnızca PPL'de çalışır. Arkadaşın ile aynı Minecraft sürümünü seçmelisin."));
     card_end();
 }
 
@@ -340,9 +362,13 @@ void card_share(App& a) {
             ImGui::AlignTextToFramePadding();
             ImGui::Text("%s  (%s %d)", w.motd.c_str(), T("port"), w.port);
             ImGui::SameLine(0, 16);
-            if (accent_button(T("İnternette Paylaş"), ImVec2(170, 0))) s.share.share(w, g_manualOn ? g_manual : "");
+            if (accent_button(T("İnternette Paylaş"), ImVec2(170, 0))) s.share.share_relay(w, relay_url(a));
+            ImGui::SameLine();
+            if (ImGui::Button(T("Doğrudan (UPnP)"))) s.share.share(w, g_manualOn ? g_manual : "");
             ImGui::PopID();
         }
+        if (!mine.empty())
+            hint(T("İnternette Paylaş: PPL Röle ile davet kodu verir, modem ayarı gerekmez ve IP adresin gizli kalır. Doğrudan (UPnP): modemde port açar, gecikme biraz daha düşüktür ama CGNAT arkasında çalışmaz."));
         ImGui::Checkbox(T("Portu modemde elle yönlendirdim"), &g_manualOn);
         if (g_manualOn) {
             row(T("Dış adres"));
@@ -350,13 +376,34 @@ void card_share(App& a) {
             ImGui::InputTextWithHint("##dis", "85.100.20.30:25565", g_manual, sizeof(g_manual));
         }
         if (st.state == ShareState::Failed) {
-            ImGui::TextColored(kWarn, "%s", fail_text(st.fail));
+            if (!st.relay) ImGui::TextColored(kWarn, "%s", fail_text(st.fail));
+            if (!st.relay && st.fail != MapFail::None)
+                muted_wrapped(T("Modem ayarıyla uğraşmadan paylaşmak için İnternette Paylaş'ı (PPL Röle) kullan."));
+            if (st.relay) ImGui::TextColored(kWarn, "%s", T("PPL Röle ile paylaşılamadı."));
             muted_wrapped(st.err.c_str());
         } else if (!st.err.empty()) {
             muted_wrapped(st.err.c_str());
         }
     } else if (st.state == ShareState::Opening) {
-        ImGui::TextUnformatted(T("Modemde port açılıyor (UPnP / NAT-PMP)..."));
+        ImGui::TextUnformatted(st.relay ? T("PPL Röle'ye bağlanılıyor...") : T("Modemde port açılıyor (UPnP / NAT-PMP)..."));
+    } else if (st.relay) {
+        const std::string code = relay_code_format(st.relayCode);
+        ImGui::TextColored(kOk, "%s", T("Dünya internete açık (PPL Röle)"));
+        row(T("Davet kodu"));
+        ImGui::PushFont(g_font.semi);
+        ImGui::TextUnformatted(code.c_str());
+        ImGui::PopFont();
+        ImGui::SameLine(0, 14);
+        if (ImGui::Button(T("Davet Kodunu Kopyala"))) {
+            ImGui::SetClipboardText(code.c_str());
+            set_info(a, "Davet kodu panoya kopyalandı: " + code);
+        }
+        ImGui::SameLine();
+        if (ImGui::Button(T("Paylaşımı Durdur"))) s.share.stop();
+        ImGui::Text("%s %d", T("Bağlı arkadaş:"), st.relayGuests);
+        hint(T("Arkadaşın kendi PPL'inde Arkadaşlar > Arkadaşının Dünyasına Katıl kutusuna bu kodu yapıştırır. Modem ayarı gerekmez, IP adresin kimseye gösterilmez."));
+        muted_wrapped(T("Şifresiz hesapla açılan dünyaya kodu bilen herkes istediği adla girebilir. Kodu yalnızca güvendiğin kişilerle paylaş. Paylaşımı durdurunca kod geçersiz olur."));
+        if (!hub(a)->configured()) muted_wrapped(T("Arkadaş sunucusu ayarlı olmadığı için arkadaşlara otomatik bildirilmiyor. Kodu kendin gönder."));
     } else {
         const std::string addr = st.map.address();
         ImGui::TextColored(kOk, "%s", T("Dünya internete açık"));
@@ -407,9 +454,33 @@ void card_hub(App& a) {
 
 std::shared_ptr<FriendHub> social_hub(App& a) { return hub(a); }
 
+std::string relay_url(const App& a) { return a.cfg.relayUrl.empty() ? std::string(kRelayDefaultUrl) : a.cfg.relayUrl; }
+
+void relay_join(App& a, const std::string& code) {
+    Social& s = a.social;
+    if (s.guestJoining || a.job.busy()) return;
+    s.guestJoining = true;
+    s.err.clear();
+    const std::string url = relay_url(a);
+    s.q.post([&a, url, code]() -> BgQueue::Done {
+        int port = 0;
+        std::string err;
+        const bool ok = a.social.guest.start(url, code, port, err);
+        return [&a, ok, port, err, code] {
+            a.social.guestJoining = false;
+            if (!ok) return set_err(a, err);
+            a.social.err.clear();
+            a.add("PPL Röle: " + relay_code_format(code) + " dünyasına bağlanılıyor");
+            a.joinAddr = "127.0.0.1:" + std::to_string(port);
+            a.play();
+        };
+    });
+}
+
 bool social_active(App& a) {
     const ShareState st = a.social.share.status().state;
-    return !a.cfg.friendHub.empty() || a.social.q.busy() || st == ShareState::Opening || st == ShareState::Shared;
+    return !a.cfg.friendHub.empty() || a.social.q.busy() || st == ShareState::Opening || st == ShareState::Shared ||
+           a.social.guest.active();
 }
 
 void social_tick(App& a) {
@@ -431,7 +502,7 @@ void social_tick(App& a) {
         if (h->configured() && (on || s.published)) {
             SharedWorld w;
             if (on) {
-                w.address = st.map.address();
+                w.address = st.invite();
                 w.motd = st.world.motd;
                 w.mc = a.cfg.selMc.empty() ? kHomeMc : a.cfg.selMc;
             }
@@ -452,6 +523,7 @@ void social_stop(App& a) {
     Social& s = a.social;
     const bool wasShared = s.share.status().state == ShareState::Shared;
     s.share.stop();
+    s.guest.stop();
     s.watch.stop();
     if (wasShared && s.published && !a.cfg.friendHub.empty()) {  // kapanışta duyuruyu kaldır (bekleyerek, kısa)
         std::string err;
@@ -469,11 +541,12 @@ void friends_body(App& a) {
     if (a.accsBroken)
         ImGui::TextColored(kWarn, "%s", T("Hesap dosyası açılamadı, arkadaş listesi kaydedilmeyecek."));
     card_share(a);
+    card_join(a);
     // v7.4: arkadaş sunucusu yayında değilken boş davet/istek kartları gösterilmez. LAN paylaşımı sunucusuz çalışır.
     if (a.cfg.friendHub.empty()) {
         card_begin("##yakinda", T("Arkadaş listesi yakında"),
                    T("Davet kodları ve arkadaşlık istekleri PPL arkadaş sunucusu yayına girince açılacak. LAN dünyanı paylaşmak şimdiden çalışıyor (üstteki kart)."));
-        muted_wrapped(T("Arkadaşına dünyanı açmak için: oyunda Durdur > LAN'a Aç, sonra burada Paylaş. Arkadaşın kendi PPL'inde adresi yapıştırıp katılır."));
+        muted_wrapped(T("Arkadaşına dünyanı açmak için: oyunda Durdur > LAN'a Aç, sonra burada İnternette Paylaş. Arkadaşın kendi PPL'inde davet kodunu yapıştırıp katılır."));
         card_end();
         if (!a.accs.friends.empty()) card_friends(a);  // eski sürümlerde eklenmiş arkadaşlar
         if (ImGui::CollapsingHeader(T("Gelişmiş: kendi arkadaş sunucum var"))) card_hub(a);

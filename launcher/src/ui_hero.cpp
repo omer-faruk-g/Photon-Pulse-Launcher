@@ -60,11 +60,15 @@ void quick_join(App& a, float w) {
                                                 ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CharsNoBlank);
     ImGui::SameLine(0, 8);
     const std::string n = normalize_server_addr(addr);
-    const bool ok = !n.empty() && valid_server_addr(n);
+    std::string relayCode;
+    const bool isCode = relay_code_parse(addr, relayCode);  // v7.8: PPL Röle davet kodu da yapıştırılabilir
+    const bool ok = isCode || (!n.empty() && valid_server_addr(n));
     ImGui::BeginDisabled(!ok);
     const bool go = fx::button(T("Bağlan"), ImVec2(88, 0), false, Icon::Link) || (enter && ok);
     ImGui::EndDisabled();
-    if (go) {
+    if (go && isCode) {
+        relay_join(a, relayCode);
+    } else if (go) {
         a.joinAddr = n;  // başlatınca --quickPlayMultiplayer ile doğrudan bağlanır
         a.play();
     }

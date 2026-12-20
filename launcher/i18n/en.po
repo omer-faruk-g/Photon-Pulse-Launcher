@@ -129,9 +129,6 @@ msgstr "Sage"
 msgid "Adres (ör. play.ornek.net)"
 msgstr "Address (e.g. play.example.net)"
 
-msgid "Adres ile katıl"
-msgstr "Join by address"
-
 msgid "Adres:"
 msgstr "Address:"
 
@@ -204,6 +201,9 @@ msgstr "No friend server is set (Friends tab). Once set, PPL players see each ot
 msgid "Arkadaş sunucusu ayarlı olmadığı için arkadaşlara otomatik bildirilmiyor. Adresi kendin gönder."
 msgstr "No friend server is set, so friends are not notified automatically. Send them the address yourself."
 
+msgid "Arkadaş sunucusu ayarlı olmadığı için arkadaşlara otomatik bildirilmiyor. Kodu kendin gönder."
+msgstr "No friend server is set, so friends are not notified automatically. Send them the code yourself."
+
 msgid "Arkadaşlar"
 msgstr "Friends"
 
@@ -213,8 +213,17 @@ msgstr "Server play with friends. LAN sharing and favorite servers are here."
 msgid "Arkadaşlık istekleri, davet kodları ve paylaşılan dünyaların bildirimi için gerekir. Yalnızca https:// adresleri kabul edilir."
 msgstr "Needed for friend requests, invite codes and shared world notifications. Only https:// addresses are accepted."
 
-msgid "Arkadaşına dünyanı açmak için: oyunda Durdur > LAN'a Aç, sonra burada Paylaş. Arkadaşın kendi PPL'inde adresi yapıştırıp katılır."
-msgstr "To open your world to a friend: in game Pause > Open to LAN, then Share here. Your friend pastes the address into their own PPL and joins."
+msgid "Arkadaşın kendi PPL'inde Arkadaşlar > Arkadaşının Dünyasına Katıl kutusuna bu kodu yapıştırır. Modem ayarı gerekmez, IP adresin kimseye gösterilmez."
+msgstr "Your friend pastes this code into Friends > Join a Friend's World in their own PPL. No router setup is needed and your IP address is never shown."
+
+msgid "Arkadaşına dünyanı açmak için: oyunda Durdur > LAN'a Aç, sonra burada İnternette Paylaş. Arkadaşın kendi PPL'inde davet kodunu yapıştırıp katılır."
+msgstr "To open your world to a friend: in game, Pause > Open to LAN, then Share on the Internet here. Your friend pastes the invite code into their own PPL to join."
+
+msgid "Arkadaşının Dünyasına Katıl"
+msgstr "Join a Friend's World"
+
+msgid "Arkadaşının gönderdiği PPL davet kodunu (PPL-XXXX-XXXX-XXXX-XXXX) ya da sunucu adresini yapıştır. Oyun açılır ve doğrudan dünyaya bağlanır."
+msgstr "Paste the PPL invite code (PPL-XXXX-XXXX-XXXX-XXXX) or server address your friend sent. The game starts and connects straight to the world."
 
 msgid "Atla"
 msgstr "Skip"
@@ -287,6 +296,9 @@ msgstr "Disconnect"
 
 msgid "Bağlanıyor"
 msgstr "Connecting"
+
+msgid "Bağlı arkadaş:"
+msgstr "Connected friends:"
 
 msgid "Bağlı: "
 msgstr "Connected: "
@@ -534,11 +546,23 @@ msgstr "Eyedropper (I)"
 msgid "Davet Adresini Kopyala"
 msgstr "Copy Invite Address"
 
+msgid "Davet Kodunu Kopyala"
+msgstr "Copy Invite Code"
+
 msgid "Davet adresi"
 msgstr "Invite address"
 
 msgid "Davet kodları ve arkadaşlık istekleri PPL arkadaş sunucusu yayına girince açılacak. LAN dünyanı paylaşmak şimdiden çalışıyor (üstteki kart)."
 msgstr "Invite codes and friend requests will open when the PPL friend server goes live. Sharing your LAN world already works (card above)."
+
+msgid "Davet kodları yalnızca PPL'de çalışır. Arkadaşın ile aynı Minecraft sürümünü seçmelisin."
+msgstr "Invite codes only work in PPL. Pick the same Minecraft version as your friend."
+
+msgid "Davet kodu"
+msgstr "Invite code"
+
+msgid "Davet kodu PPL Röle'de denetleniyor..."
+msgstr "Checking the invite code on PPL Relay..."
 
 msgid "Davet kodu ile ekle"
 msgstr "Add with invite code"
@@ -621,6 +645,9 @@ msgstr "Files are verified with SHA-512 and required dependencies are installed 
 msgid "Dosyalar SHA-512 ile doğrulanır."
 msgstr "Files are verified with SHA-512."
 
+msgid "Doğrudan (UPnP)"
+msgstr "Direct (UPnP)"
+
 msgid "Doğrula"
 msgstr "Verify"
 
@@ -659,6 +686,9 @@ msgstr "Preparing the world..."
 
 msgid "Dünya internete açık"
 msgstr "World is open to the internet"
+
+msgid "Dünya internete açık (PPL Röle)"
+msgstr "World is online (PPL Relay)"
 
 msgid "Dünya sahibinin oyunu konukların hızını, uçmasını ve vuruş menzilini hafifçe denetler. İhlalde oyuncu geri çekilir, tekrarlarsa atılır."
 msgstr "The world owner's game lightly checks guests' speed, flying and hit reach. On a violation the player is pulled back, and kicked if it repeats."
@@ -1323,6 +1353,9 @@ msgstr "Sign in with a code"
 msgid "Kod panoya kopyalandı."
 msgstr "Code copied to the clipboard."
 
+msgid "Kod ya da adres"
+msgstr "Code or address"
+
 msgid "Kod yanlış. Deneme: "
 msgstr "Wrong code. Attempts: "
 
@@ -1505,6 +1538,9 @@ msgstr "Jars in the mods folder are identified on Modrinth with SHA-512. The old
 
 msgid "Mod klasörünü aç"
 msgstr "Open mods folder"
+
+msgid "Modem ayarıyla uğraşmadan paylaşmak için İnternette Paylaş'ı (PPL Röle) kullan."
+msgstr "To share without touching router settings, use Share on the Internet (PPL Relay)."
 
 msgid "Modem port yönlendirmeyi reddetti. Portu modem arayüzünden elle yönlendirip aşağıya dış adresi yazabilirsin."
 msgstr "The router refused the port forwarding. You can forward the port by hand in the router's interface and enter the external address below."
@@ -1716,6 +1752,9 @@ msgstr "No scan while the game is running. Close the game and try again."
 msgid "Oyun açılınca"
 msgstr "When the game starts"
 
+msgid "Oyun bu kapıdan bağlanır: 127.0.0.1:"
+msgstr "The game connects through this port: 127.0.0.1:"
+
 msgid "Oyun günü"
 msgstr "In-game day"
 
@@ -1805,6 +1844,15 @@ msgstr "PPL Guard is an optional scanner: it uses its own Minecraft rule set tog
 
 msgid "PPL Guard kuralları (YARA) uygulanıyor"
 msgstr "Applying PPL Guard rules (YARA)"
+
+msgid "PPL Röle bağlantısı açık"
+msgstr "PPL Relay connection is open"
+
+msgid "PPL Röle ile paylaşılamadı."
+msgstr "Could not share with PPL Relay."
+
+msgid "PPL Röle'ye bağlanılıyor..."
+msgstr "Connecting to PPL Relay..."
 
 msgid "PPL filigranı"
 msgstr "PPL watermark"
@@ -1949,6 +1997,9 @@ msgstr "Official launcher"
 
 msgid "Resmi yol: skin Mojang hesabına yüklenir ve her sunucuda, her launcher'da görünür."
 msgstr "Official way: the skin is uploaded to the Mojang account and shows on every server, in every launcher."
+
+msgid "Röle Bağlantısını Kapat"
+msgstr "Close Relay Connection"
 
 msgid "SMP"
 msgstr "SMP"
@@ -2892,6 +2943,9 @@ msgstr "Your internet provider uses CGNAT (or the router is behind another route
 msgid "İnternette Paylaş"
 msgstr "Share on the Internet"
 
+msgid "İnternette Paylaş: PPL Röle ile davet kodu verir, modem ayarı gerekmez ve IP adresin gizli kalır. Doğrudan (UPnP): modemde port açar, gecikme biraz daha düşüktür ama CGNAT arkasında çalışmaz."
+msgstr "Share on the Internet: gives an invite code through PPL Relay, needs no router setup and keeps your IP address hidden. Direct (UPnP): opens a port on your router, slightly lower latency, but does not work behind CGNAT."
+
 msgid "İptal"
 msgstr "Cancel"
 
@@ -2958,6 +3012,9 @@ msgstr "No password"
 msgid "Şifresiz hesapla açılan dünyaya adresi bilen herkes istediği adla girebilir. Microsoft hesabıyla açılan dünyaya yalnızca Microsoft hesabı olanlar girebilir."
 msgstr "Anyone who knows the address can join a world opened with a no-password account, under any name. A world opened with a Microsoft account only lets in players with a Microsoft account."
 
+msgid "Şifresiz hesapla açılan dünyaya kodu bilen herkes istediği adla girebilir. Kodu yalnızca güvendiğin kişilerle paylaş. Paylaşımı durdurunca kod geçersiz olur."
+msgstr "Anyone with the code can join a world opened with an offline account under any name. Share the code only with people you trust. The code stops working when you stop sharing."
+
 msgid "Şifresiz/Mail/PhotonChat hesabı: online-mode sunuculara zaten giremez. Eklentisiz offline sunucularda diğer oyuncular skini göremez."
 msgstr "No-password/Mail/PhotonChat account: it cannot join online-mode servers anyway. On offline servers without plugins, other players cannot see the skin."
 
@@ -2987,3 +3044,9 @@ msgstr "Suspects: %s"
 
 msgid "şüpheli"
 msgstr "suspicious"
+
+#~ msgid "Adres ile katıl"
+#~ msgstr "Join by address"
+
+#~ msgid "Arkadaşına dünyanı açmak için: oyunda Durdur > LAN'a Aç, sonra burada Paylaş. Arkadaşın kendi PPL'inde adresi yapıştırıp katılır."
+#~ msgstr "To open your world to a friend: in game Pause > Open to LAN, then Share here. Your friend pastes the address into their own PPL and joins."

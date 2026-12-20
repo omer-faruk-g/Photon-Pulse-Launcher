@@ -10,12 +10,15 @@
 #include "friends.h"
 #include "lanshare.h"
 #include "lanwatch.h"
+#include "relay.h"
 
 namespace hl {
 
 struct Social {
     LanWatcher watch;
     LanShare   share{watch};
+    RelayGuest guest;  // v7.8: davet koduyla katılırken 127.0.0.1'deki yerel kapı (relay.h)
+    bool       guestJoining = false;
     BgQueue    q;
     std::shared_ptr<FriendHub> hub;   // yalnızca q iş parçacığında kullanılır
     std::string hubUrl, hubName;      // hub oluşturulurken kullanılan adres ve ad (değişince yeniden oluşturulur)

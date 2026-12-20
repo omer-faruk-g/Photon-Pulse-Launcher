@@ -346,6 +346,8 @@ bool config_load(Config& c, std::string& err) {
     c.lastCrashSeen = j["lastCrashSeen"].str();
     c.friendHub = j["friendHub"].str();
     if (c.friendHub.rfind("https://", 0) != 0) c.friendHub.clear();  // düz http ile cihaz anahtarı gönderilmez
+    c.relayUrl = j["relayUrl"].str();
+    if (c.relayUrl.rfind("https://", 0) != 0 && c.relayUrl.rfind("http://127.0.0.1:", 0) != 0) c.relayUrl.clear();
     c.capeId      = j["capeId"].str();
     c.mineskinKey = j["mineskinKey"].str();  // v6.2: yalnızca eski dosyadan taşımak için okunur, bir daha yazılmaz
     c.srBridge    = !(j["srBridge"].type == Json::Bool && !j["srBridge"].b);
@@ -430,6 +432,7 @@ bool config_save(const Config& cur) {
     s += "  \"lastGameDir\": \"" + json_escape(c.lastGameDir) + "\",\n";
     s += "  \"lastCrashSeen\": \"" + json_escape(c.lastCrashSeen) + "\",\n";
     s += "  \"friendHub\": \"" + json_escape(c.friendHub) + "\",\n";
+    if (!c.relayUrl.empty()) s += "  \"relayUrl\": \"" + json_escape(c.relayUrl) + "\",\n";
     s += "  \"capeId\": \"" + json_escape(c.capeId) + "\",\n";
     s += categories_json(c);
     s += std::string("  \"srBridge\": ") + (c.srBridge ? "true" : "false") + ",\n";

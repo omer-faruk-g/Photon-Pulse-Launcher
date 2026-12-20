@@ -47,6 +47,8 @@ struct Config {
     std::string lastCrashSeen;      // gösterilmiş son çökme raporu (dosya adı)
     // v3.4 arkadaş sunucusu (https://...; boşsa arkadaş istekleri/davetleri kapalı, LAN paylaşımı yine çalışır).
     std::string friendHub;
+    // v7.8 PPL Röle (internet dünya paylaşımı, relay/): https://... Boş bırakılırsa varsayılan röle kullanılır.
+    std::string relayUrl;
     // v3.5 Görünüm stüdyosu
     std::string capeId;          // "" yok | "ppl:<anahtar>" (PPL pelerini; yalnızca HybridEngine modunda görünür)
     std::string mineskinKey;     // v6.2: yalnızca eski launcher.json'dan okunur; açılışta şifreli accounts.bin'e taşınır

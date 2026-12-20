@@ -129,9 +129,6 @@ msgstr ""
 msgid "Adres (ör. play.ornek.net)"
 msgstr ""
 
-msgid "Adres ile katıl"
-msgstr ""
-
 msgid "Adres:"
 msgstr ""
 
@@ -204,6 +201,9 @@ msgstr ""
 msgid "Arkadaş sunucusu ayarlı olmadığı için arkadaşlara otomatik bildirilmiyor. Adresi kendin gönder."
 msgstr ""
 
+msgid "Arkadaş sunucusu ayarlı olmadığı için arkadaşlara otomatik bildirilmiyor. Kodu kendin gönder."
+msgstr ""
+
 msgid "Arkadaşlar"
 msgstr ""
 
@@ -213,7 +213,16 @@ msgstr ""
 msgid "Arkadaşlık istekleri, davet kodları ve paylaşılan dünyaların bildirimi için gerekir. Yalnızca https:// adresleri kabul edilir."
 msgstr ""
 
-msgid "Arkadaşına dünyanı açmak için: oyunda Durdur > LAN'a Aç, sonra burada Paylaş. Arkadaşın kendi PPL'inde adresi yapıştırıp katılır."
+msgid "Arkadaşın kendi PPL'inde Arkadaşlar > Arkadaşının Dünyasına Katıl kutusuna bu kodu yapıştırır. Modem ayarı gerekmez, IP adresin kimseye gösterilmez."
+msgstr ""
+
+msgid "Arkadaşına dünyanı açmak için: oyunda Durdur > LAN'a Aç, sonra burada İnternette Paylaş. Arkadaşın kendi PPL'inde davet kodunu yapıştırıp katılır."
+msgstr ""
+
+msgid "Arkadaşının Dünyasına Katıl"
+msgstr ""
+
+msgid "Arkadaşının gönderdiği PPL davet kodunu (PPL-XXXX-XXXX-XXXX-XXXX) ya da sunucu adresini yapıştır. Oyun açılır ve doğrudan dünyaya bağlanır."
 msgstr ""
 
 msgid "Atla"
@@ -286,6 +295,9 @@ msgid "Bağlantıyı kes"
 msgstr ""
 
 msgid "Bağlanıyor"
+msgstr ""
+
+msgid "Bağlı arkadaş:"
 msgstr ""
 
 msgid "Bağlı: "
@@ -534,10 +546,22 @@ msgstr ""
 msgid "Davet Adresini Kopyala"
 msgstr ""
 
+msgid "Davet Kodunu Kopyala"
+msgstr ""
+
 msgid "Davet adresi"
 msgstr ""
 
 msgid "Davet kodları ve arkadaşlık istekleri PPL arkadaş sunucusu yayına girince açılacak. LAN dünyanı paylaşmak şimdiden çalışıyor (üstteki kart)."
+msgstr ""
+
+msgid "Davet kodları yalnızca PPL'de çalışır. Arkadaşın ile aynı Minecraft sürümünü seçmelisin."
+msgstr ""
+
+msgid "Davet kodu"
+msgstr ""
+
+msgid "Davet kodu PPL Röle'de denetleniyor..."
 msgstr ""
 
 msgid "Davet kodu ile ekle"
@@ -621,6 +645,9 @@ msgstr ""
 msgid "Dosyalar SHA-512 ile doğrulanır."
 msgstr ""
 
+msgid "Doğrudan (UPnP)"
+msgstr ""
+
 msgid "Doğrula"
 msgstr ""
 
@@ -658,6 +685,9 @@ msgid "Dünya hazırlanıyor..."
 msgstr ""
 
 msgid "Dünya internete açık"
+msgstr ""
+
+msgid "Dünya internete açık (PPL Röle)"
 msgstr ""
 
 msgid "Dünya sahibinin oyunu konukların hızını, uçmasını ve vuruş menzilini hafifçe denetler. İhlalde oyuncu geri çekilir, tekrarlarsa atılır."
@@ -1323,6 +1353,9 @@ msgstr ""
 msgid "Kod panoya kopyalandı."
 msgstr ""
 
+msgid "Kod ya da adres"
+msgstr ""
+
 msgid "Kod yanlış. Deneme: "
 msgstr ""
 
@@ -1504,6 +1537,9 @@ msgid "Mod klasöründeki jar'lar Modrinth'te SHA-512 ile tanınır. Eski sürü
 msgstr ""
 
 msgid "Mod klasörünü aç"
+msgstr ""
+
+msgid "Modem ayarıyla uğraşmadan paylaşmak için İnternette Paylaş'ı (PPL Röle) kullan."
 msgstr ""
 
 msgid "Modem port yönlendirmeyi reddetti. Portu modem arayüzünden elle yönlendirip aşağıya dış adresi yazabilirsin."
@@ -1716,6 +1752,9 @@ msgstr ""
 msgid "Oyun açılınca"
 msgstr ""
 
+msgid "Oyun bu kapıdan bağlanır: 127.0.0.1:"
+msgstr ""
+
 msgid "Oyun günü"
 msgstr ""
 
@@ -1804,6 +1843,15 @@ msgid "PPL Guard isteğe bağlı bir tarayıcıdır: kendi Minecraft kural setin
 msgstr ""
 
 msgid "PPL Guard kuralları (YARA) uygulanıyor"
+msgstr ""
+
+msgid "PPL Röle bağlantısı açık"
+msgstr ""
+
+msgid "PPL Röle ile paylaşılamadı."
+msgstr ""
+
+msgid "PPL Röle'ye bağlanılıyor..."
 msgstr ""
 
 msgid "PPL filigranı"
@@ -1948,6 +1996,9 @@ msgid "Resmi launcher"
 msgstr ""
 
 msgid "Resmi yol: skin Mojang hesabına yüklenir ve her sunucuda, her launcher'da görünür."
+msgstr ""
+
+msgid "Röle Bağlantısını Kapat"
 msgstr ""
 
 msgid "SMP"
@@ -2892,6 +2943,9 @@ msgstr ""
 msgid "İnternette Paylaş"
 msgstr ""
 
+msgid "İnternette Paylaş: PPL Röle ile davet kodu verir, modem ayarı gerekmez ve IP adresin gizli kalır. Doğrudan (UPnP): modemde port açar, gecikme biraz daha düşüktür ama CGNAT arkasında çalışmaz."
+msgstr ""
+
 msgid "İptal"
 msgstr ""
 
@@ -2956,6 +3010,9 @@ msgid "Şifresiz"
 msgstr ""
 
 msgid "Şifresiz hesapla açılan dünyaya adresi bilen herkes istediği adla girebilir. Microsoft hesabıyla açılan dünyaya yalnızca Microsoft hesabı olanlar girebilir."
+msgstr ""
+
+msgid "Şifresiz hesapla açılan dünyaya kodu bilen herkes istediği adla girebilir. Kodu yalnızca güvendiğin kişilerle paylaş. Paylaşımı durdurunca kod geçersiz olur."
 msgstr ""
 
 msgid "Şifresiz/Mail/PhotonChat hesabı: online-mode sunuculara zaten giremez. Eklentisiz offline sunucularda diğer oyuncular skini göremez."

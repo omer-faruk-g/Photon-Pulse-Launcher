@@ -39,6 +39,7 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/perf_args.cpp src/modpack.c
   src/accounts.cpp src/page_accounts.cpp src/i18n.cpp src/sha512.cpp src/vtscan.cpp
   src/modstore.cpp src/crashdoc.cpp src/page_store.cpp src/page_crash.cpp src/page_hud.cpp
   src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp src/lanshare.cpp src/friends.cpp src/page_friends.cpp
+  src/wsclient.cpp src/relay.cpp
   src/skinlib.cpp src/skinnet.cpp src/page_look.cpp
   src/ui_theme.cpp src/ui_icons.cpp src/ui_fx.cpp src/ui_shell.cpp
   src/ui_palette.cpp src/ui_backdrop.cpp src/ui_welcome.cpp src/page_theme.cpp src/ui_chart.cpp
@@ -189,7 +190,7 @@ endif()
 # Birim testi (ağ yok): v3.4 davet kodu (biçim, dağılım, reddetme örneklemesi), LAN duyurusu, UPnP ayrıştırıcıları,
 # arkadaş deposu (accounts.bin gidiş-dönüş, eski dosya uyumu) ve sunucu yanıtı ayrıştırma.
 add_executable(social_test tests/social_test.cpp src/invite.cpp src/sockutil.cpp src/lanwatch.cpp src/upnp.cpp
-  src/lanshare.cpp src/friends.cpp src/skinlib.cpp src/accounts.cpp src/vault.cpp src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp
+  src/lanshare.cpp src/relay.cpp src/wsclient.cpp src/friends.cpp src/skinlib.cpp src/accounts.cpp src/vault.cpp src/sha256.cpp src/json.cpp src/net.cpp src/platform.cpp
   src/launch.cpp src/perf_args.cpp src/category.cpp src/props.cpp src/i18n.cpp src/versions.cpp)
 add_dependencies(social_test i18n_gen)
 target_include_directories(social_test PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/gen")
@@ -198,6 +199,16 @@ if(WIN32)
   target_link_libraries(social_test PRIVATE crypt32 bcrypt shell32 winhttp ws2_32 iphlpapi)
 else()
   target_link_libraries(social_test PRIVATE dl pthread)
+endif()
+
+# v7.8 PPL Röle: birim testleri (ağ yok) ve argümanla verilen yerel röleye karşı uçtan uca test (relay/, wrangler dev).
+# Test POSIX soket çağrıları kullanır; Windows'ta röle istemcisi launcher derlemesiyle denetlenir.
+if(NOT WIN32)
+  add_executable(relay_test tests/relay_test.cpp src/relay.cpp src/wsclient.cpp src/sockutil.cpp src/vault.cpp src/sha256.cpp
+    src/json.cpp src/net.cpp src/platform.cpp src/secure.cpp)
+  target_include_directories(relay_test PRIVATE src)
+  target_compile_options(relay_test PRIVATE -O2 -Wall -Wextra)
+  target_link_libraries(relay_test PRIVATE dl pthread)
 endif()
 
 # Uçtan uca test (ağ: yalnızca yerel PPL Hub, server/): tools/test_hub.sh çalıştırır.

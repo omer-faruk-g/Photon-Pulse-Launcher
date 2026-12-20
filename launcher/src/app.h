@@ -662,6 +662,9 @@ void handoff_popup(App& a);                           // her kare
 bool handoff_active(App& a);                          // aktarım sürerken döngü 4 Hz uyansın
 void page_friends(App& a);
 void friends_body(App& a);  // v6.3: page_friends'in başlıksız kartları (LAN ve Fair-Play sayfası)
+// v7.8 PPL Röle: davet koduyla katıl (kodu doğrular, 127.0.0.1'de kapı açar, oyunu oraya bağlanacak şekilde başlatır).
+void relay_join(App& a, const std::string& code);
+std::string relay_url(const App& a);  // launcher.json relayUrl ya da varsayılan röle
 void social_tick(App& a);
 bool social_active(App& a);  // v3.6: arkadaş sunucusu/LAN paylaşımı çalışıyor: döngü en az 1 Hz uyanmalı
 std::shared_ptr<FriendHub> social_hub(App& a);  // arkadaş sunucusu (adres/ad değişince yeniden kurulur); yalnızca social.q içinde kullan  // her karede: arkadaş sunucusu sonuçları, LAN paylaşım durumu, periyodik yoklama
