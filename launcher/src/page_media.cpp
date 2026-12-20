@@ -220,6 +220,12 @@ void worlds(App& a) {
     ImGui::SameLine();
     if (ImGui::Button(T("Yenile##saves"))) reload(a, true);
     ImGui::SameLine();
+    // v7.7 Dünya Devri: telefondaki PPL'den bu kategoriye dünya al (QR).
+    ImGui::BeginDisabled(a.job.busy());
+    if (ImGui::Button(T("Telefondan al"))) handoff_receive(a);
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Telefonda oynadığın dünyayı aynı Wi-Fi üzerinden bu bilgisayara al. Aynı dünya burada da varsa eski hâli önce yedeklenir."));
+    ImGui::SameLine();
     ImGui::TextDisabled(T("%d dünya"), static_cast<int>(g_md.worlds.size()));
     if (g_md.worlds.empty()) muted_wrapped(T("Bu kategoride dünya yok. Oyunda yeni bir dünya oluşturunca burada görünür."));
     std::vector<std::string> catNames;
@@ -255,6 +261,9 @@ void worlds(App& a) {
                             reload(a, true);
                         });
         }
+        ImGui::SameLine();
+        if (ImGui::SmallButton(T("Telefona gönder"))) handoff_send_world(a, w);  // v7.7 Dünya Devri
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", T("Bu dünyayı aynı Wi-Fi üzerinden telefondaki PPL'e gönder, orada kaldığın yerden devam et."));
         if (!catNames.empty()) {
             ImGui::SameLine();
             if (ImGui::SmallButton(T("Kategoriye kopyala"))) ImGui::OpenPopup("##kopya");
@@ -319,6 +328,8 @@ void worlds(App& a) {
 }
 
 } // namespace
+
+void media_reload(App& a) { reload(a, true); }
 
 void page_media(App& a) {
     page_header(T("Galeri ve Dünyalar"), T("Ekran görüntülerin ve dünyaların. Dünya yedekleri sıkıştırılmadan zip olarak saklanır, silinen dünya çöpe taşınır."));

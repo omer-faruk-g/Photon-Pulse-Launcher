@@ -144,6 +144,7 @@ int main(int argc, char** argv) {
     int welcomeArg = -1;             // v5.1 --shot: karşılama sihirbazı adımı (0-2)
     const char* analysisArg = nullptr;  // v5.1 --shot: örnek analysis/last.json (kare süresi grafiği)
     const char* musicDemoArg = nullptr;  // v7.3 --shot: klasördeki ilk parça çalarken (mini bar + Yerel Müzik)
+    bool handoffDemo = false;  // v7.7 --shot: Dünya Devri penceresi (Telefondan al, gerçek QR)
     const char* spotifyDemoArg = nullptr;  // v7.6 --shot: setup | connected (Spotify Connect kartı, örnek durum)
     int winW = 1280, winH = 800, resizeW = 0, resizeH = 0;  // --size WxH (ekran görüntüsü testleri: büyük/tam ekran pencere)
     int shotTab = 0;
@@ -170,6 +171,7 @@ int main(int argc, char** argv) {
         if (std::strcmp(argv[i], "--welcome") == 0 && i + 1 < argc) welcomeArg = std::atoi(argv[i + 1]);
         if (std::strcmp(argv[i], "--analysis") == 0 && i + 1 < argc) analysisArg = argv[i + 1];
         if (std::strcmp(argv[i], "--music-demo") == 0 && i + 1 < argc) musicDemoArg = argv[i + 1];  // --shot ile
+        if (std::strcmp(argv[i], "--handoff-demo") == 0) handoffDemo = true;  // --shot ile
         if (std::strcmp(argv[i], "--spotify-demo") == 0 && i + 1 < argc) spotifyDemoArg = argv[i + 1];  // --shot ile
         if (std::strcmp(argv[i], "--size") == 0 && i + 1 < argc) std::sscanf(argv[i + 1], "%dx%d", &winW, &winH);  // --shot ile
         if (std::strcmp(argv[i], "--resize") == 0 && i + 1 < argc) std::sscanf(argv[i + 1], "%dx%d", &resizeW, &resizeH);  // --shot: 4. karede pencere boyutu değişir
@@ -269,6 +271,7 @@ int main(int argc, char** argv) {
         if (analysisArg && read_text(P(analysisArg), text) && !bench_parse(text, app.analysis, err)) app.add("analiz: " + err);
         if (musicDemoArg) music_demo(app, P(musicDemoArg));
         if (spotifyDemoArg) spotify_demo(app, spotifyDemoArg);
+        if (handoffDemo) handoff_receive(app);
     }
 
     // v3.6 oyun içi sıfır etki: oyun başlayınca pencere simge durumuna küçülür (isteğe bağlı) ve döngü tamamen uyur.
@@ -296,6 +299,7 @@ int main(int argc, char** argv) {
             double wait = fx::animating() ? 0.0 : fx::wake_in();
             if (app.job.busy() || app.store.job.busy()) wait = std::min(wait, 0.25);  // iş günlüğü/ilerleme
             if (social_active(app)) wait = std::min(wait, 1.0);
+            if (handoff_active(app)) wait = std::min(wait, 0.25);  // v7.7 Dünya Devri: aktarım ilerlemesi
             if (music_active(app)) wait = std::min(wait, 0.5);  // v7.3: ilerleme, sonraki parça, oyun köprüsü  // arkadaş yoklaması / LAN duyurusu (çizimsiz de çalışır)
             if (!gameUp && ImGui::GetIO().WantTextInput) wait = std::min(wait, 0.53);  // yazı imleci yanıp söner
             if (wait <= 0) glfwPollEvents();

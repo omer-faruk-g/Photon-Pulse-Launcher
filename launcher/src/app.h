@@ -653,6 +653,13 @@ void page_perf(App& a);
 void page_look(App& a);  // v3.5 Görünüm: Stüdyo + Editör
 void page_settings(App& a);
 void page_media(App& a);  // v7.4 page_media.cpp: Galeri ve Dünyalar
+void media_reload(App& a);  // v7.7: dünya listesini yeniden oku (Dünya Devri sonrası)
+// v7.7 Dünya Devri (page_handoff.cpp, handoff.h)
+struct WorldInfo;
+void handoff_send_world(App& a, const WorldInfo& w);  // PC -> telefon: zip + QR
+void handoff_receive(App& a);                         // telefon -> PC: QR
+void handoff_popup(App& a);                           // her kare
+bool handoff_active(App& a);                          // aktarım sürerken döngü 4 Hz uyansın
 void page_friends(App& a);
 void friends_body(App& a);  // v6.3: page_friends'in başlıksız kartları (LAN ve Fair-Play sayfası)
 void social_tick(App& a);

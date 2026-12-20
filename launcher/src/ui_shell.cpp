@@ -266,6 +266,7 @@ void shell_draw(App& a, Shell& s, bool instant) {
     vt_popup(a);      // OYNA: Modrinth'te doğrulanmamış mod sorusu
     crash_popup(a);   // v3.3: oyun çöktüyse çökme doktoru
     hunt_popups(a);   // v7.7: Mod Avcısı soru/sonuç pencereleri
+    handoff_popup(a); // v7.7: Dünya Devri (QR + aktarım)
     ImGui::End();
 }
 

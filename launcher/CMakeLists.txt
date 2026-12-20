@@ -52,7 +52,7 @@ set(SRC src/main.cpp src/json.cpp src/launch.cpp src/perf_args.cpp src/modpack.c
   src/zipread.cpp src/loader_forge.cpp src/modpack_import.cpp src/ui_import.cpp
   src/packstore.cpp src/page_packs.cpp src/ms_loopback.cpp src/discord_rpc.cpp
   src/worlds.cpp src/page_media.cpp
-  src/modhunt.cpp src/page_hunt.cpp)
+  src/modhunt.cpp src/page_hunt.cpp src/handoff.cpp src/page_handoff.cpp "${TP}/QR-Code-generator/cpp/qrcodegen.cpp")
 # v5.0: Vulkan yoklaması native motorla aynı kod (loader dinamik yüklenir, Vulkan bağlantı bağımlılığı yok).
 set(GFX_NATIVE ../native/src/gfx/vk_loader.cpp ../native/src/gfx/vk_backend.cpp ../native/src/gfx/gl_backend.cpp
   ../native/src/gfx/backend_router.cpp)
@@ -89,7 +89,7 @@ foreach(v PPL_MS_CLIENT_ID PPL_CF_API_KEY PPL_DISCORD_APP_ID)
   endif()
 endforeach()
 add_dependencies(HybridLauncher i18n_gen)
-target_include_directories(HybridLauncher PRIVATE src "${TP}/stb" "${TP}/miniaudio" "${CMAKE_CURRENT_BINARY_DIR}/gen")
+target_include_directories(HybridLauncher PRIVATE src "${TP}/stb" "${TP}/miniaudio" "${TP}/QR-Code-generator/cpp" "${CMAKE_CURRENT_BINARY_DIR}/gen")
 # v7.3 miniaudio: üçüncü taraf C kodu, uyarıları launcher'ın -Wall çıktısını kirletmesin.
 set_source_files_properties(src/miniaudio_impl.c PROPERTIES COMPILE_OPTIONS "-w")
 target_compile_options(HybridLauncher PRIVATE -O2 -Wall -Wextra)
@@ -168,6 +168,17 @@ foreach(t modstore_test crashdoc_test)
     target_link_libraries(${t} PRIVATE dl)
   endif()
 endforeach()
+# v7.7 Dünya Devri: QR adresi, gerçek sunucu (127.0.0.1) ile gönderme/alma, içe aktarma.
+add_executable(handoff_test tests/handoff_test.cpp src/handoff.cpp src/worlds.cpp src/zipread.cpp src/mrpack.cpp src/sockutil.cpp
+  src/vault.cpp src/secure.cpp src/versions.cpp src/launch.cpp src/perf_args.cpp src/category.cpp src/props.cpp src/sha256.cpp
+  src/sha512.cpp src/json.cpp src/net.cpp src/platform.cpp)
+target_include_directories(handoff_test PRIVATE src "${TP}/stb")
+target_compile_options(handoff_test PRIVATE -O2 -Wall -Wextra)
+if(WIN32)
+  target_link_libraries(handoff_test PRIVATE shell32 winhttp crypt32 bcrypt ws2_32 iphlpapi)
+else()
+  target_link_libraries(handoff_test PRIVATE dl pthread)
+endif()
 # v7.7 Mod Avcısı: ikiye bölme mantığı + gerçek klasörde taşıma (ağ yok).
 add_executable(modhunt_test tests/modhunt_test.cpp src/modhunt.cpp src/json.cpp src/platform.cpp)
 target_include_directories(modhunt_test PRIVATE src)

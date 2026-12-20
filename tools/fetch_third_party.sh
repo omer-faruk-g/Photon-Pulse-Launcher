@@ -28,3 +28,5 @@ fetch miniaudio https://github.com/mackron/miniaudio 0.11.26
 # derleme makinesinde glslangValidator yoksa kullanılır (tools/build_glslang.*); oyuna/motora girmez.
 fetch Vulkan-Headers https://github.com/KhronosGroup/Vulkan-Headers v1.3.296
 fetch glslang        https://github.com/KhronosGroup/glslang        15.1.0
+# v7.7 Dünya Devri: QR kodu üretici (MIT, Project Nayuki). PC ekranındaki QR'ı telefon okur.
+fetch QR-Code-generator https://github.com/nayuki/QR-Code-generator v1.8.0
