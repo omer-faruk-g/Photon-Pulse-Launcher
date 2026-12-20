@@ -37,6 +37,29 @@ public final class FairPlayProof {
         return String.join("\n", ids) + "\njar:" + jarSha256;
     }
 
+    /**
+     * v7.7: damgalı kanonik liste. Satır başına "kimlik<TAB>damga" (damga boş olabilir), kimliğe göre sıralı, son satır
+     * jar özeti. Sekme karakteri eski (damgasız) biçimden ayırır.
+     */
+    public static String canonicalStamped(List<FairPlayStamps.ReportMod> mods, String jarSha256) {
+        List<FairPlayStamps.ReportMod> ms = new ArrayList<>(mods.size() > MAX_MODS ? mods.subList(0, MAX_MODS) : mods);
+        ms.sort((a, b) -> a.id().compareTo(b.id()));
+        // Paket sınırı (32 KB): sığmazsa sondaki modların damgası boş gönderilir (kimlikleri yine gider, sorulmazlar).
+        int budget = MAX_PACKET_CHARS - 4 - jarSha256.length();
+        for (FairPlayStamps.ReportMod m : ms) budget -= m.id().length() + 2;
+        StringBuilder sb = new StringBuilder();
+        for (FairPlayStamps.ReportMod m : ms) {
+            String hex = m.stamp() == null ? "" : m.stamp().hex();
+            if (hex.length() > budget) hex = "";
+            budget -= hex.length();
+            sb.append(m.id()).append('\t').append(hex).append('\n');
+        }
+        return sb.append("jar:").append(jarSha256).toString();
+    }
+
+    /** İstemciden sunucuya özel paketin güvenli üst sınırı (vanilya 32767 bayt; MAC ve uzunluk önekleri için pay). */
+    public static final int MAX_PACKET_CHARS = 32_000;
+
     public static byte[] sign(byte[] nonce, String canonical) {
         try {
             Mac mac = Mac.getInstance("HmacSHA256");

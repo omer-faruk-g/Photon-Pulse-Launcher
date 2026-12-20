@@ -99,6 +99,32 @@ public final class FairPlayPolicy {
         return ids;
     }
 
+    /**
+     * v7.7: damgalı kanonik listeyi (FairPlayProof.canonicalStamped) ayrıştırır; parseReport ile aynı kurallar, ek olarak
+     * her satırda tek sekme ve geçerli (ya da boş) damga. Eski damgasız biçim de null döner (konuk güncellemeli).
+     */
+    public static List<FairPlayStamps.ReportMod> parseStampedReport(String canonical) {
+        if (canonical == null || canonical.length() > 64 * 1024) return null;
+        String[] lines = canonical.split("\n", -1);
+        if (lines.length < 2 || lines.length > FairPlayProof.MAX_MODS + 1) return null;
+        String jar = lines[lines.length - 1];
+        if (!jar.startsWith("jar:") || !(jar.length() == 4 || jar.substring(4).matches("[0-9a-f]{64}"))) return null;
+        List<FairPlayStamps.ReportMod> out = new ArrayList<>(lines.length - 1);
+        String prev = null;
+        for (int i = 0; i < lines.length - 1; i++) {
+            int tab = lines[i].indexOf('\t');
+            if (tab < 0 || lines[i].indexOf('\t', tab + 1) >= 0) return null;
+            String id = lines[i].substring(0, tab), hex = lines[i].substring(tab + 1);
+            if (!id.matches("[a-z0-9_.-]{1,64}")) return null;
+            if (prev != null && prev.compareTo(id) >= 0) return null;
+            ModStamp st = hex.isEmpty() ? null : ModStamp.parse(hex);
+            if (!hex.isEmpty() && st == null) return null;
+            out.add(new FairPlayStamps.ReportMod(id, st));
+            prev = id;
+        }
+        return out;
+    }
+
     /** Reddetme mesajı (istemcinin bağlantı ekranında görünür): Türkçe + İngilizce. */
     public static String rejectMessage(List<String> names) {
         String list = String.join(", ", names);

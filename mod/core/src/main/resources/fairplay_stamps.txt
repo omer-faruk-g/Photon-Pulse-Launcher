@@ -1,0 +1,6 @@
+# PPL Fair-Play yerleşik hile damgaları (v7.7). Satır biçimi:
+#   hile|Görünen ad|damga      ya da      temiz|Görünen ad|damga
+# Damga = modun içeriğinden çıkan parmak izi (ModStamp): mod kimliği, adı ya da jar dosyasının adı değişse de aynı kalır.
+# Üretmek için: java -cp core.jar com.hybridengine.core.ModStamp hile.jar
+# Dünya sahibinin kendi "Hile mi?" cevapları hybridengine/fairplay_stamps.txt dosyasına yazılır ve bu listeyle birleşir.
+# Kimlik engel listesine (fairplay_blocklist.txt) takılan her modun damgası da otomatik öğrenilir.

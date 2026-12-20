@@ -28,6 +28,9 @@ void fairplay_card(App& a) {
     ImGui::BulletText("%s", T("Engellenenler: Wurst, Meteor, Aristois, LiquidBounce, Impact, Future ve bilinen X-Ray, KillAura, Fly, Reach modları."));
     ImGui::BulletText("%s", T("Dünya sahibinin oyunu konukların hızını, uçmasını ve vuruş menzilini hafifçe denetler. İhlalde oyuncu geri çekilir, tekrarlarsa atılır."));
     ImGui::BulletText("%s", T("HybridEngine yüklü olmayan arkadaşlar Fair-Play açıkken katılamaz."));
+    // v7.7 hile damgası: modun içeriğinden parmak izi; ad değişse de tanınır.
+    ImGui::BulletText("%s", T("Hile damgası: her modun içeriğinden bir parmak izi çıkar. Adı, kimliği ya da dosya adı değiştirilmiş bir hile de damgasından tanınır ve konuk bu dünyadan doğrudan yasaklanır."));
+    ImGui::BulletText("%s", T("Bilinmeyen bir modla gelen olursa oyunda sana tek soru sorulur: Hile mi? HİLE dersen mod damgalanır ve oyuncu yasaklanır, DEĞİL dersen bir daha sorulmaz. Kararlar: /pplfp liste, geri almak: /pplfp sil ve /pardon."));
     muted_wrapped(T("Fair-Play caydırıcıdır, kusursuz bir hile önleyici değildir: modu değiştirilmiş bir istemci sahte liste gönderebilir. Kaynak paketiyle yapılan X-Ray bu yolla görülemez. Yalnızca 1.21.7 HybridEngine kategorilerinde çalışır."));
     if (!home) muted_wrapped(T("Bu kategorinin sürümünde Fair-Play yok. Fair-Play için 1.21.7 ya da 1.21.8 HybridEngine kategorisi seç."));
     card_end();

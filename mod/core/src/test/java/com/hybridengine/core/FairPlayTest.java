@@ -96,5 +96,92 @@ final class FairPlayTest {
         for (int i = 0; i < 60 && r == MoveCheck.Result.OK; i++) r = m.tick(new MoveCheck.Tick(0.9, 0, 0, true, false, 0.1, true, false));
         check.accept(r == MoveCheck.Result.OK, "fairplay: buzda hizli kosma gecer");
         check.accept(m.reach(3.5, false) && !m.reach(4.5, false) && m.reach(6, true), "fairplay: vurus menzili 3 + 0,9 pay");
+        try {
+            stamps(check);
+        } catch (Exception e) {
+            check.accept(false, "fairplay damga: istisna " + e);
+        }
+    }
+
+    /** Sahte bir mod jar'ı: verilen kimlik + dosya adı, içerik tohumdan türetilen n sınıf. */
+    private static java.nio.file.Path fakeMod(java.nio.file.Path dir, String file, String id, String pkg, int seed, int n) throws Exception {
+        java.nio.file.Path p = dir.resolve(file);
+        try (var z = new java.util.zip.ZipOutputStream(java.nio.file.Files.newOutputStream(p))) {
+            z.putNextEntry(new java.util.zip.ZipEntry("fabric.mod.json"));
+            z.write(("{\"id\":\"" + id + "\",\"name\":\"" + id + "\"}").getBytes());
+            z.putNextEntry(new java.util.zip.ZipEntry("META-INF/MANIFEST.MF"));
+            z.write(("Manifest-Version: 1.0\nCreated: " + id + "\n").getBytes());
+            java.util.Random r = new java.util.Random(seed);
+            for (int i = 0; i < n; i++) {
+                byte[] b = new byte[200 + r.nextInt(3000)];
+                r.nextBytes(b);
+                z.putNextEntry(new java.util.zip.ZipEntry(pkg + "/C" + i + ".class"));
+                z.write(b);
+            }
+        }
+        return p;
+    }
+
+    private static void stamps(BiConsumer<Boolean, String> check) throws Exception {
+        java.nio.file.Path dir = java.nio.file.Files.createTempDirectory("pplfp");
+        ModStamp wurst = ModStamp.of(fakeMod(dir, "Wurst-Client-v7.jar", "wurst", "net/wurstclient", 7, 300));
+        ModStamp renamed = ModStamp.of(fakeMod(dir, "optifine-lite.jar", "sodium-extra-fix", "a/b/c", 7, 300));
+        ModStamp tweaked = ModStamp.of(fakeMod(dir, "x.jar", "zzz", "net/wurstclient", 7, 310));  // 10 sınıf eklenmiş
+        ModStamp other = ModStamp.of(fakeMod(dir, "lithium.jar", "lithium", "me/jellysquid", 99, 300));
+        check.accept(wurst.size() == ModStamp.K && wurst.usable(), "damga: " + ModStamp.K + " anahtar");
+        check.accept(wurst.equals(renamed), "damga: kimlik, ad, jar adi ve paket yolu degisse de damga ayni");
+        check.accept(wurst.sameAs(tweaked) && tweaked.similarity(wurst) >= ModStamp.SAME_THRESHOLD,
+                "damga: birkac dosya eklenince yine ayni mod (" + wurst.similarity(tweaked) + ")");
+        check.accept(!wurst.sameAs(other) && wurst.similarity(other) < 0.2, "damga: farkli mod eslesmez");
+        check.accept(ModStamp.parse(wurst.hex()).equals(wurst) && wurst.hex().length() == ModStamp.K * 8, "damga: metin gidip gelir");
+        boolean badParse = ModStamp.parse("xyz") == null && ModStamp.parse("0".repeat(8 * (ModStamp.K + 1))) == null
+                && ModStamp.parse("00000002" + "00000001") == null && ModStamp.parse("ABCDEF01") == null;
+        check.accept(badParse, "damga: bicim disi metin reddedilir");
+        ModStamp tiny = ModStamp.of(fakeMod(dir, "t.jar", "tiny", "t", 1, 2));
+        check.accept(!tiny.usable() && !tiny.sameAs(tiny), "damga: 4'ten az dosyali mod karar disi");
+
+        // Defter: "Hile mi?" cevabı kaydedilir, adı değişmiş mod da tanınır; temiz cevap tekrar sorulmaz.
+        FairPlayStamps book = FairPlayStamps.parse("hile|Wurst|" + wurst.hex() + "\nbozuk satir\ntemiz|Lithium|" + other.hex() + "\n");
+        check.accept(book.entries().size() == 2, "defter: gecerli satirlar okunur, bozuk atlanir");
+        check.accept(book.judge(renamed).verdict() == FairPlayStamps.Verdict.CHEAT && book.judge(renamed).name().equals("Wurst"),
+                "defter: yeniden adlandirilmis hile tanınır");
+        check.accept(book.judge(other).verdict() == FairPlayStamps.Verdict.CLEAN, "defter: temiz damga");
+        check.accept(FairPlayStamps.parse(book.serialize()).entries().size() == 2, "defter: yazilip okunur");
+        book.record(false, "Aslinda temiz", tweaked);
+        check.accept(book.entries().size() == 2 && book.judge(wurst).verdict() == FairPlayStamps.Verdict.CLEAN,
+                "defter: yeni karar ayni modun eski kararinin yerini alir");
+        check.accept(FairPlayStamps.cleanName("a|b\nc\u001b") .equals("abc"), "defter: ad temizlenir");
+
+        // Toplu karar: engel listesi + damga + dünya sahibinin kendi modları.
+        FairPlayPolicy pol = FairPlayPolicy.load();
+        FairPlayStamps b2 = FairPlayStamps.parse("hile|Wurst|" + wurst.hex() + "\n");
+        var mods = List.of(new FairPlayStamps.ReportMod("sodium-extra-fix", renamed), new FairPlayStamps.ReportMod("lithium", other),
+                new FairPlayStamps.ReportMod("hybridengine", other));
+        var d = FairPlayStamps.decide(mods, b2, pol, List.of(other));
+        check.accept(d.ban().size() == 1 && d.ban().get(0).equals("Wurst (sodium-extra-fix)") && d.ask().isEmpty() && d.reject().isEmpty(),
+                "karar: adi degistirilmis hile -> ban, dunya sahibinde de olan mod sorulmaz " + d);
+        d = FairPlayStamps.decide(List.of(new FairPlayStamps.ReportMod("lithium", other)), new FairPlayStamps(), pol, List.of());
+        check.accept(d.ask().size() == 1 && d.ban().isEmpty(), "karar: bilinmeyen mod -> dunya sahibine sorulur");
+        d = FairPlayStamps.decide(List.of(new FairPlayStamps.ReportMod("meteor-client", wurst)), new FairPlayStamps(), pol, List.of());
+        check.accept(d.reject().size() == 1 && d.learn().size() == 1 && d.ban().isEmpty(), "karar: engel listesindeki kimlik reddedilir, damgasi ogrenilir");
+        d = FairPlayStamps.decide(List.of(new FairPlayStamps.ReportMod("tiny", tiny), new FairPlayStamps.ReportMod("x", null)), b2, pol, List.of());
+        check.accept(d.ask().isEmpty() && d.ban().isEmpty(), "karar: damgasiz/kucuk mod sorulmaz");
+        d = FairPlayStamps.decide(List.of(new FairPlayStamps.ReportMod("w", renamed)), b2, pol, List.of(wurst));
+        check.accept(d.ban().isEmpty(), "karar: dunya sahibinin kendi modu ise ban yok");
+
+        // Damgalı el sıkışma: sıralı, imzalı, ayrıştırılır; eski biçim ve bozuk damga reddedilir; 32 KB sınırı.
+        String c = FairPlayProof.canonicalStamped(mods, "ab".repeat(32));
+        var parsed = FairPlayPolicy.parseStampedReport(c);
+        check.accept(parsed != null && parsed.size() == 3 && parsed.get(0).id().equals("hybridengine") && renamed.equals(parsed.get(2).stamp()),
+                "el sikisma: damgali liste ayristirilir");
+        check.accept(FairPlayPolicy.parseStampedReport("sodium\njar:") == null && FairPlayPolicy.parseStampedReport("sodium\tzz\njar:") == null
+                && FairPlayPolicy.parseStampedReport("a\t\tx\njar:") == null && FairPlayPolicy.parseStampedReport("sodium\t\njar:") != null,
+                "el sikisma: eski bicim / bozuk damga reddedilir, bos damga olur");
+        List<FairPlayStamps.ReportMod> many = new java.util.ArrayList<>();
+        for (int i = 0; i < 1000; i++) many.add(new FairPlayStamps.ReportMod(String.format("mod-number-%04d", i), wurst));
+        String big = FairPlayProof.canonicalStamped(many, "ab".repeat(32));
+        check.accept(big.length() <= FairPlayProof.MAX_PACKET_CHARS && FairPlayPolicy.parseStampedReport(big) != null
+                && FairPlayPolicy.parseStampedReport(big).size() == 1000, "el sikisma: 1000 mod 32 KB pakete sigar (" + big.length() + ")");
+        check.accept(FairPlayStamps.loadBuiltin() != null, "defter: yerlesik liste okunur");
     }
 }

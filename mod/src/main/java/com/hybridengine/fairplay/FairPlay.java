@@ -9,9 +9,12 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Properties;
+import java.util.concurrent.CompletableFuture;
 
 import com.hybridengine.core.FairPlayPolicy;
 import com.hybridengine.core.FairPlayProof;
+import com.hybridengine.core.FairPlayStamps;
+import com.hybridengine.core.ModStamp;
 import com.hybridengine.core.NonceBook;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationNetworking;
@@ -21,6 +24,7 @@ import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerConfigurationNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.client.server.IntegratedServer;
@@ -48,6 +52,7 @@ public final class FairPlay {
 
     public static void init(Path hybridDir) {
         props = hybridDir.resolve("hybridengine.properties");
+        StampBook.init(hybridDir.resolve("fairplay_stamps.txt"));
         PayloadTypeRegistry.configurationS2C().register(FairPlayPayloads.Challenge.TYPE, FairPlayPayloads.Challenge.CODEC);
         PayloadTypeRegistry.configurationC2S().register(FairPlayPayloads.Report.TYPE, FairPlayPayloads.Report.CODEC);
         initClient();
@@ -58,16 +63,68 @@ public final class FairPlay {
     private static void initClient() {
         ClientConfigurationNetworking.registerGlobalReceiver(FairPlayPayloads.Challenge.TYPE, (payload, ctx) -> {
             if (!FairPlayProof.validNonce(payload.nonce())) return;  // v6.4: bozuk/kötü niyetli sunucu: yanıt yok, çökme yok
-            String canonical = FairPlayProof.canonical(modIds(), jarSha256());
-            ctx.responseSender().sendPacket(new FairPlayPayloads.Report(canonical, FairPlayProof.sign(payload.nonce(), canonical)));
+            byte[] nonce = payload.nonce().clone();
+            var sender = ctx.responseSender();
+            // v7.7: damgalar (mod içeriğinin parmak izi) arka planda hesaplanır; jar'larda yalnız zip dizini okunur.
+            ownStamps().thenAccept(mods -> {
+                String canonical = FairPlayProof.canonicalStamped(mods, jarSha256());
+                sender.sendPacket(new FairPlayPayloads.Report(canonical, FairPlayProof.sign(nonce, canonical)));
+            });
         });
+    }
+
+    private static CompletableFuture<List<FairPlayStamps.ReportMod>> own;
+
+    /** Bu oyunun yüklü modlarının damgaları (oturum başına bir kez, arka planda). Hem konuk hem dünya sahibi kullanır. */
+    static synchronized CompletableFuture<List<FairPlayStamps.ReportMod>> ownStamps() {
+        if (own == null) own = CompletableFuture.supplyAsync(FairPlay::computeStamps, r -> {
+            Thread t = new Thread(r, "PPL-FairPlay-Stamp");
+            t.setDaemon(true);
+            t.setPriority(Thread.MIN_PRIORITY);
+            t.start();
+        });
+        return own;
+    }
+
+    private static List<FairPlayStamps.ReportMod> computeStamps() {
+        List<FairPlayStamps.ReportMod> out = new ArrayList<>();
+        long t0 = System.nanoTime();
+        for (ModContainer m : FabricLoader.getInstance().getAllMods()) {
+            String id = m.getMetadata().getId();
+            if (!included(id)) continue;
+            out.add(new FairPlayStamps.ReportMod(id, stampOf(m)));
+        }
+        LOG.info("[FairPlay] {} mod damgalandi ({} ms)", out.size(), (System.nanoTime() - t0) / 1_000_000);
+        return out;
+    }
+
+    static ModStamp stampOf(ModContainer m) {
+        try {
+            if (m.getOrigin().getKind() == net.fabricmc.loader.api.metadata.ModOrigin.Kind.PATH) {
+                for (Path p : m.getOrigin().getPaths())
+                    if (Files.isRegularFile(p)) return ModStamp.ofJar(p);
+            }
+            ModStamp best = null;
+            for (Path root : m.getRootPaths()) {
+                ModStamp s = ModStamp.ofTree(root);
+                if (best == null || s.size() > best.size()) best = s;
+            }
+            return best;
+        } catch (Throwable e) {
+            LOG.debug("damga alinamadi: " + m.getMetadata().getId(), e);
+            return null;
+        }
+    }
+
+    static boolean included(String id) {
+        return !(id.equals("java") || id.equals("minecraft") || id.startsWith("fabric-"));
     }
 
     static List<String> modIds() {
         List<String> ids = new ArrayList<>();
         for (ModContainer m : FabricLoader.getInstance().getAllMods()) {
             String id = m.getMetadata().getId();
-            if (id.equals("java") || id.equals("minecraft") || id.startsWith("fabric-")) continue;  // yerleşik / API modülleri
+            if (!included(id)) continue;  // yerleşik / API modülleri
             ids.add(id);
         }
         return ids;
@@ -121,6 +178,7 @@ public final class FairPlay {
                 handler.disconnect(Component.literal(FairPlayPolicy.NO_ENGINE_MESSAGE));
                 return;
             }
+            ownStamps();  // v7.7: dünya sahibinin kendi mod damgaları (aynı modpack sorulmaz) arka planda hazırlanır
             byte[] nonce = FairPlayProof.nonce();
             pending.put(handler.getOwner().getId().toString(), nonce, System.currentTimeMillis());
             handler.addTask(new FairPlayTask(nonce));
@@ -129,23 +187,40 @@ public final class FairPlay {
             var handler = ctx.networkHandler();
             byte[] nonce = pending.take(handler.getOwner().getId().toString(), System.currentTimeMillis());
             // v6.4: imza + biçim birlikte denetlenir; biçim dışı liste (denetim karakteri, 1024'ten çok mod) reddedilir.
-            List<String> ids = FairPlayPolicy.parseReport(payload.canonical());
-            if (ids == null || !FairPlayProof.verify(nonce, payload.canonical(), payload.mac())) {
+            // v7.7: liste damgalı olmalı (kimlik + içerik parmak izi). Eski HybridEngine'ler güncelleme mesajı alır.
+            String canonical = payload.canonical();
+            List<FairPlayStamps.ReportMod> mods = FairPlayPolicy.parseStampedReport(canonical);
+            if (mods == null && FairPlayPolicy.parseReport(canonical) != null && FairPlayProof.verify(nonce, canonical, payload.mac())) {
+                handler.disconnect(Component.literal(FairPlayStamps.OLD_CLIENT_MESSAGE));
+                return;
+            }
+            if (mods == null || !FairPlayProof.verify(nonce, canonical, payload.mac())) {
                 handler.disconnect(Component.literal(FairPlayPolicy.BAD_PROOF_MESSAGE));
                 return;
             }
-            List<String> bad = policy().blocked(ids);
-            if (!bad.isEmpty()) {
-                LOG.info("[FairPlay] {} reddedildi: {}", handler.getOwner().getName(), bad);
-                handler.disconnect(Component.literal(FairPlayPolicy.rejectMessage(bad)));
+            var profile = handler.getOwner();
+            FairPlayStamps.Decision d = StampBook.decide(mods, policy());
+            if (!d.learn().isEmpty()) StampBook.learn(d.learn());
+            if (!d.ban().isEmpty()) {
+                LOG.info("[FairPlay] {} YASAKLANDI (hile damgasi): {}", profile.getName(), d.ban());
+                StampBook.ban(ctx.server(), profile, d.ban());
+                handler.disconnect(Component.literal(FairPlayStamps.banMessage(d.ban())));
                 return;
             }
-            LOG.info("[FairPlay] {} kabul edildi ({} mod)", handler.getOwner().getName(), ids.size());
+            if (!d.reject().isEmpty()) {
+                LOG.info("[FairPlay] {} reddedildi: {}", profile.getName(), d.reject());
+                handler.disconnect(Component.literal(FairPlayPolicy.rejectMessage(d.reject())));
+                return;
+            }
+            if (!d.ask().isEmpty()) StampBook.queueQuestions(profile, d.ask());
+            LOG.info("[FairPlay] {} kabul edildi ({} mod, {} soru)", profile.getName(), mods.size(), d.ask().size());
             handler.completeTask(FairPlayTask.KEY);
         });
         // v6.4: yapılandırmada kopan konuğun nonce'u hemen silinir (NonceBook ayrıca sınırlı ve süreli).
         ServerConfigurationConnectionEvents.DISCONNECT.register((handler, server) -> pending.forget(handler.getOwner().getId().toString()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> FairPlayGuard.forget(handler.getPlayer().getUUID()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> StampBook.askHost(server, handler.getPlayer().getUUID()));
+        CommandRegistrationCallback.EVENT.register((dispatcher, registry, env) -> StampBook.registerCommand(dispatcher));
         ServerTickEvents.END_SERVER_TICK.register(FairPlayGuard::tick);
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) ->
                 FairPlayGuard.allowAttack(player, entity) ? InteractionResult.PASS : InteractionResult.FAIL);
