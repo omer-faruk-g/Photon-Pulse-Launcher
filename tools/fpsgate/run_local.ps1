@@ -90,7 +90,9 @@ $ErrorActionPreference = 'Continue'
 & git -C $root fetch -q origin
 $baseSha = (& git -C $root rev-parse $Base).Trim()
 $baseSrc = Join-Path $work 'src-base'
-if (Test-Path $baseSrc) { & git -C $root worktree remove --force $baseSrc 2>$null; Remove-Item -Recurse -Force $baseSrc -ErrorAction SilentlyContinue }
+# Gradle/glslang çıktısı 260 karakter sınırını aşar: git ve Remove-Item silemez, \\?\ önekiyle rd siler.
+function Remove-BaseSrc { if (Test-Path $baseSrc) { & git -C $root worktree remove --force $baseSrc 2>$null; & cmd.exe /c "rd /s /q `"\\?\$baseSrc`"" 2>$null } }
+Remove-BaseSrc
 & git -C $root worktree prune
 & git -C $root worktree add --detach $baseSrc $baseSha | Out-Host
 if ($LASTEXITCODE -ne 0) { throw "worktree olusturulamadi: $Base" }
@@ -139,6 +141,7 @@ Write-Host "== Olcum: $Rounds tur x 2 surum (her acilis ~2,5 dk). Bilgisayari ku
     --note "Onceki: $($baseSha.Substring(0,7)) ($Base) | Yeni: bu klasor | Bu bilgisayarin ekran karti, gercek FPS."
 $code = $LASTEXITCODE
 $ErrorActionPreference = 'Continue'
-& git -C $root worktree remove --force $baseSrc 2>$null
+Remove-BaseSrc
+& git -C $root worktree prune
 Write-Host "Rapor: $(Join-Path $results 'report.md')"
 exit $code
