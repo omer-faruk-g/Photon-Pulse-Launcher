@@ -84,6 +84,8 @@ if ($LASTEXITCODE -ne 0) { throw "mod indirme basarisiz" }
 $sodium = Get-ChildItem $mods -Filter 'sodium-fabric-*.jar' | Select-Object -First 1
 
 # 2) Önceki sürüm: ayrı git worktree (bu klasördeki değişikliklere dokunmaz).
+# PS 5.1: git'in stderr'i (ör. eski worktree silme uyarıları) 'Stop' altında betiği durdurmasın; çıkış kodu yine kontrol edilir.
+$ErrorActionPreference = 'Continue'
 & git -C $root fetch -q origin
 $baseSha = (& git -C $root rev-parse $Base).Trim()
 $baseSrc = Join-Path $work 'src-base'
@@ -91,6 +93,7 @@ if (Test-Path $baseSrc) { & git -C $root worktree remove --force $baseSrc 2>$nul
 & git -C $root worktree prune
 & git -C $root worktree add --detach $baseSrc $baseSha | Out-Host
 if ($LASTEXITCODE -ne 0) { throw "worktree olusturulamadi: $Base" }
+$ErrorActionPreference = 'Stop'
 # git'te olmayan ama derlemenin istediği dosyalar: Gradle wrapper jar'ı, üçüncü taraf kaynaklar (bağlantı), Sodium.
 Copy-Item (Join-Path $root 'mod\gradle\wrapper\gradle-wrapper.jar') (Join-Path $baseSrc 'mod\gradle\wrapper\') -Force
 if (-not (Test-Path (Join-Path $baseSrc 'third_party'))) {
@@ -134,6 +137,7 @@ Write-Host "== Olcum: $Rounds tur x 2 surum (her acilis ~2,5 dk). Bilgisayari ku
     --report (Join-Path $results 'report.md') --json (Join-Path $results 'summary.json') `
     --note "Onceki: $($baseSha.Substring(0,7)) ($Base) | Yeni: bu klasor | Bu bilgisayarin ekran karti, gercek FPS."
 $code = $LASTEXITCODE
+$ErrorActionPreference = 'Continue'
 & git -C $root worktree remove --force $baseSrc 2>$null
 Write-Host "Rapor: $(Join-Path $results 'report.md')"
 exit $code
