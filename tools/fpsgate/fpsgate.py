@@ -202,11 +202,11 @@ def compare(args):
         d = _pct(head["avgFps"], base["avgFps"])
         if d < -tol:
             verdict = "KALDI"
-            reason = f"Ortalama FPS %{-d:.1f} düştü (tolerans %{tol:g})."
+            reason = f"Ortalama FPS %{-d:.2f} düştü (tolerans %{tol:g})."
         elif d >= 0:
-            reason = f"Ortalama FPS %{d:.1f} arttı."
+            reason = f"Ortalama FPS %{d:.2f} arttı."
         else:
-            reason = f"Ortalama FPS %{-d:.1f} düştü, tolerans (%{tol:g}) içinde."
+            reason = f"Ortalama FPS %{-d:.2f} düştü, tolerans (%{tol:g}) içinde."
     icon = "✅" if verdict == "GECTI" else "❌"
     lines.append(f"## {icon} FPS kapısı: {'GEÇTİ' if verdict == 'GECTI' else 'KALDI'}")
     lines.append("")
@@ -229,7 +229,7 @@ def compare(args):
                 return f"| {label} | - | {h:.1f} | - |"
             p = _pct(h, b) if higher_better else -_pct(h, b)
             mark = " ⚠️" if p < -tol else ""
-            return f"| {label} | {b:.1f} | {h:.1f} | {'+' if p >= 0 else ''}{p:.1f}%{mark} |"
+            return f"| {label} | {b:.1f} | {h:.1f} | {'+' if p >= 0 else ''}{p:.2f}%{mark} |"
 
         lines.append(row("**Ortalama FPS (kapı)**", base and base["avgFps"], head["avgFps"]))
         lines.append(row("%1 düşük FPS", base and base["low1Fps"], head["low1Fps"]))
@@ -255,6 +255,8 @@ def compare(args):
 
 
 def main():
+    # Windows konsolu cp1254: rapordaki ✅/❌ print()'i çökertmesin (run_local.ps1 compare adımı).
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     f = sub.add_parser("fetch-mods")
@@ -275,7 +277,7 @@ def main():
     c = sub.add_parser("compare")
     c.add_argument("--base", action="append", required=True, help="JSON dosyası ya da klasör")
     c.add_argument("--head", action="append", required=True)
-    c.add_argument("--tolerance", type=float, default=3.0, help="izin verilen ortalama FPS düşüşü (yüzde)")
+    c.add_argument("--tolerance", type=float, default=0.1, help="izin verilen ortalama FPS düşüşü (yüzde)")
     c.add_argument("--report", help="Markdown rapor yolu")
     c.add_argument("--json", help="özet JSON yolu")
     c.add_argument("--note", default="", help="rapora eklenecek açıklama satırı")

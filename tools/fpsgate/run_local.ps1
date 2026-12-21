@@ -1,11 +1,11 @@
 # FPS kapısı, bu bilgisayarın GERÇEK ekran kartıyla: main'deki (önceki) ve bu klasördeki (yeni) HybridEngine'i aynı
-# sahnede (bench/ ölçer modu) ABBA sırasıyla ölçer, karşılaştırır. Ortalama FPS %3'ten fazla düşerse çıkış kodu 1.
+# sahnede (bench/ ölçer modu) ABBA sırasıyla ölçer, karşılaştırır. Ortalama FPS %0,1'den fazla düşerse çıkış kodu 1.
 #
 # Kullanım (depo kökünde):  powershell -ExecutionPolicy Bypass -File tools\fpsgate\run_local.ps1
 #   -Base origin/main   önceki sürüm (dal, etiket, commit)
 #   -Rounds 3           her sürüm için tur
 #   -Resolution 1280x720
-#   -Tolerance 3
+#   -Tolerance 0.1
 # Gerekenler: git, Python 3.9+ (py ya da python), build_mod.ps1'in istediği araçlar (llvm-mingw, cmake, JDK 25+).
 # Oyunun kendisini ve Java'sını portablemc indirir. Tüm dosyalar %LOCALAPPDATA%\PPL\fpsgate altına yazılır
 # (Masaüstüne ve depoya hiçbir şey yazılmaz). Ölçüm sırasında bilgisayarı kullanmayın: pencere odağı ve arka plan
@@ -14,7 +14,7 @@ param(
     [string]$Base = 'origin/main',
     [int]$Rounds = 3,
     [string]$Resolution = '1280x720',
-    [double]$Tolerance = 3
+    [double]$Tolerance = 0.1
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path

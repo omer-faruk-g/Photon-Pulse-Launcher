@@ -20,7 +20,7 @@ def result(avg, he="7.1.2", error=None, frames=1000):
     return d
 
 
-def gate(base, head, tol=3.0):
+def gate(base, head, tol=0.1):
     with tempfile.TemporaryDirectory() as t:
         t = Path(t)
         for side, vals in (("base", base), ("head", head)):
@@ -29,8 +29,8 @@ def gate(base, head, tol=3.0):
                 (t / side / f"r{i}.json").write_text(json.dumps(v))
         p = subprocess.run([sys.executable, "-I", str(HERE / "fpsgate.py"), "compare", "--base", str(t / "base"), "--head",
                             str(t / "head"), "--tolerance", str(tol), "--json", str(t / "s.json")],
-                           capture_output=True, text=True)
-        return p.returncode, json.loads((t / "s.json").read_text()), p.stdout
+                           capture_output=True, text=True, encoding="utf-8")
+        return p.returncode, json.loads((t / "s.json").read_text(encoding="utf-8")), p.stdout
 
 
 def check(name, cond, out=""):
@@ -41,11 +41,13 @@ def check(name, cond, out=""):
 
 
 code, s, out = gate([result(100), result(101), result(99)], [result(110), result(108), result(111)])
-check("artış geçer ve kazanç yazılır", code == 0 and "+10.0%" in out and "arttı" in s["reason"], out)
+check("artış geçer ve kazanç yazılır", code == 0 and "+10.00%" in out and "arttı" in s["reason"], out)
+code, s, out = gate([result(1000)] * 3, [result(999.5)] * 3)
+check("%0,05 düşüş tolerans (%0,1) içinde geçer", code == 0, out)
+code, s, out = gate([result(1000)] * 3, [result(998)] * 3)
+check("%0,2 düşüş kalır", code == 1 and s["verdict"] == "KALDI", out)
 code, s, out = gate([result(100)] * 3, [result(98)] * 3)
-check("%2 düşüş tolerans içinde geçer", code == 0, out)
-code, s, out = gate([result(100)] * 3, [result(96)] * 3)
-check("%4 düşüş kalır", code == 1 and s["verdict"] == "KALDI", out)
+check("eski %3 sınırında geçen %2 düşüş artık kalır", code == 1, out)
 code, s, out = gate([result(100)] * 3, [result(100), result(50), result(101)])
 check("medyan tek kötü turu yutar", code == 0, out)
 code, s, out = gate([result(100)] * 2, [result(100, error="zaman asimi")] * 2)

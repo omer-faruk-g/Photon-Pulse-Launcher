@@ -1,6 +1,6 @@
 # FPS kapısı (gönderimden önce FPS testi). Akış: değişiklik önce "staging" dalına gönderilir; bu iş akışı main'deki
 # (önceki sürüm) ve staging'deki (yeni sürüm) HybridEngine'i AYNI makinede, AYNI sahnede (bench/ ölçer modu: sabit seed,
-# sabit kamera yolu, 60 s) ABBA sırasıyla ölçer. Ortalama FPS %3'ten fazla düşerse kapı kalır ve main değişmez; eşit ya
+# sabit kamera yolu, 60 s) ABBA sırasıyla ölçer. Ortalama FPS %0,1'den fazla düşerse kapı kalır ve main değişmez; eşit ya
 # da yüksekse staging main'e ileri sarılır (fast-forward) ve kazanç raporda sayıyla yazılır.
 #
 # Dürüst not: GitHub makinesinde GPU yok, oyun Mesa llvmpipe (yazılım OpenGL) ile çizilir. Mutlak FPS değerleri
@@ -44,7 +44,7 @@ concurrency:
 env:
   PORTABLEMC: "5.0.6"
   SODIUM_FILE: "sodium-fabric-0.7.3+mc1.21.8.jar"
-  TOLERANCE: "3"
+  TOLERANCE: "0.1"
   RESOLUTION: "854x480"
 
 jobs:
