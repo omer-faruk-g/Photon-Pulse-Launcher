@@ -66,9 +66,10 @@ function Build-Engine([string]$src) {
     $modDir = Join-Path $src 'mod'
     foreach ($b in 'build', 'core\build') { if (Test-Path (Join-Path $modDir $b)) { & attrib.exe -R (Join-Path $modDir "$b\*") /S /D } }
     Invoke-Gradle $modDir @('universalJar') $modDir
-    $jar = Get-ChildItem (Join-Path $modDir 'build\libs') -Filter 'hybridengine-*.jar' |
-           Where-Object { $_.Name -match '^hybridengine-[\d.]+\.jar$' } | Select-Object -First 1
-    if (-not $jar) { throw "evrensel jar yok: $modDir\build\libs" }
+    # build\libs eski sürümlerin jar'larını da tutabilir (ör. hybridengine-3.0.0.jar): yalnızca bu kaynağın sürümü alınır.
+    $ver = ((Get-Content (Join-Path $modDir 'gradle.properties')) -match '^version=' | Select-Object -First 1) -replace '^version=', ''
+    $jar = Get-Item (Join-Path $modDir "build\libs\hybridengine-$($ver.Trim()).jar") -ErrorAction SilentlyContinue
+    if (-not $jar) { throw "evrensel jar yok: $modDir\build\libs\hybridengine-$ver.jar" }
     return $jar.FullName
 }
 
