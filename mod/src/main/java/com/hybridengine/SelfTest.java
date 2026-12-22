@@ -32,11 +32,24 @@ public final class SelfTest {
     private SelfTest() {}
 
     public static final boolean ON = Boolean.getBoolean("hybridengine.selftest");
+    /** -Dhybridengine.selftest.soft=true: yazılım çizicide (bulut, llvmpipe) kare üretimi yine de sınanabilsin. */
+    public static final boolean SOFT = ON && Boolean.getBoolean("hybridengine.selftest.soft");
     private static final float FG_STEP = 1.5f;
+    /** Kare üretimi ölçümünde bakış eğimi: oyuncu havadaysa (bench dünyası) yere bakmak için artırılır. */
+    private static final float FG_PITCH = Integer.getInteger("hybridengine.selftest.pitch", 10);
 
     private static int phase, k, wait, seq, benchStep, benchFrames;
     // Kare üretimi yakalaması: ek kare ekrana hiç çıkmazsa test asılı kalmasın (~10 s @60 FPS).
     private static int seqWait, fgCapSaved;
+    private static boolean fgVsyncSaved, fgBad;
+    // Sınır / VSync açıkken kare üretimi: ad, VSync, kare üretimi, yapay yük (gerçek kare en az FG_LOAD_NS sürer)
+    private static final String[] FP_NAME = {"sinir ekran Hz | yuk yok", "sinir ekran Hz | yuklu | kapali",
+            "sinir ekran Hz | yuklu | acik", "VSync | yuklu | kapali", "VSync | yuklu | acik"};
+    private static final boolean[] FP_VSYNC = {false, false, false, true, true}, FP_ON = {true, false, true, false, true},
+            FP_LOAD = {false, true, true, true, true};
+    private static final long FG_LOAD_NS = 40_000_000L;
+    private static int fpStep, fpBaseReal;
+    private static long loadNs, loadLast;
     private static final int SEQ_TIMEOUT = 600;
     private static long benchNs, benchLast;
     private static final boolean[] BENCH = Boolean.getBoolean("hybridengine.selftest.nohiz")
@@ -103,11 +116,16 @@ public final class SelfTest {
         if (p == null || mc.level == null) return;
         if (mc.screen != null) mc.setScreen(null);
         mc.getFramerateLimitTracker().onInputReceived();  // test girdisiz: vanilla AFK 30/10 FPS kisitlamasin
-        if (spin != 0) look(p, yaw + spin, 10f);
+        if (spin != 0) look(p, yaw + spin, FG_PITCH);
         if (spinRate != 0) {  // final kıyas: zamana bağlı dönüş (FPS'ten bağımsız)
             long t = System.nanoTime();
             if (spinNs != 0) look(p, yaw + (float) (spinRate * (t - spinNs) / 1e9), 10f);
             spinNs = t;
+        }
+        if (loadNs != 0) {
+            for (long left; (left = loadLast + loadNs - System.nanoTime()) > 0;)  // parkNanos erken dönebilir
+                java.util.concurrent.locks.LockSupport.parkNanos(left);
+            loadLast = System.nanoTime();
         }
         if (wait > 0) {
             wait--;
@@ -162,12 +180,14 @@ public final class SelfTest {
             case 11 -> {
                 setHiz(true);
                 if (!FrameGen.enabled) FrameGen.toggle();
-                // Sunum sınırı ekran Hz'indeyken (varsayılan) ek kareler ekrana çıkmaz: yakalama için yalnızca burada kapalı.
+                // Sınır / VSync açıkken ek kare yalnızca oyun ekran hızının altındaysa çıkar: yakalama için ikisi de kapalı.
                 fgCapSaved = PresentCap.limit;
+                fgVsyncSaved = mc.options.enableVsync().get();
+                mc.options.enableVsync().set(false);
                 PresentCap.limit = 0;
                 PresentCap.reset();
                 seqWait = 0;
-                look(p, 0f, 10f);
+                look(p, 0f, FG_PITCH);
                 yaw = 0f;
                 spin = FG_STEP;
                 wait = 200;
@@ -176,14 +196,46 @@ public final class SelfTest {
             case 12 -> { seq = 1; phase = 13; }
             case 13 -> {
                 log("kare uretimi: gercek/sunulan {}/{} | adim {}°/gercek kare -> ek kare ~{}° beklenir",
-                        FrameGen.realPerSec, FrameGen.shownPerSec, FG_STEP, FG_STEP / 2);
+                        FrameGen.realPerSec, FrameGen.shownPerSec, FG_STEP, FG_STEP / FrameGen.factor);
                 log("kare uretimi farklari: gercek0-ek {}% | ek-gercek1 {}% | gercek0-gercek1 {}%",
                         pct(diff(shots.get("fg_real0"), shots.get("fg_extra"))),
                         pct(diff(shots.get("fg_extra"), shots.get("fg_real1"))),
                         pct(diff(shots.get("fg_real0"), shots.get("fg_real1"))));
+                double d0 = diff(shots.get("fg_real0"), shots.get("fg_extra")), d01 = diff(shots.get("fg_real0"), shots.get("fg_real1"));
+                fgBad = d01 <= 0 || d0 < d01 * 0.1;
+                if (fgBad) log("HATA: ek kare onceki gercek karenin kopyasi (donus uygulanmamis)");
+                fpStep = 0;
+                phase = 110;
+            }
+            case 110 -> {
+                FrameGen.toggle();  // ölçüm sıfırlanır
+                if (FrameGen.enabled != FP_ON[fpStep]) FrameGen.toggle();
+                PresentCap.limit = -1;
+                PresentCap.reset();
+                mc.options.enableVsync().set(FP_VSYNC[fpStep]);
+                loadNs = FP_LOAD[fpStep] ? FG_LOAD_NS : 0;
+                wait = 240;
+                phase = 111;
+            }
+            case 111 -> {
+                int real = FrameGen.realPerSec, shown = FP_VSYNC[fpStep] ? FrameGen.shownPerSec : PresentCap.presentedPerSec;
+                int hz = PresentCap.presentHz(mc.getWindow().getWindow());
+                log("kare uretimi [{}]: gercek {} | ekrana giden {} | ekran {} Hz{}", FP_NAME[fpStep], real, shown, hz,
+                        FrameGen.idle() ? " | bekliyor" : "");
+                if (FP_LOAD[fpStep] && !FP_ON[fpStep]) fpBaseReal = real;
+                if (FP_LOAD[fpStep] && FP_ON[fpStep]
+                        && (real < fpBaseReal * 0.9 || shown < Math.min(hz, real * FrameGen.factor) * 0.85 || shown > hz * 1.05)) {
+                    fgBad = true;
+                    log("HATA: ek kareler bos ekran yenilemelerini doldurmuyor ya da gercek FPS'i dusuruyor (kapaliyken {})", fpBaseReal);
+                }
+                if (++fpStep < FP_NAME.length) {
+                    phase = 110;
+                    return;
+                }
                 endFrameGen(mc);
                 writeAll();
-                log("BITTI");
+                glErrors("kare uretimi");
+                log(fgBad ? "BITTI (kare uretimi testi KALDI)" : "BITTI");
                 quit();
             }
             case 40 -> {  // stres: varsayılan ayarlar (sınır auto, kilit açık, kare üretimi açık), sabit kamera
@@ -1002,6 +1054,8 @@ public final class SelfTest {
     private static void endFrameGen(Minecraft mc) {
         spin = 0;
         if (FrameGen.enabled) FrameGen.toggle();
+        loadNs = 0;
+        mc.options.enableVsync().set(fgVsyncSaved);
         PresentCap.limit = fgCapSaved;
         PresentCap.reset();
         mc.options.pauseOnLostFocus = true;

@@ -305,7 +305,7 @@ Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buym
 
 - **Render ölçeği** %5 ile %100 arası (yalnızca dünya; arayüz her zaman %100)
 - **CAS keskinleştirme** (AMD FidelityFX Contrast Adaptive Sharpening portu, MIT)
-- **Kare üretimi** (Frame Generation, x2 / x3 sunulan kare)
+- **Kare üretimi** (Frame Generation): FPS ekran yenileme hızının altına düştüğünde boş kalan ekran karelerini kamera dönüşü düzeltilmiş ek karelerle doldurur. VSync açıkken de çalışır, FPS ekran hızındaysa beklemede kalır
 - **Ekran Hz / 60 Hz sunum sınırı**: oyun döngüsü sınırsız çalışır, ekrana kare yalnızca ekran yenileme hızında gönderilir
 - **Oyun Modu**: oynarken seçili arka plan süreçlerini kısar veya dondurur
 - **Yıldız çizimini kapatma**

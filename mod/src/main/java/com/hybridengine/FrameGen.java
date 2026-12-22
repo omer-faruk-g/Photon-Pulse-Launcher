@@ -5,11 +5,14 @@ import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
 
+import com.hybridengine.core.FrameGenPacer;
+import com.hybridengine.render.RenderScale;
 import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 import org.joml.Matrix4f;
@@ -37,6 +40,14 @@ import org.lwjgl.system.MemoryUtil;
  * kalan ek kareler en yakın noktada art arda sunulur (aralarında yalnızca swap süresi kadar zaman geçer, kadans eşit
  * dağılmaz) ve her ek kare gerçek kare süresine bir swap maliyeti ekler.
  * <p>
+ * Kaç ek kare: VSync ve sunum sınırı kapalıyken her gerçek karede çarpan - 1. İkisinden biri açıkken ekran saniyede en
+ * çok Hz kare gösterir; ek kare yalnızca oyun Hz'in altında kaldığında boş kalan yenilemelere konur (FrameGenPacer).
+ * Oyun ekran hızına yetişiyorsa ne kopya alınır ne ek kare sunulur.
+ * <p>
+ * Ek karenin dönüşü sırasından gelir: n ek karenin j'incisi, iki gerçek kare arasındaki yolun j/(n+1)'ini gösterir.
+ * (7.8.0'a kadar CPU'da geçen süreden hesaplanıyordu. CPU çizimi hızlı bitirip swap'ta beklediğinde bu süre ~0 çıkıyor,
+ * ek kare önceki karenin kopyası oluyordu.)
+ * <p>
  * Dönüş tahmini: GLFW fare olaylarını yalnızca kare sonunda işler (kare ortasında işlemek tuş/ekran olaylarını
  * render'ın ortasında çalıştırır), bu yüzden dönüş hızı son iki gerçek kareden ekstrapole edilir. Giriş gecikmesi
  * düşmez; ani duruşta 1 ek kare kadar aşma olur. Hareket eden entity ve kamera ötelemesi düzeltilmez.
@@ -46,6 +57,7 @@ import org.lwjgl.system.MemoryUtil;
 public final class FrameGen {
     private FrameGen() {}
 
+    private static final ResourceLocation VIGNETTE = ResourceLocation.withDefaultNamespace("textures/misc/vignette.png");
     private static final int POINTS = 3;               // 0: render başı, 1: opak teren sonrası (Sodium), 2: dünya sonu
     private static final float MAX_TURN_DEG = 20f;     // daha hızlı dönüşte ek kare sunulmaz
 
@@ -59,7 +71,10 @@ public final class FrameGen {
     private static double frameNs;                      // gerçek kare aralığı EMA
     private static final double[] pointNs = new double[POINTS];
     private static final int[] presentAt = new int[POINTS];  // bu karede noktada sunulacak ek kare sayısı
-    private static long renderStartNs, camNs;
+    private static long renderStartNs;
+    private static final FrameGenPacer pacer = new FrameGenPacer();
+    private static int extras, issued;                  // bu karede sunulacak / sırası gelmiş ek kare
+    private static boolean copying;                     // kare kopyaları alınıyor mu
 
     // ---- Kamera (son gerçek kare) ----
     private static float yaw, pitch, prevYaw, prevPitch;
@@ -83,7 +98,9 @@ public final class FrameGen {
 
     // ---- GL ----
     private static int state;  // 0 kurulmadı, 1 hazır, -1 kapalı
-    private static int prog, vao, sampler, worldTex, finalTex, texW, texH, uH;
+    private static int prog, vao, sampler, worldTex, finalTex, texW, texH, uH, uVigColor, uVigScale, uTol;
+    private static int vigColor;                        // bu karede çizilen vignette'in rengi (0: çizilmedi)
+    private static float vigU, vigV;                    // GUI alanının ekrana oranı (GUI boyutu yukarı yuvarlanır)
     private static boolean worldValid, finalValid, deferWorld;
     private static FloatBuffer mat;
     private static IntBuffer viewport;
@@ -115,15 +132,50 @@ public final class FrameGen {
         SelfTest.frame();
         renderStartNs = System.nanoTime();
         for (int i = 0; i < POINTS; i++) presentAt[i] = 0;
-        if (enabled && frameNs > 0) {
-            for (int j = 1; j < factor; j++) {
-                double target = frameNs * j / factor;
+        plan(renderStartNs);
+        if (extras > 0 && frameNs > 0) {
+            for (int j = 1; j <= extras; j++) {
+                double target = frameNs * j / (extras + 1);
                 int best = nearestPoint(target, true);       // önce boş nokta (x4'e kadar eski davranış)
                 if (best < 0) best = nearestPoint(target, false);  // hepsi doluysa en yakına ekle
                 if (best >= 0) presentAt[best]++;
             }
         }
         point(0);
+    }
+
+    /** VSync ya da sunum sınırı açık: ekrana giden kare Hz ile sınırlı, ek kareler yalnızca boş yenilemelere konur. */
+    private static boolean paced(Minecraft mc) {
+        return mc.options.enableVsync().get() || PresentCap.active();
+    }
+
+    // Bu karede kaç ek kare (extras) ve kopya gerekiyor mu (copying).
+    private static void plan(long now) {
+        extras = issued = 0;
+        Minecraft mc = Minecraft.getInstance();
+        // Ultra Benchmark (skyOnly): dünya yok, gösterilecek dönüş de yok.
+        if (!enabled || state < 0 || mc.level == null || mc.screen != null || mc.isPaused()
+                || (RenderScale.skyOnly && paced(mc))) {
+            if (copying) {
+                pacer.reset();
+                copying = worldValid = finalValid = false;
+            }
+            return;
+        }
+        if (paced(mc)) {
+            pacer.configure(factor - 1, 1e9 / PresentCap.presentHz(mc.getWindow().getWindow()));
+            extras = pacer.begin(now);
+            copying = pacer.engaged();
+            if (!copying) worldValid = finalValid = false;
+        } else {
+            extras = factor - 1;
+            copying = true;
+        }
+    }
+
+    /** VSync / sunum sınırı açıkken ek kare şu an gereksiz mi (oyun ekran hızında ya da sürücü ek kareyi bekletiyor)? */
+    public static boolean idle() {
+        return enabled && !copying;
     }
 
     private static int nearestPoint(double target, boolean onlyFree) {
@@ -147,13 +199,16 @@ public final class FrameGen {
             double t = now - lastSwapNs;
             pointNs[i] = pointNs[i] == 0 ? t : pointNs[i] * 0.9 + t * 0.1;
         }
-        for (int k = 0; k < presentAt[i] && ready(); k++) present(k == 0 ? now : System.nanoTime());
+        for (int k = 0; k < presentAt[i]; k++) {
+            issued++;
+            if (ready()) present(k == 0 ? now : System.nanoTime(), (double) issued / (extras + 1));
+        }
     }
 
     /** LevelRenderer.renderLevel sonu: önce nokta 2 (eski kopyalarla), sonra bu karenin dünya rengi kopyalanır. */
     public static void onWorldDone(Camera camera, Matrix4fc projection) {
         point(2);
-        if (!enabled || PresentCap.active()) {  // sunum sınırında ek kare sunulmaz: kopyalar da boşa gitmesin
+        if (!copying) {
             worldValid = finalValid = false;
             return;
         }
@@ -161,6 +216,7 @@ public final class FrameGen {
         if (state < 0) return;
         Minecraft mc = Minecraft.getInstance();
         RenderTarget rt = mc.getMainRenderTarget();
+        vigColor = 0;
         finalValid = false;  // bu karenin son hali blitToScreen'de gelecek
         // 6.4 render scale (Adım 7) açıkken dünya küçük hedefe çizilir: kopya, büyütme bittikten sonra alınır.
         deferWorld = rt.width != mc.getWindow().getWidth() || rt.height != mc.getWindow().getHeight();
@@ -177,7 +233,7 @@ public final class FrameGen {
         }
         prevYaw = yaw = y;
         prevPitch = pitch = p;
-        prevCamNs = camNs = t;
+        prevCamNs = t;
         proj.set(projection);
         proj.invert(projInv);
     }
@@ -186,7 +242,21 @@ public final class FrameGen {
     public static void onLevelPassDone() {
         if (!deferWorld) return;
         deferWorld = false;
-        if (enabled && state == 1) copyWorld(Minecraft.getInstance().getMainRenderTarget());
+        if (copying && state == 1) copyWorld(Minecraft.getInstance().getMainRenderTarget());
+    }
+
+    /** Gui.renderVignette: tüm ekranı karartan vignette'in rengi (gölgelendirici bu karartmayı GUI saymasın). */
+    public static void onVignette(int argb, int guiW, int guiH) {
+        if (!copying) return;
+        var win = Minecraft.getInstance().getWindow();
+        vigColor = argb & 0xFFFFFF;
+        vigU = (float) (win.getWidth() / ((double) guiW * win.getGuiScale()));
+        vigV = (float) (win.getHeight() / ((double) guiH * win.getGuiScale()));
+    }
+
+    private static int vignetteTexture() {
+        if (vigColor == 0) return 0;
+        return Minecraft.getInstance().getTextureManager().getTexture(VIGNETTE).getTexture() instanceof GlTexture t ? t.glId() : 0;
     }
 
     private static void copyWorld(RenderTarget rt) {
@@ -202,7 +272,7 @@ public final class FrameGen {
 
     /** RenderTarget.blitToScreen başı (yalnızca ana hedef): GUI + el dahil tam kare kopyalanır. */
     public static void onFinal(RenderTarget rt) {
-        if (!enabled || state != 1 || !worldValid || rt.width != texW || rt.height != texH) return;
+        if (!copying || state != 1 || !worldValid || rt.width != texW || rt.height != texH) return;
         if (!(rt.getColorTexture() instanceof GlTexture color)) return;
         boolean g = guardStart();
         GL43.glCopyImageSubData(color.glId(), GL11.GL_TEXTURE_2D, 0, 0, 0, 0, finalTex, GL11.GL_TEXTURE_2D, 0, 0, 0, 0,
@@ -214,15 +284,12 @@ public final class FrameGen {
     private static boolean ready() {
         if (state != 1 || !worldValid || !finalValid) return false;
         Minecraft mc = Minecraft.getInstance();
-        return mc.level != null && mc.screen == null && !mc.isPaused() && !mc.options.enableVsync().get()
-                && !PresentCap.active();  // sunum sinirinda ek swap anlamsiz
+        return mc.level != null && mc.screen == null && !mc.isPaused();
     }
 
-    private static void present(long now) {
-        // Ek kare, son gerçek karenin görüntüsünden yarım/üçte bir kare sonrasını gösterir: gerçek kare kamerayı
-        // çizim başında alıp ~1 kare sonra gösterdiğinden tahmin de 1 kare geriden alınır (eşit kadans).
-        // En çok 1 kare aralığı: takılma (GC, disk) sonrası tahmin aşırı dönmesin.
-        double dt = Math.min(frameNs, Math.max(0, (now - camNs) - frameNs));
+    // share: ek karenin iki gerçek kare arasındaki yeri (0..1). frameNs ortalamadır: tek takılma tahmini büyütmez.
+    private static void present(long now, double share) {
+        double dt = frameNs * share;
         float dy = (float) (yawRate * dt), dp = (float) (pitchRate * dt);
         if (Math.abs(dy) > MAX_TURN_DEG || Math.abs(dp) > MAX_TURN_DEG) {
             skipped++;
@@ -243,6 +310,8 @@ public final class FrameGen {
         int tex0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D), smp0 = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
         GL13.glActiveTexture(GL13.GL_TEXTURE1);
         int tex1 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D), smp1 = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
+        GL13.glActiveTexture(GL13.GL_TEXTURE2);
+        int tex2 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D), smp2 = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
         boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST), blend = GL11.glIsEnabled(GL11.GL_BLEND);
         boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE), scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
@@ -258,18 +327,27 @@ public final class FrameGen {
         GL11.glDisable(GL11.GL_STENCIL_TEST);
         GL20.glUseProgram(prog);
         GL30.glBindVertexArray(vao);
-        GL11.glBindTexture(GL11.GL_TEXTURE_2D, finalTex);  // birim 1 aktif
+        int vig = vignetteTexture();  // birim 2 aktif
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, vig);
+        GL33.glBindSampler(2, 0);  // dokunun kendi süzgeci: GUI ile aynı örnekleme
+        GL13.glActiveTexture(GL13.GL_TEXTURE1);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, finalTex);
         GL33.glBindSampler(1, sampler);
         GL13.glActiveTexture(GL13.GL_TEXTURE0);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, worldTex);
         GL33.glBindSampler(0, sampler);
         GL20.glUniformMatrix4fv(uH, false, mat);
+        int vc = vig == 0 ? 0 : vigColor;
+        GL20.glUniform3f(uVigColor, (vc >> 16 & 255) / 255f, (vc >> 8 & 255) / 255f, (vc & 255) / 255f);
+        GL20.glUniform2f(uVigScale, vigU, vigV);
+        GL20.glUniform1f(uTol, (vc == 0 ? 0.5f : 2.5f) / 255f);  // vignette: 8 bit yuvarlama ve örnekleme payı
         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
         SelfTest.onExtra(texW, texH);
         long s0 = System.nanoTime();
         GLFW.glfwSwapBuffers(Minecraft.getInstance().getWindow().getWindow());
         extraSwapNs += System.nanoTime() - s0;
         shownCount++;
+        PresentCap.countExtra();
 
         // Geri yükle (önbellekli GlStateManager değerleri aynı kalır)
         GL33.glBindSampler(0, smp0);
@@ -277,6 +355,9 @@ public final class FrameGen {
         GL13.glActiveTexture(GL13.GL_TEXTURE1);
         GL33.glBindSampler(1, smp1);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex1);
+        GL13.glActiveTexture(GL13.GL_TEXTURE2);
+        GL33.glBindSampler(2, smp2);
+        GL11.glBindTexture(GL11.GL_TEXTURE_2D, tex2);
         GL13.glActiveTexture(prevActive);
         GL30.glBindVertexArray(prevVao);
         GL20.glUseProgram(prevProg);
@@ -352,10 +433,14 @@ public final class FrameGen {
                 return disable("reproject baglanamadi: " + GL20.glGetProgramInfoLog(prog));
             }
             uH = GL20.glGetUniformLocation(prog, "uH");
+            uVigColor = GL20.glGetUniformLocation(prog, "uVigColor");
+            uVigScale = GL20.glGetUniformLocation(prog, "uVigScale");
+            uTol = GL20.glGetUniformLocation(prog, "uTol");
             int prevProg = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
             GL20.glUseProgram(prog);
             GL20.glUniform1i(GL20.glGetUniformLocation(prog, "uWorld"), 0);
             GL20.glUniform1i(GL20.glGetUniformLocation(prog, "uFinal"), 1);
+            GL20.glUniform1i(GL20.glGetUniformLocation(prog, "uVig"), 2);
             GL20.glUseProgram(prevProg);
             vao = GL30.glGenVertexArrays();
             sampler = GL33.glGenSamplers();
@@ -366,7 +451,7 @@ public final class FrameGen {
             mat = MemoryUtil.memAllocFloat(16);
             viewport = MemoryUtil.memAllocInt(4);
             state = 1;
-            HybridEngineClient.LOG.info("Kare uretimi hazir: x{} (yalnizca donus reprojeksiyonu, VSync kapaliyken)", factor);
+            HybridEngineClient.LOG.info("Kare uretimi hazir: x{} (yalnizca donus reprojeksiyonu)", factor);
             return true;
         } catch (Throwable t) {
             return disable(t.toString());
@@ -401,7 +486,8 @@ public final class FrameGen {
     public static boolean toggle() {
         if (state < 0) return false;
         enabled = !enabled;
-        worldValid = finalValid = false;
+        pacer.reset();
+        copying = worldValid = finalValid = false;
         return enabled;
     }
 

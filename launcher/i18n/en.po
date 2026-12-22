@@ -759,9 +759,6 @@ msgstr "Editor"
 msgid "Ek FPS kazançları"
 msgstr "Extra FPS gains"
 
-msgid "Ek kareler girdi gecikmesini azaltmaz ve her biri gerçek kare süresine bir sunum maliyeti ekler. x4 üstünde ek kareler kare içinde eşit aralıklı dağıtılamaz."
-msgstr "Extra frames do not reduce input latency, and each adds a presentation cost to the real frame time. Above x4 the extra frames cannot be spread evenly within a frame."
-
 msgid "Ek modüller"
 msgstr "Extra modules"
 
@@ -855,6 +852,12 @@ msgstr "Item pile limit"
 msgid "FPS Sayacı"
 msgstr "FPS Counter"
 
+msgid "FPS ekran hızına ulaşıyorsa ek kare üretilmez. Yalnızca kamera dönüşünü düzeltir, yürüyüş ve hareket eden varlıklar gerçek karelerle ilerler. Girdi gecikmesini azaltmaz. x4 üstünde ek kareler eşit aralıklı dağıtılamaz."
+msgstr "No extra frames are made when FPS already reaches the refresh rate. Only camera turns are smoothed, walking and moving entities still advance with real frames. Input latency is not reduced. Above x4 the extra frames cannot be spaced evenly."
+
+msgid "FPS ekran yenileme hızının altına düştüğünde aradaki boşluğu ek karelerle doldurur. Kamera dönüşü daha akıcı görünür. Oyunda F8 ile açılıp kapanır."
+msgstr "Fills the gaps with extra frames when FPS drops below the screen refresh rate. Camera turns look smoother. Toggle in game with F8."
+
 msgid "FPS'ini paylaş"
 msgstr "Share your FPS"
 
@@ -929,9 +932,6 @@ msgstr "Restored: "
 
 msgid "Geri yüklenemedi: "
 msgstr "Could not restore: "
-
-msgid "Gerçek kareler arasına dönüş reprojeksiyonuyla ek kare sunar. Yalnızca VSync kapalıyken çalışır. Oyunda F8 ile açılıp kapanır."
-msgstr "Shows extra frames between real frames using rotational reprojection. Only works with VSync off. Toggle in game with F8."
 
 msgid "Gerçek mesafe sınırı"
 msgstr "Real distance cap"
@@ -2451,8 +2451,8 @@ msgstr "Distant mob detail"
 msgid "VRR sınırı (tazeleme - 3)"
 msgstr "VRR limit (refresh - 3)"
 
-msgid "VSync kapalıyken ekrana gönderimi ekran yenileme hızıyla sınırlar. Açıkken kare üretimi devre dışı kalır."
-msgstr "With VSync off, limits presentation to the display refresh rate. When on, frame generation is disabled."
+msgid "VSync kapalıyken ekrana gönderimi ekran yenileme hızıyla sınırlar. Açıkken kare üretimi yalnızca FPS bu sınırın altına düşünce çalışır."
+msgstr "Limits presents to the screen refresh rate while VSync is off. When on, frame generation only runs while FPS is below this limit."
 
 msgid "Varsayılan (1280x720)"
 msgstr "Default (1280x720)"
@@ -3062,6 +3062,15 @@ msgstr "Suspects: %s"
 
 msgid "şüpheli"
 msgstr "suspicious"
+
+#~ msgid "Ek kareler girdi gecikmesini azaltmaz ve her biri gerçek kare süresine bir sunum maliyeti ekler. x4 üstünde ek kareler kare içinde eşit aralıklı dağıtılamaz."
+#~ msgstr "Extra frames do not reduce input latency, and each adds a presentation cost to the real frame time. Above x4 the extra frames cannot be spread evenly within a frame."
+
+#~ msgid "Gerçek kareler arasına dönüş reprojeksiyonuyla ek kare sunar. Yalnızca VSync kapalıyken çalışır. Oyunda F8 ile açılıp kapanır."
+#~ msgstr "Shows extra frames between real frames using rotational reprojection. Only works with VSync off. Toggle in game with F8."
+
+#~ msgid "VSync kapalıyken ekrana gönderimi ekran yenileme hızıyla sınırlar. Açıkken kare üretimi devre dışı kalır."
+#~ msgstr "With VSync off, limits presentation to the display refresh rate. When on, frame generation is disabled."
 
 #~ msgid "Adres ile katıl"
 #~ msgstr "Join by address"

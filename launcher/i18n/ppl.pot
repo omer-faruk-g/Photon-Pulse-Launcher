@@ -759,9 +759,6 @@ msgstr ""
 msgid "Ek FPS kazançları"
 msgstr ""
 
-msgid "Ek kareler girdi gecikmesini azaltmaz ve her biri gerçek kare süresine bir sunum maliyeti ekler. x4 üstünde ek kareler kare içinde eşit aralıklı dağıtılamaz."
-msgstr ""
-
 msgid "Ek modüller"
 msgstr ""
 
@@ -855,6 +852,12 @@ msgstr ""
 msgid "FPS Sayacı"
 msgstr ""
 
+msgid "FPS ekran hızına ulaşıyorsa ek kare üretilmez. Yalnızca kamera dönüşünü düzeltir, yürüyüş ve hareket eden varlıklar gerçek karelerle ilerler. Girdi gecikmesini azaltmaz. x4 üstünde ek kareler eşit aralıklı dağıtılamaz."
+msgstr ""
+
+msgid "FPS ekran yenileme hızının altına düştüğünde aradaki boşluğu ek karelerle doldurur. Kamera dönüşü daha akıcı görünür. Oyunda F8 ile açılıp kapanır."
+msgstr ""
+
 msgid "FPS'ini paylaş"
 msgstr ""
 
@@ -928,9 +931,6 @@ msgid "Geri yüklendi: "
 msgstr ""
 
 msgid "Geri yüklenemedi: "
-msgstr ""
-
-msgid "Gerçek kareler arasına dönüş reprojeksiyonuyla ek kare sunar. Yalnızca VSync kapalıyken çalışır. Oyunda F8 ile açılıp kapanır."
 msgstr ""
 
 msgid "Gerçek mesafe sınırı"
@@ -2451,7 +2451,7 @@ msgstr ""
 msgid "VRR sınırı (tazeleme - 3)"
 msgstr ""
 
-msgid "VSync kapalıyken ekrana gönderimi ekran yenileme hızıyla sınırlar. Açıkken kare üretimi devre dışı kalır."
+msgid "VSync kapalıyken ekrana gönderimi ekran yenileme hızıyla sınırlar. Açıkken kare üretimi yalnızca FPS bu sınırın altına düşünce çalışır."
 msgstr ""
 
 msgid "Varsayılan (1280x720)"

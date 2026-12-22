@@ -80,7 +80,7 @@ final class LegacyHost implements Host {
     /** v5.0: OpenGL hattı burada; native kapı reddederse (ör. GL 4.3 yok, yazılım çizici) özellik baştan kapanır. */
     @Override
     public void gfxApplied(int allowed) {
-        if ((allowed & FeatureGate.F_FRAMEGEN) == 0) FrameGen.block();
+        if ((allowed & FeatureGate.F_FRAMEGEN) == 0 && !SelfTest.SOFT) FrameGen.block();
         if ((allowed & FeatureGate.F_HIZ) == 0) HybridFlags.hiz = false;
     }
 

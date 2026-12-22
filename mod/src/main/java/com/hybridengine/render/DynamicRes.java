@@ -74,7 +74,8 @@ public final class DynamicRes {
         boolean vsync = mc.options.enableVsync().get();
         double hz = hz(mc);
         double t = !vsync && limit > 0 && limit < 260 ? limit : hz;
-        if (!vsync && FrameGen.enabled && !FrameGen.unavailable() && FrameGen.factor > 1) t = t / FrameGen.factor;
+        if (!vsync && !com.hybridengine.PresentCap.active() && FrameGen.enabled && !FrameGen.unavailable() && FrameGen.factor > 1)
+            t = t / FrameGen.factor;  // yalnızca sınırsız sunumda: sınır açıkken hedef gerçek kare = ekran Hz
         return Math.max(30, t);
     }
 

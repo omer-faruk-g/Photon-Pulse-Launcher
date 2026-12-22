@@ -153,7 +153,7 @@ void page_perf(App& a) {
 
     // Varsayılanlar modunkiyle aynı (HybridEngineClient: framegen.enabled=true, framegen.factor=3).
     card_begin("##kare", T("Kare üretimi"),
-               T("Gerçek kareler arasına dönüş reprojeksiyonuyla ek kare sunar. Yalnızca VSync kapalıyken çalışır. Oyunda F8 ile açılıp kapanır."));
+               T("FPS ekran yenileme hızının altına düştüğünde aradaki boşluğu ek karelerle doldurur. Kamera dönüşü daha akıcı görünür. Oyunda F8 ile açılıp kapanır."));
     bool fg = e.get("framegen.enabled", "true") == "true";
     row(T("Durum"));
     if (ImGui::Checkbox("##fg", &fg)) commit_prop(a, e, a.eng_path(), "framegen.enabled", fg ? "true" : "false");
@@ -166,7 +166,7 @@ void page_perf(App& a) {
         e.set("framegen.factor", std::to_string(factor));
     if (commit) commit_prop(a, e, a.eng_path(), "framegen.factor", std::to_string(factor));
     ImGui::EndDisabled();
-    hint(T("Ek kareler girdi gecikmesini azaltmaz ve her biri gerçek kare süresine bir sunum maliyeti ekler. x4 üstünde ek kareler kare içinde eşit aralıklı dağıtılamaz."));
+    hint(T("FPS ekran hızına ulaşıyorsa ek kare üretilmez. Yalnızca kamera dönüşünü düzeltir, yürüyüş ve hareket eden varlıklar gerçek karelerle ilerler. Girdi gecikmesini azaltmaz. x4 üstünde ek kareler eşit aralıklı dağıtılamaz."));
     card_end();
 
     // 7.5 (mod varsayılanları HybridEngineClient ile aynı: texture.compress=auto, feature.beInstancing/itemClump/mobLod=true).
@@ -203,7 +203,7 @@ void page_perf(App& a) {
 
     // Mod varsayılanı present.limit=auto (HybridEngineClient). Listede olmayan elle yazılmış Hz değeri korunur.
     card_begin("##sinir", T("Ekrana gönderim sınırı"),
-               T("VSync kapalıyken ekrana gönderimi ekran yenileme hızıyla sınırlar. Açıkken kare üretimi devre dışı kalır."));
+               T("VSync kapalıyken ekrana gönderimi ekran yenileme hızıyla sınırlar. Açıkken kare üretimi yalnızca FPS bu sınırın altına düşünce çalışır."));
     static const char* limits[] = {"0", "auto", "60", "120", "144", "240"};
     const char* limitNames[] = {T("Kapalı"), T("Otomatik (ekran Hz)"), "60 Hz", "120 Hz", "144 Hz", "240 Hz"};
     const std::string curLimit = e.get("present.limit", "auto");

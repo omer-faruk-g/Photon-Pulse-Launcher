@@ -171,8 +171,9 @@ public final class HybridEngineClient implements ClientModInitializer {
             while (frameGenKey.consumeClick()) {
                 boolean on = FrameGen.toggle();
                 String msg = FrameGen.unavailable() ? "Kare uretimi bu GPU/surucude kullanilamiyor (log)"
-                        : on ? "Kare uretimi ACIK x" + FrameGen.factor + (client.options.enableVsync().get()
-                                ? " (VSync acik: ek kare sunulmaz, VSync'i kapat)" : "")
+                        : on ? "Kare uretimi ACIK x" + FrameGen.factor
+                                + (client.options.enableVsync().get() || PresentCap.active()
+                                ? " (FPS ekran Hz'inin altina dusunce devreye girer)" : "")
                         : "Kare uretimi KAPALI";
                 LOG.info(msg);
                 if (client.player != null) client.player.displayClientMessage(Component.literal(msg), true);
@@ -640,7 +641,7 @@ public final class HybridEngineClient implements ClientModInitializer {
             sb.setLength(0);
             sb.append("Kare uretimi x").append(FrameGen.factor).append(" | gercek ").append(FrameGen.realPerSec)
                     .append(" | sunulan ").append(FrameGen.shownPerSec);
-            if (mc.options.enableVsync().get()) sb.append(" | VSync acik: ek kare yok");
+            if (FrameGen.idle()) sb.append(" | bekliyor (ekran hizinda)");
             hudLine3 = sb.toString();
         }
     }

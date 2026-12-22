@@ -230,12 +230,34 @@ public final class PresentCap {
             HybridEngineClient.LOG.info("Sunum siniri: {} Hz (launcher, {})", forced, DisplayHz.PROPERTY);
             return forced;
         }
+        int r = monitorHz(window);
+        HybridEngineClient.LOG.info("Sunum siniri: {} Hz (ekran)", r);
+        return r;
+    }
+
+    private static int screenHz;
+    private static long screenHzAt;
+
+    /** Ekrana saniyede en çok kaç kare gider: VSync'te ekran Hz'i, sunum sınırında ayarlanan Hz. 5 sn önbellekli. */
+    static int presentHz(long window) {
+        if (limit > 0 && active()) return limit;
+        long now = System.nanoTime();
+        if (screenHz > 0 && now - screenHzAt < 5_000_000_000L) return screenHz;
+        screenHzAt = now;
+        int r = DisplayHz.override();
+        return screenHz = Math.max(30, r > 0 ? r : monitorHz(window));
+    }
+
+    private static int monitorHz(long window) {
         long mon = GLFW.glfwGetWindowMonitor(window);
         if (mon == 0) mon = GLFW.glfwGetPrimaryMonitor();
         GLFWVidMode m = mon == 0 ? null : GLFW.glfwGetVideoMode(mon);
-        int r = m == null ? 60 : m.refreshRate();
-        HybridEngineClient.LOG.info("Sunum siniri: {} Hz (ekran)", r);
-        return r;
+        return m == null || m.refreshRate() <= 0 ? 60 : m.refreshRate();  // bazı sürücüler / sanal ekranlar 0 bildirir
+    }
+
+    /** Kare üretimi ek kare sundu: yalnızca sayaç, gerçek karelerin zamanlaması değişmez. */
+    static void countExtra() {
+        presented++;
     }
 
     /** Sınır açıkken bir sonraki swap 2 ms içinde mi (bu kare büyük olasılıkla ekrana gidecek)? Kapalıyken false. */

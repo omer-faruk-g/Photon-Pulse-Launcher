@@ -140,7 +140,8 @@ public final class CoreTest {
         fail += MusicLinkTest.run();  // v7.3 Müzik Merkezi köprüsü
         fail += HudLayoutTest.run();  // v7.4 genişletilmiş HUD
         fail += HorizonTest.run();  // 7.5 Uzak Ufuk
-        dynRes();  // 7.8 dinamik cozunurluk
+        dynRes();
+        frameGenPacer();  // 7.8 dinamik cozunurluk
         System.out.println("core: " + (fail == 0 ? "tum testler gecti" : "BASARISIZ") + " (" + fail + " hata)");
         System.exit(fail == 0 ? 0 : 1);
     
@@ -253,6 +254,68 @@ public final class CoreTest {
         check(ClumpCounter.cell(-1, 0, 0, 1) != ClumpCounter.cell(1, 0, 0, 1) && ClumpCounter.cell(0, -64, 0, 1) != ClumpCounter.cell(0, 64, 0, 1), "yigin: negatif koordinat");
     }
 
+
+    // 7.8.1 kare uretimi butcesi. VSync modeli: depth = swap kuyrugu (0: swap yenilemeye kadar bekletir, kati surucu).
+    // at: ek karelerin kare icindeki yeri (0..1). Doner: {gercek/sn, sunulan/sn} (son yari). work ms, warp = ek karenin maliyeti yok sayilir.
+    private static double[] fgSim(FrameGenPacer p, double workMs, double at, int depth, double seconds) {
+        final double period = 1e9 / 60, work = workMs * 1e6;
+        double t = 0, slot = 0, half = seconds * 5e8;  // slot: en son swap'in gosterilecegi yenileme
+        int real = 0, shown = 0;
+        while (t < seconds * 1e9) {
+            int n = p == null ? 0 : p.begin((long) t + 1);
+            for (int j = 0; j <= n; j++) {  // ek kareler isin "at" kadari bitince baslar, son swap gercek kare
+                t += n == 0 ? work : j == n ? work * (1 - at) : j == 0 ? work * at : 0;
+                slot = Math.max(slot + 1, Math.ceil(t / period));
+                t = Math.max(t, (slot - depth) * period);
+                if (t > half) shown++;
+            }
+            if (t > half) real++;
+        }
+        return new double[] {real / (seconds / 2), shown / (seconds / 2)};
+    }
+
+    private static void frameGenPacer() {
+        double period = 1e9 / 60;
+        FrameGenPacer p = new FrameGenPacer();
+        p.configure(2, period);
+        double[] r = fgSim(p, 4, 0.5, 2, 20);
+        check(!p.engaged() && p.trials == 0 && r[0] == r[1], "karebutce: oyun ekran hizindaysa ek kare ve kopya yok");
+        for (double w : new double[] {20, 25, 33, 45}) {
+            p = new FrameGenPacer();
+            p.configure(2, period);
+            double[] off = fgSim(null, w, 0.5, 2, 40), on = fgSim(p, w, 0.5, 2, 40);
+            check(p.engaged() && on[0] >= off[0] * 0.97, "karebutce: kuyruklu VSync, is " + w + " ms: gercek FPS dusmez ("
+                    + off[0] + " -> " + on[0] + ")");
+            double want = Math.min(60, off[0] * 3) * 0.88;
+            check(on[1] >= want && on[1] <= 60.5, "karebutce: kuyruklu VSync, is " + w + " ms: ekran dolar ("
+                    + off[1] + " -> " + on[1] + ")");
+        }
+        // Kati surucu: kare ortasindaki ek kare bedava, sondaki gercek kareyi bir yenileme geciktirir -> geri cekilir
+        p = new FrameGenPacer();
+        p.configure(2, period);
+        double[] mid = fgSim(p, 20, 0.5, 0, 40);
+        check(p.engaged() && mid[0] >= 29.5 && mid[1] >= 55, "karebutce: kati surucu, kare ortasi: " + mid[0] + " -> " + mid[1]);
+        p = new FrameGenPacer();
+        p.configure(2, period);
+        double[] off = fgSim(null, 20, 0.9, 0, 120), on = fgSim(p, 20, 0.9, 0, 120);
+        check(p.failures >= 1 && on[0] >= off[0] * 0.95, "karebutce: kati surucude geri cekilir (" + off[0] + " -> " + on[0]
+                + ", basarisiz deneme " + p.failures + ")");
+        // Sinir (VSync kapali): swap bekletmez; sahne hafifleyince durur, agirlasinca yeniden baslar
+        p = new FrameGenPacer();
+        p.configure(2, period);
+        long t = 1;
+        int n = 0, frames = 0;
+        for (int i = 0; i < 1000; i++, frames++) n += p.begin(t += 25_000_000L);
+        check(p.engaged() && (frames + n) / (t / 1e9) <= 60.5 && n > 250, "karebutce: sinir + 40 FPS -> toplam <= 60 (" + n + ")");
+        for (int i = 0; i < 400; i++) p.begin(t += 5_000_000L);
+        check(!p.engaged(), "karebutce: 200 FPS'te durur");
+        for (int i = 0; i < 200; i++) p.begin(t += 25_000_000L);
+        check(p.engaged(), "karebutce: yeniden baslar");
+        p.begin(t += 2_000_000_000L);
+        check(p.engaged() && p.begin(t += 25_000_000L) <= 2, "karebutce: takilma ek kare patlamasi yapmaz");
+        p.configure(1, period);
+        check(!p.engaged(), "karebutce: ayar degisince yeniden olculur");
+    }
 
     // 7.8 dinamik cozunurluk karar mantigi. GPU darbogazi modeli: kare = 2 + 28 * (olcek/100)^2 ms.
     private static double gpuFrame(DynResPolicy p) {

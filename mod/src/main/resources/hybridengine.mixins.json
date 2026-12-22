@@ -40,6 +40,7 @@
 		"GlCommandEncoderMixin",
 		"GlTextureAccessor",
 		"GameRendererMixin",
+		"GuiVignetteMixin",
 		"LayerRenderStateMixin",
 		"LeavesBlockMixin",
 		"LevelRendererMixin",
