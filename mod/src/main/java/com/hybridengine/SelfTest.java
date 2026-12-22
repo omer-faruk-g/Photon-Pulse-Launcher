@@ -41,12 +41,14 @@ public final class SelfTest {
     private static int phase, k, wait, seq, benchStep, benchFrames;
     // Kare üretimi yakalaması: ek kare ekrana hiç çıkmazsa test asılı kalmasın (~10 s @60 FPS).
     private static int seqWait, fgCapSaved;
-    private static boolean fgVsyncSaved, fgBad;
+    private static boolean fgVsyncSaved, fgBad, fgDfpsToggled;
     // Sınır / VSync açıkken kare üretimi: ad, VSync, kare üretimi, yapay yük (gerçek kare en az FG_LOAD_NS sürer)
-    private static final String[] FP_NAME = {"sinir ekran Hz | yuk yok", "sinir ekran Hz | yuklu | kapali",
+    private static final String[] FP_NAME = {"sinir ekran Hz | yuk yok | kapali", "sinir ekran Hz | yuk yok | acik",
+            "VSync | yuk yok | kapali", "VSync | yuk yok | acik", "sinir ekran Hz | yuklu | kapali",
             "sinir ekran Hz | yuklu | acik", "VSync | yuklu | kapali", "VSync | yuklu | acik"};
-    private static final boolean[] FP_VSYNC = {false, false, false, true, true}, FP_ON = {true, false, true, false, true},
-            FP_LOAD = {false, true, true, true, true};
+    private static final boolean[] FP_VSYNC = {false, false, true, true, false, false, true, true},
+            FP_ON = {false, true, false, true, false, true, false, true},
+            FP_LOAD = {false, false, false, false, true, true, true, true};
     private static final long FG_LOAD_NS = 40_000_000L;
     private static int fpStep, fpBaseReal;
     private static long loadNs, loadLast;
@@ -184,6 +186,7 @@ public final class SelfTest {
                 fgCapSaved = PresentCap.limit;
                 fgVsyncSaved = mc.options.enableVsync().get();
                 mc.options.enableVsync().set(false);
+                fgDfpsToggled = dynamicFps(false);  // odak dışında kısma ölçümü bozmasın
                 PresentCap.limit = 0;
                 PresentCap.reset();
                 seqWait = 0;
@@ -208,6 +211,10 @@ public final class SelfTest {
                 phase = 110;
             }
             case 110 -> {
+                if (fpStep == 0) {
+                    spin = 0;  // sabit görüş: açık/kapalı aynı sahnede karşılaştırılır
+                    look(p, 0f, FG_PITCH);
+                }
                 FrameGen.toggle();  // ölçüm sıfırlanır
                 if (FrameGen.enabled != FP_ON[fpStep]) FrameGen.toggle();
                 PresentCap.limit = -1;
@@ -220,9 +227,14 @@ public final class SelfTest {
             case 111 -> {
                 int real = FrameGen.realPerSec, shown = FP_VSYNC[fpStep] ? FrameGen.shownPerSec : PresentCap.presentedPerSec;
                 int hz = PresentCap.presentHz(mc.getWindow().getWindow());
-                log("kare uretimi [{}]: gercek {} | ekrana giden {} | ekran {} Hz{}", FP_NAME[fpStep], real, shown, hz,
+                log("kare uretimi [{}]: gercek {} | ekrana giden {} | ekran {} Hz | FPS siniri {}{}", FP_NAME[fpStep], real, shown, hz,
+                        mc.getFramerateLimitTracker().getFramerateLimit(),  // pil / ısı bekçisi 30'a indirebilir
                         FrameGen.idle() ? " | bekliyor" : "");
-                if (FP_LOAD[fpStep] && !FP_ON[fpStep]) fpBaseReal = real;
+                if (!FP_ON[fpStep]) fpBaseReal = real;
+                if (!FP_LOAD[fpStep] && FP_ON[fpStep] && real < fpBaseReal * 0.9) {
+                    fgBad = true;
+                    log("HATA: kare uretimi acikken gercek FPS dustu ({} -> {})", fpBaseReal, real);
+                }
                 if (FP_LOAD[fpStep] && FP_ON[fpStep]
                         && (real < fpBaseReal * 0.9 || shown < Math.min(hz, real * FrameGen.factor) * 0.85 || shown > hz * 1.05)) {
                     fgBad = true;
@@ -1056,6 +1068,7 @@ public final class SelfTest {
         if (FrameGen.enabled) FrameGen.toggle();
         loadNs = 0;
         mc.options.enableVsync().set(fgVsyncSaved);
+        if (fgDfpsToggled) dynamicFps(true);
         PresentCap.limit = fgCapSaved;
         PresentCap.reset();
         mc.options.pauseOnLostFocus = true;

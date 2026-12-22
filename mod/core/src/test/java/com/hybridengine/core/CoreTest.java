@@ -274,6 +274,26 @@ public final class CoreTest {
         return new double[] {real / (seconds / 2), shown / (seconds / 2)};
     }
 
+    // 20 sn agir sahne, sonra 4 ms: son 30 gercek karenin ortalamasi yeniden ekran hizina ulasana kadar gecen sn.
+    private static double fgRecover(FrameGenPacer p, double heavyMs, int depth) {
+        final double period = 1e9 / 60, light = 20e9;
+        double t = 0, slot = 0;
+        double[] at = new double[30];
+        for (int f = 0; t < light + 60e9; f++) {
+            double work = (t < light ? heavyMs : 4) * 1e6;
+            int n = p.begin((long) t + 1);
+            for (int j = 0; j <= n; j++) {
+                t += work / (n + 1);
+                slot = Math.max(slot + 1, Math.ceil(t / period));
+                t = Math.max(t, (slot - depth) * period);
+            }
+            double old = at[f % 30];
+            at[f % 30] = t;
+            if (old > light && (t - old) / 30 < period * 1.03) return (old - light) / 1e9;
+        }
+        return 60;
+    }
+
     private static void frameGenPacer() {
         double period = 1e9 / 60;
         FrameGenPacer p = new FrameGenPacer();
@@ -300,6 +320,13 @@ public final class CoreTest {
         double[] off = fgSim(null, 20, 0.9, 0, 120), on = fgSim(p, 20, 0.9, 0, 120);
         check(p.failures >= 1 && on[0] >= off[0] * 0.95, "karebutce: kati surucude geri cekilir (" + off[0] + " -> " + on[0]
                 + ", basarisiz deneme " + p.failures + ")");
+        // Agir sahne (25 ms) biter, oyun yine 60+ FPS'e yeter: ek kareler kuyrugu doldurup gercek FPS'i asagida tutmamali
+        for (double heavy : new double[] {20, 25, 40}) {
+            p = new FrameGenPacer();
+            p.configure(2, period);
+            double back = fgRecover(p, heavy, 2);
+            check(!p.engaged() && back <= 1, "karebutce: " + heavy + " ms sahne bitince gercek 60 FPS'e donus " + back + " sn");
+        }
         // Sinir (VSync kapali): swap bekletmez; sahne hafifleyince durur, agirlasinca yeniden baslar
         p = new FrameGenPacer();
         p.configure(2, period);

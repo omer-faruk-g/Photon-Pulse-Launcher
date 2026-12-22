@@ -15,13 +15,13 @@ package com.hybridengine.core;
  * Tahsis yok.
  */
 public final class FrameGenPacer {
-    public static final double ENTER = 1.08, EXIT = 1.03, MAX_COST = 1.08, FILL = 0.98, DRIFT = 1.20;
+    public static final double ENTER = 1.08, EXIT = 1.03, MAX_COST = 1.08, FILL = 0.95, DRIFT = 1.20;
     private static final double ABORT = 1.25;  // bariz yavaşlama: denemenin sonunu bekleme
     public static final int BASE_FRAMES = 30, WARMUP = 10, TRIAL_FRAMES = 60, ABORT_FRAMES = 12;
     public static final long BLOCK_NS = 30_000_000_000L, BLOCK_MAX_NS = 600_000_000_000L;
     public static final long RECHECK_NS = 30_000_000_000L, RECHECK_MAX_NS = 300_000_000_000L, DRIFT_MIN_NS = 5_000_000_000L;
     private static final double HITCH_NS = 250_000_000.0;  // takılma / duraklama: ölçüme girmez
-    private static final double ALPHA = 0.05;
+    private static final double ALPHA = 0.15;
 
     private static final int OFF = 0, TRIAL = 1, RUN = 2;
 
