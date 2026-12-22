@@ -35,6 +35,9 @@ public final class SelfTest {
     private static final float FG_STEP = 1.5f;
 
     private static int phase, k, wait, seq, benchStep, benchFrames;
+    // Kare üretimi yakalaması: ek kare ekrana hiç çıkmazsa test asılı kalmasın (~10 s @60 FPS).
+    private static int seqWait, fgCapSaved;
+    private static final int SEQ_TIMEOUT = 600;
     private static long benchNs, benchLast;
     private static final boolean[] BENCH = Boolean.getBoolean("hybridengine.selftest.nohiz")
             ? new boolean[6] : new boolean[] {true, false, true, false, true, false};
@@ -110,7 +113,18 @@ public final class SelfTest {
             wait--;
             return;
         }
-        if (wantFinal || seq == 1 || seq == 2 || seq == 3) return;  // yakalama bekleniyor
+        if (seq == 1 || seq == 2 || seq == 3) {
+            if (++seqWait > SEQ_TIMEOUT) {
+                log("HATA: kare uretimi yakalamasi {} karede bitmedi (seq {}, gercek/sunulan {}/{}): ek kare ekrana cikmiyor",
+                        SEQ_TIMEOUT, seq, FrameGen.realPerSec, FrameGen.shownPerSec);
+                seq = 0;
+                endFrameGen(mc);
+                log("BITTI (kare uretimi testi KALDI)");
+                quit();
+            }
+            return;
+        }
+        if (wantFinal) return;  // yakalama bekleniyor
         switch (phase) {
             case 0 -> {
                 if (++joinedFrames < 600) return;
@@ -148,6 +162,11 @@ public final class SelfTest {
             case 11 -> {
                 setHiz(true);
                 if (!FrameGen.enabled) FrameGen.toggle();
+                // Sunum sınırı ekran Hz'indeyken (varsayılan) ek kareler ekrana çıkmaz: yakalama için yalnızca burada kapalı.
+                fgCapSaved = PresentCap.limit;
+                PresentCap.limit = 0;
+                PresentCap.reset();
+                seqWait = 0;
                 look(p, 0f, 10f);
                 yaw = 0f;
                 spin = FG_STEP;
@@ -162,9 +181,7 @@ public final class SelfTest {
                         pct(diff(shots.get("fg_real0"), shots.get("fg_extra"))),
                         pct(diff(shots.get("fg_extra"), shots.get("fg_real1"))),
                         pct(diff(shots.get("fg_real0"), shots.get("fg_real1"))));
-                spin = 0;
-                FrameGen.toggle();
-                mc.options.pauseOnLostFocus = true;
+                endFrameGen(mc);
                 writeAll();
                 log("BITTI");
                 quit();
@@ -980,6 +997,14 @@ public final class SelfTest {
         p.yRotO = y;
         p.setXRot(pitch);
         p.xRotO = pitch;
+    }
+
+    private static void endFrameGen(Minecraft mc) {
+        spin = 0;
+        if (FrameGen.enabled) FrameGen.toggle();
+        PresentCap.limit = fgCapSaved;
+        PresentCap.reset();
+        mc.options.pauseOnLostFocus = true;
     }
 
     private static void setHiz(boolean on) {
