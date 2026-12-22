@@ -1,20 +1,24 @@
 // End-to-end test of the relay on the real Workers runtime (wrangler dev, local, no Cloudflare account needed).
 //   node test/relay.test.mjs                 starts `npx wrangler dev` itself
 //   RELAY_URL=http://127.0.0.1:8787 node test/relay.test.mjs   uses a running instance
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { makeCode, normCode } from "../worker.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let child = null;
+const WIN = process.platform === "win32";
 let base = process.env.RELAY_URL;
 
 async function startDev() {
   const port = 18700 + Math.floor(Math.random() * 200);
+  // Windows: npx is npx.cmd (needs a shell) and URL.pathname is "/C:/..." (not a valid cwd).
   child = spawn("npx", ["wrangler", "dev", "--port", String(port), "--ip", "127.0.0.1", "--var", "MAX_GUESTS:2"], {
-    cwd: new URL("..", import.meta.url).pathname,
+    cwd: fileURLToPath(new URL("..", import.meta.url)),
     stdio: ["ignore", "pipe", "pipe"],
-    detached: true, // own process group: npx -> wrangler -> workerd all stop together
+    detached: !WIN, // own process group: npx -> wrangler -> workerd all stop together
+    shell: WIN,
   });
   let log = "";
   child.stdout.on("data", (d) => (log += d));
@@ -144,7 +148,8 @@ try {
 } finally {
   if (child) {
     try {
-      process.kill(-child.pid, "SIGTERM");
+      if (WIN) spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+      else process.kill(-child.pid, "SIGTERM");
     } catch {}
   }
   process.exit(process.exitCode);
