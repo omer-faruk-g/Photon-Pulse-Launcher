@@ -26,6 +26,12 @@ This repository contains source code only. No prebuilt binaries are published he
 
 If you find this project useful, you can support its development on **[Buy Me a Coffee](https://buymeacoffee.com/ohe1017fgb)**.
 
+### Supporters
+
+Thank you to everyone who helps PPL get better:
+
+- **@@NAME@@**: tester
+
 ### Architecture
 
 | Component | Language | Description |
@@ -229,6 +235,12 @@ Bu repoda yalnızca kaynak kodu bulunur. Hazır derlenmiş dosyalar ne burada ne
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-destek%20ol-ffdd00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/ohe1017fgb)
 
 Projeyi faydalı bulduysanız geliştirilmesine **[Buy Me a Coffee](https://buymeacoffee.com/ohe1017fgb)** üzerinden destek olabilirsiniz.
+
+### Destek olanlar
+
+PPL'in gelişmesine yardım eden herkese teşekkürler:
+
+- **@@NAME@@**: test kullanıcısı (tester)
 
 ### Mimari
 
